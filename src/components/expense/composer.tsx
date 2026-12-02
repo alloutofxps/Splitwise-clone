@@ -287,9 +287,13 @@ export function ExpenseComposer({
 
   // Closing by ×, Escape, a tap outside or a swipe down. With nothing changed
   // it just closes; otherwise it asks, so a slip doesn't lose what was typed.
-  const requestClose = () => {
-    if (changed.current && !saving) setAskToDiscard(true);
-    else onClose();
+  // Returns false while it asks, so a swipe lets the panel settle back up.
+  const requestClose = (): false | void => {
+    if (changed.current && !saving) {
+      setAskToDiscard(true);
+      return false;
+    }
+    onClose();
   };
 
   // Save, unless the amount is big enough to ask about first.

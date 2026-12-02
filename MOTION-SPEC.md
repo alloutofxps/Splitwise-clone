@@ -143,6 +143,7 @@ are written where they are used.
 |---|---|---|---|
 | A panel opens | Rises with its button bar attached; page dims and steps back to 97% | 400 | It sits on top of where you were |
 | A panel closes | Drops away; after a swipe, from where the finger let go | 250 | Gone, and you're back |
+| A swipe that asks first ("Discard this expense?", a split that doesn't add up) | The panel settles back up to its place, as when let go too early ("Finger"), while the question rises on top. With Reduce Motion it's simply back in place | finger | Nothing is lost yet; you're being asked |
 | A panel on a panel | The first steps back and dims | 400 | This belongs to the one underneath |
 | Keypad makes way for the keyboard | Folds away instead of vanishing | 250 | The pad stepped aside for typing |
 | Menus and pickers | Grow from the button that opened them | 200 | This came from that button |

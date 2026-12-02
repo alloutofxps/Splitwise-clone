@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { Check, Users } from "lucide-react";
-import { Sheet } from "../ui/sheet";
+import { ConfirmSheet, Sheet } from "../ui/sheet";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
 import { Avatar } from "../ui/avatar";
 import { Button, cn, haptic } from "../ui/primitives";
 import { formatMoney } from "@/lib/money";
 import { CompactAmountInput } from "../ui/money";
 import { apportion } from "@/lib/split";
+import { closeAction, sameMoney } from "@/lib/panel-close";
 import type { PersonDto } from "@/lib/types";
 
 /**
@@ -74,10 +75,31 @@ export function PayerPicker({
     });
   };
 
+  // Closing by ×, Escape, a tap outside or a swipe down. These used to throw
+  // the changes away without a word; now what adds up is kept, and what
+  // doesn't is asked about. (Picking one payer already saves and closes.)
+  const [askToDiscard, setAskToDiscard] = React.useState(false);
+  const valid = local.length > 0 && remaining === 0n;
+  const requestClose = (): false | void => {
+    const edited = !sameMoney(local, payers);
+    const action = closeAction({ edited, valid, differs: edited });
+    if (action === "keep") onChange(local);
+    if (action !== "ask") return onClose();
+    setAskToDiscard(true);
+    return false;
+  };
+  const gap =
+    local.length === 0
+      ? "Nobody is picked as paying."
+      : remaining > 0n
+        ? `${formatMoney(remaining, currency)} still to add.`
+        : `${formatMoney(-remaining, currency)} over the total.`;
+
   return (
+    <>
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       title="Who paid?"
       footer={
         multiple ? (
@@ -191,6 +213,20 @@ export function PayerPicker({
         </ul>
       </div>
     </Sheet>
+
+    <ConfirmSheet
+      open={askToDiscard}
+      onClose={() => setAskToDiscard(false)}
+      onConfirm={() => {
+        setAskToDiscard(false);
+        onClose();
+      }}
+      title="This doesn't add up yet"
+      description={`${gap} If you close it now, your changes to who paid won't be kept.`}
+      cancelLabel="Keep editing"
+      confirmLabel="Discard changes"
+    />
+    </>
   );
 }
 
