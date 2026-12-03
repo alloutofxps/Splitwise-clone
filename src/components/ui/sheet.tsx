@@ -138,7 +138,13 @@ function useCoveredBySheet(token: object, open: boolean): boolean {
 
 export interface SheetProps {
   open: boolean;
-  onClose: () => void;
+  /**
+   * Called by ×, Escape, a tap outside and a swipe down. Returns false when
+   * the sheet stays open because it asked a question instead (say, "Discard
+   * your changes?"), so a swipe lets the panel settle back up rather than
+   * leaving it stuck where the finger let go.
+   */
+  onClose: () => void | false;
   /** Optional so a sheet can render as an empty shell while its data loads. */
   children?: React.ReactNode;
   title?: React.ReactNode;
@@ -315,12 +321,14 @@ function SheetBody({
     const thrown = info.velocity.y > 520;
     const dragged = info.offset.y > 140;
     if (dismissible && (thrown || dragged)) {
-      // Letting go has already started the spring back to the top. Stop it,
-      // so the panel leaves from where the finger let go of it rather than
-      // first rising back towards it.
+      // A panel that asks first ("Discard your changes?") stays open. Letting
+      // go has already started the spring back to the top, so leave it
+      // running and the panel settles back into place behind the question.
+      if (onClose() === false) return;
+      // Closing: stop that spring, so the panel leaves from where the finger
+      // let go of it rather than first rising back towards it.
       y.stop();
       haptic(6);
-      onClose();
     }
   };
 

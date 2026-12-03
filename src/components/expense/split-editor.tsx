@@ -2,13 +2,14 @@
 
 import * as React from "react";
 import { Check, Equal, Hash, Percent, Plus, Receipt, SlidersHorizontal, Trash2 } from "lucide-react";
-import { Sheet } from "../ui/sheet";
+import { ConfirmSheet, Sheet } from "../ui/sheet";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
 import { Avatar } from "../ui/avatar";
 import { Button, cn, haptic } from "../ui/primitives";
 import { formatMoney } from "@/lib/money";
 import { CompactAmountInput } from "../ui/money";
 import { resolveSplit, type SplitMode, type SplitParticipant } from "@/lib/split";
+import { closeAction, sameMoney } from "@/lib/panel-close";
 import type { PersonDto } from "@/lib/types";
 
 /**
@@ -68,8 +69,12 @@ export function SplitEditor({
   const [localMode, setLocalMode] = React.useState<SplitMode>(mode);
   const [local, setLocal] = React.useState<SplitParticipant[]>(participants);
   const [items, setItems] = React.useState<ReceiptItem[]>([]);
+  // Whether the person has typed, ticked or tapped anything since opening.
+  // Switching tabs alone doesn't count (see `requestClose`).
+  const [edited, setEdited] = React.useState(false);
 
   useResetOnOpen(open, () => {
+    setEdited(false);
     setLocalMode(mode);
     // The lines come from the draft, not from whatever this editor last held:
     // editing an itemised expense opens with its receipt, and a fresh expense
@@ -100,8 +105,18 @@ export function SplitEditor({
     })),
   });
 
+  // The person's own changes go through these, so closing knows to keep them.
+  const editLocal = (action: React.SetStateAction<SplitParticipant[]>) => {
+    setEdited(true);
+    setLocal(action);
+  };
+  const editItems = (action: React.SetStateAction<ReceiptItem[]>) => {
+    setEdited(true);
+    setItems(action);
+  };
+
   const update = (personId: string, changes: Partial<SplitParticipant>) => {
-    setLocal((current) =>
+    editLocal((current) =>
       current.map((entry) =>
         entry.personId === personId ? { ...entry, ...changes } : entry,
       ),
@@ -173,12 +188,42 @@ export function SplitEditor({
     onClose();
   };
 
+  // Closing by ×, Escape, a tap outside or a swipe down. These used to throw
+  // the changes away without a word, so the expense was saved with the old
+  // split. Now what adds up is kept, and what doesn't is asked about.
+  const [askToDiscard, setAskToDiscard] = React.useState(false);
+  const requestClose = (): false | void => {
+    // How the money divided when the panel opened, from the draft itself.
+    const before = resolveSplit({
+      mode,
+      total,
+      participants,
+      payerIds,
+      items: initialItems.map((item) => ({
+        id: item.id,
+        amount: item.amount ?? 0n,
+        participantIds: item.participantIds,
+      })),
+    });
+    const valid = resolved.errors.length === 0;
+    const action = closeAction({
+      edited,
+      valid,
+      differs: valid && (before.errors.length > 0 || !sameMoney(before.splits, resolved.splits)),
+    });
+    if (action === "keep") return commit();
+    if (action === "close") return onClose();
+    setAskToDiscard(true);
+    return false;
+  };
+
   const activeMode = MODES.find((m) => m.value === localMode)!;
 
   return (
+    <>
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={requestClose}
       tall
       title="How does it split?"
       footer={
@@ -240,7 +285,7 @@ export function SplitEditor({
         {localMode === "ITEMIZED" ? (
           <ItemEditor
             items={items}
-            setItems={setItems}
+            setItems={editItems}
             members={members}
             meId={meId}
             currency={currency}
@@ -250,12 +295,12 @@ export function SplitEditor({
           <>
             {localMode === "EQUAL" ? (
               <div className="mt-4 flex gap-2">
-                <MiniButton onClick={() => setLocal((c) => c.map((e) => ({ ...e, included: true })))}>
+                <MiniButton onClick={() => editLocal((c) => c.map((e) => ({ ...e, included: true })))}>
                   Everyone
                 </MiniButton>
                 <MiniButton
                   onClick={() =>
-                    setLocal((c) => c.map((e) => ({ ...e, included: e.personId === meId })))
+                    editLocal((c) => c.map((e) => ({ ...e, included: e.personId === meId })))
                   }
                 >
                   Just me
@@ -287,6 +332,20 @@ export function SplitEditor({
         )}
       </div>
     </Sheet>
+
+    <ConfirmSheet
+      open={askToDiscard}
+      onClose={() => setAskToDiscard(false)}
+      onConfirm={() => {
+        setAskToDiscard(false);
+        onClose();
+      }}
+      title="This split doesn't add up yet"
+      description={`${resolved.errors[0] ? friendlyError(resolved.errors[0], currency) : ""} If you close it now, your changes to the split won't be kept.`.trim()}
+      cancelLabel="Keep editing"
+      confirmLabel="Discard changes"
+    />
+    </>
   );
 }
 

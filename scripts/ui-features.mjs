@@ -598,6 +598,147 @@ console.log("\nAn invite, for someone who already has Divvy");
   await installed.close();
 }
 
+// --- Closing "Who paid?" and "How does it split?" without Done ----------------
+// ×, Escape and a swipe used to throw the changes away without a word, so the
+// expense was saved with the old split. Now what adds up is kept, and what
+// doesn't is asked about.
+console.log("\nClosing the payer and split panels without Done");
+{
+  const trip = await page.evaluate(async () => {
+    const response = await fetch("/api/groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Trip", currency: "EUR", placeholderNames: ["Sam", "Leo", "Ana"] }),
+    });
+    return (await response.json()).group.id;
+  });
+  await page.goto(`${BASE}/groups/${trip}`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.waitForTimeout(900);
+  await page.getByPlaceholder("What was it for?").fill("Dinner");
+  await page.getByLabel("Amount").first().fill("120");
+  const splitLine = () => page.getByRole("button", { name: /^Split / }).first();
+  const payerLine = () => page.getByRole("button", { name: /^Paid by / }).first();
+  const open = () => page.locator('[role="dialog"]').count();
+  const shot = async (name) => {
+    if (!process.env.SHOTS) return;
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${process.env.SHOTS}/close-${name}.png` });
+  };
+  // A swipe down from the panel's title bar, as a finger would.
+  const swipeDown = async () => {
+    const box = await sheet().boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + 40;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 12; i++) await page.mouse.move(x, y + i * 25);
+    await page.mouse.up();
+  };
+
+  // The expense itself: a swipe asks "Discard this expense?" and the panel
+  // settles back behind the question. It used to stay stuck halfway down.
+  const composerTop = (await sheet().boundingBox()).y;
+  await swipeDown();
+  await page.waitForTimeout(1200);
+  check("a swipe on a typed expense asks first", /Discard this expense/.test(await sheet().innerText()));
+  await shot("0-expense-asks");
+  await sheet().getByRole("button", { name: "Keep editing" }).click();
+  await page.waitForTimeout(900);
+  const composerAfter = (await sheet().boundingBox()).y;
+  check("and Keep editing finds the expense where it was, not stuck halfway", Math.abs(composerAfter - composerTop) < 4, `top ${composerTop} then ${composerAfter}`);
+
+  // A change that adds up is kept by ×.
+  await splitLine().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: /^Ana/ }).click();
+  await sheet().getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(800);
+  check("× keeps a split change that adds up", /equally between 3/.test(await splitLine().innerText()), await splitLine().innerText());
+
+  // Looking at another tab and closing changes nothing.
+  await splitLine().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Shares" }).click();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
+  check("looking at another tab and closing changes nothing", /equally between 3/.test(await splitLine().innerText()), await splitLine().innerText());
+
+  // A change that doesn't add up is asked about, and "Keep editing" keeps it.
+  await splitLine().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Exactly" }).click();
+  await sheet().getByLabel("Share for you").fill("50");
+  await page.waitForTimeout(300);
+  const splitTop = (await sheet().boundingBox()).y;
+  await swipeDown();
+  await page.waitForTimeout(900);
+  const asked = await sheet().innerText();
+  check("a swipe on a split that doesn't add up asks first", /doesn.t add up yet/.test(asked) && /€10\.00/.test(asked), asked.slice(0, 160).replace(/\n/g, " | "));
+  await shot("1-split-asks");
+  check("and the split panel settles back behind the question", (await open()) === 3, `${await open()} panels open`);
+  await sheet().getByRole("button", { name: "Keep editing" }).click();
+  await page.waitForTimeout(900);
+  const settled = (await sheet().boundingBox()).y;
+  check("Keep editing returns to the panel where it was", Math.abs(settled - splitTop) < 4, `top ${splitTop} then ${settled}`);
+  check("with the €50 still typed", (await sheet().getByLabel("Share for you").inputValue()).startsWith("50"));
+  await sheet().getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Discard changes" }).click();
+  await page.waitForTimeout(900);
+  check("Discard changes goes back to the split as it was", /equally between 3/.test(await splitLine().innerText()) && (await open()) === 1, await splitLine().innerText());
+
+  // A switch of type that changes the money is kept, with nothing typed.
+  await splitLine().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Shares" }).click();
+  await sheet().getByRole("button", { name: "One more share" }).first().click();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
+  check("Escape keeps a change of shares", /by shares/.test(await splitLine().innerText()), await splitLine().innerText());
+  const preview = await sheet().innerText();
+  check("and the preview shows it (€60, €30, €30)", /€60\.00/.test(preview) && /€30\.00/.test(preview), preview.slice(0, 200).replace(/\n/g, " | "));
+
+  // Who paid: two payers that add up are kept; ones that don't are asked about.
+  await payerLine().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "More than one person paid" }).click();
+  await sheet().getByRole("button", { name: /^Sam/ }).click();
+  await page.waitForTimeout(300);
+  await sheet().getByLabel("Paid by you").fill("80");
+  await page.waitForTimeout(300);
+  await sheet().getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(900);
+  const payerAsk = await sheet().innerText();
+  check("× on payers that don't add up asks first", /doesn.t add up yet/.test(payerAsk) && /€20\.00 over the total/.test(payerAsk), payerAsk.slice(0, 160).replace(/\n/g, " | "));
+  await shot("2-payers-ask");
+  await sheet().getByRole("button", { name: "Keep editing" }).click();
+  await page.waitForTimeout(700);
+  await sheet().getByLabel("Paid by Sam").fill("40");
+  await page.waitForTimeout(300);
+  await sheet().getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(900);
+  check("× keeps two payers that add up", /2 people/.test(await payerLine().innerText()) && (await open()) === 1, await payerLine().innerText());
+  await shot("3-kept");
+
+  // Saved as shown.
+  await page.getByRole("button", { name: "Add expense" }).last().click();
+  await page.waitForTimeout(2000);
+  const saved = await page.evaluate(async (id) => {
+    const ledger = await (await fetch(`/api/groups/${id}/expenses`)).json();
+    const expense = (ledger.items ?? []).find((item) => item.expense?.description === "Dinner")?.expense;
+    // Ana, left out, is listed with nothing to pay.
+    const shares = expense?.splits.map((s) => String(s.amount)).filter((amount) => amount !== "0").sort();
+    return expense ? { mode: expense.splitMode, payers: expense.payers.length, shares } : null;
+  }, trip);
+  check(
+    "the expense is saved with what was kept",
+    saved?.mode === "SHARES" && saved.payers === 2 && JSON.stringify(saved.shares) === JSON.stringify(["3000", "3000", "6000"]),
+    JSON.stringify(saved),
+  );
+}
+
 check("no errors in the browser console", errors.length === 0, errors.slice(0, 3).join(" / "));
 console.log(`\n${passed} passed, ${failed} failed`);
 await browser.close();
