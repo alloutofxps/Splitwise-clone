@@ -932,6 +932,179 @@ console.log("\nFilling in the rest");
   await page.waitForTimeout(800);
 }
 
+// --- The add-expense mock test, from the start --------------------------------
+// The walk-through that found who paid and the split hard to set: a €120
+// dinner for four on a phone. Each check is one of its findings, so none of
+// them can quietly come back. The last part repeats it with Reduce Motion on.
+console.log("\nThe add-expense mock test, from the start");
+{
+  const club = await page.evaluate(async () => {
+    const response = await fetch("/api/groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Dinner club", currency: "EUR", placeholderNames: ["Sam", "Leo", "Ana"] }),
+    });
+    return (await response.json()).group.id;
+  });
+  await page.goto(`${BASE}/groups/${club}`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.waitForTimeout(900);
+  const composer = () => page.locator('[role="dialog"]').first();
+  const plain = async (locator) => (await locator.innerText()).replace(/[⁨⁩]/g, "").replace(/\s+/g, " ");
+  const payerRow = () => composer().getByRole("button", { name: /^Paid by/ });
+  const splitRow = () => composer().getByRole("button", { name: /^Split/ });
+  const rowName = async (row) => ((await row().getAttribute("aria-label")) ?? (await plain(row()))).trim();
+  await page.getByPlaceholder("What was it for?").fill("Dinner");
+  await page.getByLabel("Amount").first().fill("120");
+  await page.waitForTimeout(400);
+
+  // 1 and 2: the choices were a grey underlined caption, made without asking.
+  const rows = [await payerRow().boundingBox(), await splitRow().boundingBox()];
+  check(
+    "1, 2. who paid and the split are two full-width rows, saying the defaults",
+    rows.every((box) => box && box.height >= 44 && box.width >= 300) &&
+      (await composer().getByRole("button", { name: "Paid by You", exact: true }).count()) === 1 &&
+      (await composer().getByRole("button", { name: "Split Equally, 4 people", exact: true }).count()) === 1,
+    JSON.stringify(rows),
+  );
+  // 4: the result was hidden while the keypad was open.
+  check("4. with the keypad open, a line gives the result", (await plain(composer())).includes("You get back €90.00 · 3 people owe €30.00 each"));
+  // 3: "+€90.00" under "Who owes what", with no words.
+  await composer().getByRole("button", { name: "Done", exact: true }).first().click();
+  await page.waitForTimeout(500);
+  const box = await plain(composer());
+  check(
+    "3. the box says who paid and who owes, in the saved expense's words",
+    box.includes("Who paid and who owes") && /You get back €90\.00 paid €120\.00 · share €30\.00/.test(box) && /Sam owes €30\.00 share €30\.00/.test(box),
+    box.slice(-300),
+  );
+
+  // 5: × threw changes away.
+  await splitRow().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: /^Ana/ }).click();
+  await sheet().getByRole("button", { name: "Shares", exact: true }).click();
+  await sheet().getByRole("button", { name: "One more share for you" }).click();
+  await sheet().getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(800);
+  check("5. × keeps Ana out and 2 shares for you", /By shares: You 2/.test(await rowName(splitRow)), await rowName(splitRow));
+
+  // 6: switching type cleared what was typed. 10: the wording differed.
+  await splitRow().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Exactly", exact: true }).click();
+  await sheet().getByLabel("Share for you").fill("50");
+  await sheet().getByRole("button", { name: "Shares", exact: true }).click();
+  await sheet().getByRole("button", { name: "Exactly", exact: true }).click();
+  await page.waitForTimeout(300);
+  check("6. €50 typed on Exactly is still there after looking at Shares", (await sheet().getByLabel("Share for you").inputValue()).startsWith("50"));
+  check("10. the split panel says what's missing in the payer panel's words", /€10\.00 still to add/.test(await sheet().innerText()));
+
+  // 7: "By item" was off the right edge.
+  const byItem = await sheet().getByRole("button", { name: "By item", exact: true }).boundingBox();
+  check("7. all six ways to split are in view, By item too", Boolean(byItem && byItem.x + byItem.width <= page.viewportSize().width));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Discard changes" }).click();
+  await page.waitForTimeout(800);
+
+  // 8: with two payers you did the sums. 10: the switch sat above the names,
+  // and names not picked gave no hint.
+  await payerRow().click();
+  await page.waitForTimeout(800);
+  const samBox = await sheet().getByRole("button", { name: "Sam", exact: true }).boundingBox();
+  const switchBox = await sheet().getByRole("button", { name: "More than one person paid" }).boundingBox();
+  check("10. the names come first, the switch for more than one payer under them", Boolean(samBox && switchBox && samBox.y < switchBox.y));
+  await sheet().getByRole("button", { name: "More than one person paid" }).click();
+  await page.waitForTimeout(300);
+  // The circle is the first round thing in the row; the avatar is the second.
+  const emptyCircles = await sheet()
+    .locator('ul li button[aria-pressed="false"]')
+    .evaluateAll((rows) => rows.filter((row) => {
+      const circle = row.querySelector(":scope > span[aria-hidden].rounded-full");
+      return circle && !circle.querySelector("svg");
+    }).length);
+  check("10. names not picked show an empty circle", emptyCircles === 3, `${emptyCircles}`);
+  await sheet().getByRole("button", { name: "Sam", exact: true }).click();
+  await sheet().getByLabel("Paid by you").fill("80");
+  await page.waitForTimeout(300);
+  check("8. you paid €80, so Sam's €40.00 fills itself in", (await sheet().getByLabel("Paid by Sam").inputValue()) === "40.00", await sheet().getByLabel("Paid by Sam").inputValue());
+  await sheet().getByRole("button", { name: "Done", exact: true }).last().click();
+  await page.waitForTimeout(800);
+
+  // 9: "Paid by 2 people" hid who and how much.
+  check("9. the row says who paid how much", /You €80\.00, Sam €40\.00/.test(await rowName(payerRow)), await rowName(payerRow));
+
+  // And it saves what was shown: you €80 and Sam €40 paid; 2, 1 and 1 shares.
+  await page.getByRole("button", { name: "Add expense" }).last().click();
+  await page.waitForTimeout(2000);
+  const saved = await page.evaluate(async (id) => {
+    const ledger = await (await fetch(`/api/groups/${id}/expenses`)).json();
+    const expense = (ledger.items ?? []).find((item) => item.expense?.description === "Dinner")?.expense;
+    return expense
+      ? {
+          mode: expense.splitMode,
+          paid: expense.payers.map((p) => String(p.amount)).sort(),
+          shares: expense.splits.map((s) => String(s.amount)).filter((a) => a !== "0").sort(),
+        }
+      : null;
+  }, club);
+  check(
+    "and it saves exactly what was shown",
+    saved?.mode === "SHARES" && JSON.stringify(saved.paid) === JSON.stringify(["4000", "8000"]) && JSON.stringify(saved.shares) === JSON.stringify(["3000", "3000", "6000"]),
+    JSON.stringify(saved),
+  );
+
+  // With Reduce Motion on, nothing in these panels slides, grows or travels
+  // (MOTION-SPEC section 6): only fades and colour changes may run.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.waitForTimeout(900);
+  await page.getByLabel("Amount").first().fill("60");
+  await composer().getByRole("button", { name: "Done", exact: true }).first().click();
+  const moving = [];
+  const watch = async (step) => {
+    await page.waitForTimeout(40);
+    const found = await page.evaluate(() =>
+      document.getAnimations().flatMap((animation) => {
+        const frames = animation.effect?.getKeyframes?.() ?? [];
+        const props = new Set(frames.flatMap((frame) => Object.keys(frame)));
+        const moves = ["transform", "translate", "scale", "rotate", "top", "left", "height", "width"].filter((prop) => props.has(prop));
+        return animation.playState === "running" && moves.length ? [moves.join("+")] : [];
+      }),
+    );
+    if (found.length) moving.push(`${step}: ${found.join(", ")}`);
+    await page.waitForTimeout(700);
+  };
+  await payerRow().click();
+  await watch("opening Who paid?");
+  await sheet().getByRole("button", { name: "More than one person paid" }).click();
+  await watch("more than one payer");
+  await sheet().getByRole("button", { name: "Leo", exact: true }).click();
+  await watch("picking Leo");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
+  const discardPayers = sheet().getByRole("button", { name: "Discard changes" });
+  if (await discardPayers.count()) await discardPayers.click();
+  await page.waitForTimeout(600);
+  await splitRow().click();
+  await watch("opening the split");
+  await sheet().getByRole("button", { name: "Percent", exact: true }).click();
+  await watch("Percent");
+  check("with Reduce Motion on, nothing in these panels moves", moving.length === 0, moving.join(" / "));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
+  const discardSplit = sheet().getByRole("button", { name: "Discard changes" });
+  if (await discardSplit.count()) await discardSplit.click();
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
+  const discardExpense = sheet().getByRole("button", { name: /Discard/ });
+  if (await discardExpense.count()) await discardExpense.first().click();
+  await page.emulateMedia({ reducedMotion: null });
+}
+
 check("no errors in the browser console", errors.length === 0, errors.slice(0, 3).join(" / "));
 console.log(`\n${passed} passed, ${failed} failed`);
 await browser.close();
