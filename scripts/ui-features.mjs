@@ -762,6 +762,64 @@ console.log("\nClosing the payer and split panels without Done");
   );
 }
 
+// --- Who paid and who owes, while adding --------------------------------------
+// The box under the split said "Who owes what" over bare "+€90.00" figures,
+// left out anyone who paid without a share, and sat under the keypad.
+console.log("\nWho paid and who owes, while adding");
+{
+  const picnic = await page.evaluate(async () => {
+    const response = await fetch("/api/groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Picnic", currency: "EUR", placeholderNames: ["Sam", "Leo", "Ana"] }),
+    });
+    return (await response.json()).group.id;
+  });
+  await page.goto(`${BASE}/groups/${picnic}`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.waitForTimeout(900);
+  const composer = () => page.locator('[role="dialog"]').first();
+  const plain = async (locator) => (await locator.innerText()).replace(/[⁨⁩]/g, "").replace(/\s+/g, " ");
+  await page.getByPlaceholder("What was it for?").fill("Picnic");
+  await page.getByLabel("Amount").first().fill("120");
+  await page.waitForTimeout(400);
+  const composerText = await plain(composer());
+  check(
+    "with the keypad open, one line says the result",
+    composerText.includes("You get back €90.00 · 3 people owe €30.00 each"),
+    composerText.slice(0, 300),
+  );
+
+  await composer().getByRole("button", { name: "Done", exact: true }).first().click();
+  await page.waitForTimeout(600);
+  const box = composer().locator("div", { hasText: /^Who paid and who owes/ }).last();
+  const boxText = await plain(box);
+  check(
+    "the box says what each person paid, their share, and what they get back or owe",
+    /You get back €90\.00 paid €120\.00 · share €30\.00/.test(boxText) && /Sam owes €30\.00 share €30\.00/.test(boxText),
+    boxText,
+  );
+  check("and the one-line summary is gone with the keypad", !(await plain(composer())).includes("3 people owe €30.00 each"));
+
+  // Ana pays, but isn't part of it.
+  await composer().getByRole("button", { name: /^Paid by/ }).click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: /^Ana/ }).click();
+  await page.waitForTimeout(800);
+  await composer().getByRole("button", { name: /^Split/ }).click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: /^Ana/ }).click();
+  await sheet().getByRole("button", { name: "Done" }).click();
+  await page.waitForTimeout(800);
+  const paidOnly = await plain(box);
+  check(
+    "someone who paid without a share is listed, as the one owed",
+    /Ana gets back €120\.00 paid €120\.00/.test(paidOnly) && /You owe €40\.00 share €40\.00/.test(paidOnly),
+    paidOnly,
+  );
+}
+
 check("no errors in the browser console", errors.length === 0, errors.slice(0, 3).join(" / "));
 console.log(`\n${passed} passed, ${failed} failed`);
 await browser.close();

@@ -20,7 +20,8 @@ import {
   useExpense,
 } from "@/lib/client/queries";
 import { categoryById } from "@/lib/categories";
-import { abs, formatMoney } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
+import { standingWords } from "@/lib/split-summary";
 import { shortDate } from "@/lib/day-groups";
 import type { PersonDto } from "@/lib/types";
 
@@ -233,8 +234,8 @@ export function ExpenseDetailSheet({
                               net > 0n ? "text-positive-text" : "text-negative-text",
                             )}
                           >
-                            {net > 0n ? "lent " : isMe ? "owe " : "owes "}
-                            {formatMoney(abs(net), expense.currency)}
+                            {/* The adding screen's words: "gets back", "owes". */}
+                            {standingWords(net, isMe, expense.currency)}
                           </span>
                         )}
                       </span>
