@@ -21,7 +21,14 @@ import { formatMoney, minorUnitScale } from "@/lib/money";
 import { ConversionNote } from "../ui/conversion-note";
 import { resolveSplit, type SplitMode, type SplitParticipant } from "@/lib/split";
 import { startingSplit, type DefaultSplit } from "@/lib/default-split";
-import { payerSummary, splitSummary } from "@/lib/split-summary";
+import {
+  payerSummary,
+  splitSummary,
+  standingLine,
+  standingWords,
+  standings,
+  type Standing,
+} from "@/lib/split-summary";
 import { suggestCategory, DEFAULT_CATEGORY_ID, categoryById } from "@/lib/categories";
 import { ApiError } from "@/lib/client/api";
 import { newId } from "@/lib/ids";
@@ -260,6 +267,13 @@ export function ExpenseComposer({
     nameOf,
     currency: draft.currency,
   });
+
+  // Who paid and who owes. Shown once the split and the payers both add up:
+  // before that its figures would be wrong, and the row that doesn't add up
+  // is already red.
+  const standingList = standings(draft.payers, split.splits);
+  const showStandings =
+    amount > 0n && split.errors.length === 0 && !payerMismatch && standingList.length > 0;
 
   const blockers: string[] = [];
   if (!draft.description.trim()) blockers.push("Add a description");
@@ -547,6 +561,17 @@ export function ExpenseComposer({
               className="w-full"
             />
 
+            {/*
+              While the keypad is open it covers the full list below, so the
+              result is said in one line here: "You get back €90.00 · 3 people
+              owe €30.00 each". It updates with every key.
+            */}
+            {keypad && showStandings ? (
+              <p className="mt-2.5 truncate px-1 text-center text-caption font-medium text-muted">
+                {standingLine(standingList, me.id, nameOf, draft.currency)}
+              </p>
+            ) : null}
+
             {group && group.currency !== draft.currency ? (
               <ConversionNote
                 amount={amount}
@@ -622,13 +647,12 @@ export function ExpenseComposer({
           ) : null}
 
           {/* Live preview ---------------------------------------------------- */}
-          {amount > 0n && split.errors.length === 0 ? (
+          {showStandings ? (
             <SplitPreview
-              splits={split.splits}
+              list={standingList}
               peopleById={peopleById}
               currency={draft.currency}
               meId={me.id}
-              payers={draft.payers}
             />
           ) : null}
 
@@ -1203,29 +1227,25 @@ function Chip({
 }
 
 /**
- * The running total of who owes what, under the amount.
+ * Who paid and who owes, under the amount, in the same words as the saved
+ * expense: "paid €120.00 · share €30.00", then "gets back €90.00" or
+ * "owes €30.00". It used to be a heading "Who owes what" over bare "+€90.00"
+ * figures, which read as the opposite of what they meant.
  *
  * The whole point of showing it here is that a split mistake is obvious *before*
  * saving, rather than being discovered by whoever checks the balances later.
  */
 function SplitPreview({
-  splits,
+  list,
   peopleById,
   currency,
   meId,
-  payers,
 }: {
-  splits: { personId: string; amount: bigint; included: boolean }[];
+  list: Standing[];
   peopleById: Map<string, PersonDto>;
   currency: string;
   meId: string;
-  payers: { personId: string; amount: bigint }[];
 }) {
-  const included = splits.filter((s) => s.included);
-  if (included.length === 0) return null;
-
-  const paidBy = new Map(payers.map((p) => [p.personId, p.amount]));
-
   return (
     <motion.div
       initial={{ opacity: 0, height: 0 }}
@@ -1234,39 +1254,36 @@ function SplitPreview({
     >
       <div className="rounded-[var(--radius-lg)] bg-surface-2 p-3.5">
         <p className="mb-2.5 text-caption font-medium text-subtle">
-          Who owes what
+          Who paid and who owes
         </p>
-        <ul className="space-y-2">
-          {included.map((split) => {
-            const person = peopleById.get(split.personId);
+        <ul className="space-y-2.5">
+          {list.map(({ personId, paid, share, net }) => {
+            const person = peopleById.get(personId);
             if (!person) return null;
-            const net = (paidBy.get(split.personId) ?? 0n) - split.amount;
+            const isMe = personId === meId;
+            const parts: string[] = [];
+            if (paid > 0n) parts.push(`paid ${formatMoney(paid, currency)}`);
+            if (share > 0n) parts.push(`share ${formatMoney(share, currency)}`);
 
             return (
               // Wraps, so a long figure moves under the name rather than past
               // the panel's edge.
-              <li key={split.personId} className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                <Avatar person={person} size="xs" />
-                <span dir="auto" className="min-w-16 flex-1 truncate text-left text-body font-medium text-text">
-                  {split.personId === meId ? "You" : person.displayName}
-                </span>
-                <span className="tabular text-body font-semibold text-muted">
-                  {formatMoney(split.amount, currency)}
-                </span>
-                {net !== 0n ? (
-                  <span
-                    className={cn(
-                      "tabular ml-auto min-w-[68px] shrink-0 text-right text-caption font-semibold",
-                      net > 0n ? "text-positive-text" : "text-negative-text",
-                    )}
-                  >
-                    {formatMoney(net, currency, { signed: true })}
+              <li key={personId} className="flex flex-wrap items-start gap-x-2.5 gap-y-0.5">
+                <Avatar person={person} size="xs" className="mt-0.5" />
+                <span className="min-w-[7rem] flex-1">
+                  <span dir="auto" className="block truncate text-left text-body font-medium text-text">
+                    {isMe ? "You" : person.displayName}
                   </span>
-                ) : (
-                  <span className="ml-auto min-w-[68px] shrink-0 text-right text-caption font-semibold text-subtle">
-                    even
-                  </span>
-                )}
+                  <span className="tabular block text-caption text-subtle">{parts.join(" · ")}</span>
+                </span>
+                <span
+                  className={cn(
+                    "tabular ml-auto shrink-0 text-right text-body font-semibold",
+                    net > 0n ? "text-positive-text" : net < 0n ? "text-negative-text" : "text-subtle",
+                  )}
+                >
+                  {standingWords(net, isMe, currency)}
+                </span>
               </li>
             );
           })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payerSummary, splitSummary } from "../split-summary";
+import { payerSummary, splitSummary, standingLine, standingWords, standings } from "../split-summary";
 import type { SplitMode, SplitParticipant } from "../split";
 
 const names: Record<string, string> = { me: "You", sam: "Sam", leo: "Leo", ana: "Ana" };
@@ -126,5 +126,100 @@ describe("splitSummary", () => {
 
   it("falls back to a count before there are numbers", () => {
     expect(summary("EXACT", ["me", "sam"].map((personId) => ({ personId })))).toBe("Exactly, 2 people");
+  });
+});
+
+describe("standings", () => {
+  const equal = (amount: bigint) => four.map((personId) => ({ personId, amount, included: true }));
+
+  it("works out what each person paid, owes and gets back", () => {
+    expect(standings([{ personId: "me", amount: 12000n }], equal(3000n))).toEqual([
+      { personId: "me", paid: 12000n, share: 3000n, net: 9000n },
+      { personId: "sam", paid: 0n, share: 3000n, net: -3000n },
+      { personId: "leo", paid: 0n, share: 3000n, net: -3000n },
+      { personId: "ana", paid: 0n, share: 3000n, net: -3000n },
+    ]);
+  });
+
+  it("includes someone who paid but isn't in the split", () => {
+    const list = standings(
+      [{ personId: "ana", amount: 12000n }],
+      [
+        { personId: "me", amount: 6000n, included: true },
+        { personId: "sam", amount: 6000n, included: true },
+        { personId: "ana", amount: 0n, included: false },
+      ],
+    );
+    expect(list.map((s) => [s.personId, s.net])).toEqual([
+      ["ana", 12000n],
+      ["me", -6000n],
+      ["sam", -6000n],
+    ]);
+  });
+});
+
+describe("standingWords", () => {
+  it("speaks to you and about others", () => {
+    expect(standingWords(3200n, true, "EUR")).toBe("get back €32.00");
+    expect(standingWords(3200n, false, "EUR")).toBe("gets back €32.00");
+    expect(standingWords(-2400n, true, "EUR")).toBe("owe €24.00");
+    expect(standingWords(-2400n, false, "EUR")).toBe("owes €24.00");
+    expect(standingWords(0n, false, "EUR")).toBe("even");
+  });
+});
+
+describe("standingLine", () => {
+  const line = (payers: { personId: string; amount: bigint }[], splits: { personId: string; amount: bigint; included: boolean }[]) =>
+    standingLine(standings(payers, splits), "me", nameOf, "EUR");
+  const equal = (amount: bigint) => four.map((personId) => ({ personId, amount, included: true }));
+
+  it("sums up an equal split you paid", () => {
+    expect(line([{ personId: "me", amount: 12000n }], equal(3000n))).toBe(
+      "You get back €90.00 · 3 people owe €30.00 each",
+    );
+  });
+
+  it("names a single other person", () => {
+    expect(
+      line(
+        [{ personId: "sam", amount: 12000n }],
+        [
+          { personId: "me", amount: 6000n, included: true },
+          { personId: "sam", amount: 6000n, included: true },
+        ],
+      ),
+    ).toBe("You owe €60.00 · Sam gets back €60.00");
+  });
+
+  it("gives a total when people owe different amounts", () => {
+    expect(
+      line(
+        [{ personId: "me", amount: 12000n }],
+        [
+          { personId: "me", amount: 6000n, included: true },
+          { personId: "sam", amount: 3000n, included: true },
+          { personId: "leo", amount: 2000n, included: true },
+          { personId: "ana", amount: 1000n, included: true },
+        ],
+      ),
+    ).toBe("You get back €60.00 · 3 people owe €60.00 in all");
+  });
+
+  it("leaves you out when you're not in it", () => {
+    expect(
+      line(
+        [{ personId: "sam", amount: 4000n }],
+        [
+          { personId: "sam", amount: 2000n, included: true },
+          { personId: "leo", amount: 2000n, included: true },
+        ],
+      ),
+    ).toBe("Sam gets back €20.00 · Leo owes €20.00");
+  });
+
+  it("says when everyone is even", () => {
+    expect(line([{ personId: "me", amount: 1000n }], [{ personId: "me", amount: 1000n, included: true }])).toBe(
+      "Everyone's even",
+    );
   });
 });

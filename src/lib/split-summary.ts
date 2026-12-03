@@ -135,3 +135,72 @@ function listed(
 function trim(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
+
+/** One person in "Who paid and who owes": what they put in, their share, and the difference. */
+export interface Standing {
+  personId: string;
+  paid: bigint;
+  share: bigint;
+  /** Above zero: they get money back. Below: they owe it. */
+  net: bigint;
+}
+
+/**
+ * Everyone who paid or has a share, each once: payers first, then the rest in
+ * the split's order, as the saved expense lists them. Someone who paid but
+ * isn't in the split is included: they're the one owed the money.
+ */
+export function standings(
+  payers: { personId: string; amount: bigint }[],
+  splits: { personId: string; amount: bigint; included: boolean }[],
+): Standing[] {
+  const ids = [
+    ...new Set([
+      ...payers.filter((p) => p.amount !== 0n).map((p) => p.personId),
+      ...splits.filter((s) => s.included || s.amount !== 0n).map((s) => s.personId),
+    ]),
+  ];
+  return ids.map((personId) => {
+    const paid = payers.filter((p) => p.personId === personId).reduce((t, p) => t + p.amount, 0n);
+    const share = splits.find((s) => s.personId === personId)?.amount ?? 0n;
+    return { personId, paid, share, net: paid - share };
+  });
+}
+
+/** "gets back €32.00", "owes €24.00", "even"; "get back" and "owe" for you. */
+export function standingWords(net: bigint, isMe: boolean, currency: string): string {
+  if (net === 0n) return "even";
+  const amount = formatMoney(net < 0n ? -net : net, currency);
+  if (net > 0n) return `${isMe ? "get back" : "gets back"} ${amount}`;
+  return `${isMe ? "owe" : "owes"} ${amount}`;
+}
+
+/**
+ * The result in one line, for while the keypad covers the full list:
+ * "You get back €90.00 · 3 people owe €30.00 each".
+ */
+export function standingLine(list: Standing[], meId: string, nameOf: NameOf, currency: string): string {
+  const parts: string[] = [];
+  const mine = list.find((s) => s.personId === meId);
+  if (mine && mine.net !== 0n) parts.push(`You ${standingWords(mine.net, true, currency)}`);
+
+  const others = list.filter((s) => s.personId !== meId);
+  for (const side of [others.filter((s) => s.net > 0n), others.filter((s) => s.net < 0n)]) {
+    if (side.length === 0) continue;
+    if (side.length === 1) {
+      parts.push(`${nameOf(side[0].personId)} ${standingWords(side[0].net, false, currency)}`);
+      continue;
+    }
+    const gets = side[0].net > 0n;
+    const verb = gets ? "get back" : "owe";
+    const amounts = side.map((s) => (s.net < 0n ? -s.net : s.net));
+    const same = amounts.every((a) => a === amounts[0]);
+    const total = amounts.reduce((t, a) => t + a, 0n);
+    parts.push(
+      same
+        ? `${side.length} people ${verb} ${formatMoney(amounts[0], currency)} each`
+        : `${side.length} people ${verb} ${formatMoney(total, currency)} in all`,
+    );
+  }
+  return parts.length > 0 ? parts.join(" · ") : "Everyone's even";
+}
