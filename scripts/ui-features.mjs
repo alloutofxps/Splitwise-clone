@@ -742,7 +742,7 @@ console.log("\nClosing the payer and split panels without Done");
   await page.waitForTimeout(300);
   await sheet().getByRole("button", { name: "Close" }).click();
   await page.waitForTimeout(900);
-  check("× keeps two payers that add up", /You €80.00, Sam €40.00/.test(await payerLine().innerText()) && (await open()) === 1, await payerLine().innerText());
+  check("× keeps two payers that add up", /You €80.00, Sam €40.00/.test((await payerLine().innerText()).replace(/[\u2068\u2069]/g, "")) && (await open()) === 1, await payerLine().innerText());
   await shot("3-kept");
 
   // Saved as shown.
