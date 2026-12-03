@@ -133,35 +133,8 @@ export function PayerPicker({
       }
     >
       <div className="px-5 pb-6">
-        <button
-          aria-pressed={multiple}
-          onClick={() => {
-            haptic();
-            const next = !multiple;
-            setMultiple(next);
-            if (!next && local.length > 0) {
-              setLocal([{ personId: local[0].personId, amount: total }]);
-            }
-          }}
-          className={cn(
-            "mb-4 flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-left transition active:opacity-70",
-            multiple ? "border-brand/40 bg-brand-soft" : "border-line bg-surface",
-          )}
-        >
-          <Users className={cn("size-4", multiple ? "text-brand" : "text-subtle")} />
-          <span className="flex-1 text-body-lg font-semibold text-text">
-            More than one person paid
-          </span>
-          <span
-            className={cn(
-              "flex size-5 items-center justify-center rounded-full border-2 transition",
-              multiple ? "border-brand bg-brand" : "border-line-strong",
-            )}
-          >
-            {multiple ? <Check className="size-3 text-inverse" strokeWidth={3} /> : null}
-          </span>
-        </button>
-
+        {/* The names come first: one person paying is the usual case, and a
+            mock test found the switch above them read as the question. */}
         <ul className="space-y-1.5">
           {members.map((member) => {
             const payer = local.find((entry) => entry.personId === member.id);
@@ -183,6 +156,20 @@ export function PayerPicker({
                     // The whole height of the row, not just the avatar's 32.
                     className="-my-2.5 flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left"
                   >
+                    {multiple ? (
+                      // With more than one payer, every name is a tick box:
+                      // an empty circle until picked, so it's plain that the
+                      // others can be added too.
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                          selected ? "border-brand bg-brand" : "border-line-strong",
+                        )}
+                      >
+                        {selected ? <Check className="size-3 text-inverse" strokeWidth={3} /> : null}
+                      </span>
+                    ) : null}
                     <Avatar person={member} size="sm" />
                     <span dir="auto" className="min-w-0 flex-1 truncate text-left text-body-lg font-semibold text-text">
                       {member.id === meId ? "You" : member.displayName}
@@ -211,6 +198,35 @@ export function PayerPicker({
             );
           })}
         </ul>
+
+        <button
+          aria-pressed={multiple}
+          onClick={() => {
+            haptic();
+            const next = !multiple;
+            setMultiple(next);
+            if (!next && local.length > 0) {
+              setLocal([{ personId: local[0].personId, amount: total }]);
+            }
+          }}
+          className={cn(
+            "mt-4 flex w-full items-center gap-2.5 rounded-[var(--radius-md)] border px-3.5 py-2.5 text-left transition active:opacity-70",
+            multiple ? "border-brand/40 bg-brand-soft" : "border-line bg-surface",
+          )}
+        >
+          <Users className={cn("size-4", multiple ? "text-brand" : "text-subtle")} />
+          <span className="flex-1 text-body-lg font-semibold text-text">
+            More than one person paid
+          </span>
+          <span
+            className={cn(
+              "flex size-5 items-center justify-center rounded-full border-2 transition",
+              multiple ? "border-brand bg-brand" : "border-line-strong",
+            )}
+          >
+            {multiple ? <Check className="size-3 text-inverse" strokeWidth={3} /> : null}
+          </span>
+        </button>
       </div>
     </Sheet>
 

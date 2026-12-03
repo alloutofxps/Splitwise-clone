@@ -293,6 +293,12 @@ From the top:
    row slides into the list, and a toast says "Added Dinner · Undo".
 
 Panels inside it:
+- **Payer panel ("Who paid?"):** the names first; tapping one picks them and
+  closes the panel. Under the names, a switch "More than one person paid".
+  With it on, every name has a circle, empty until picked, and each picked
+  name gets its amount. (The switch used to sit above the names, and a mock
+  test found it read as the question; with it on, the names not yet picked
+  looked like plain text.)
 - **Split panel:** the six modes as two rows of three buttons, each with its
   icon, the chosen one filled in ink, all in view at once. In "Equally",
   each person row has a visible tick. (This was an underlined text-tab row
