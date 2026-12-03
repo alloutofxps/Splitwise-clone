@@ -700,6 +700,29 @@ console.log("\nClosing the payer and split panels without Done");
   const preview = await sheet().innerText();
   check("and the preview shows it (€60, €30, €30)", /€60\.00/.test(preview) && /€30\.00/.test(preview), preview.slice(0, 200).replace(/\n/g, " | "));
 
+  // Each tab keeps what was typed on it while the panel is open.
+  await splitLine().click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Exactly" }).click();
+  await sheet().getByLabel("Share for you").fill("50");
+  await sheet().getByRole("button", { name: "Shares" }).click();
+  await sheet().getByRole("button", { name: "Exactly" }).click();
+  await page.waitForTimeout(300);
+  const backToExact = [await sheet().getByLabel("Share for you").inputValue(), await sheet().getByLabel("Share for Sam").inputValue()];
+  check("going to another tab and back keeps the €50 typed", backToExact[0].startsWith("50") && backToExact[1].startsWith("30"), backToExact.join(" / "));
+  await shot("4-tab-remembers");
+  await sheet().getByRole("button", { name: "Percent" }).click();
+  await sheet().getByLabel("Percent for you").fill("45");
+  await sheet().getByRole("button", { name: "Exactly" }).click();
+  await sheet().getByRole("button", { name: "Percent" }).click();
+  await page.waitForTimeout(300);
+  check("and the same for a percent", (await sheet().getByLabel("Percent for you").inputValue()).startsWith("45"));
+  await sheet().getByRole("button", { name: "Close" }).click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Discard changes" }).click();
+  await page.waitForTimeout(800);
+  check("which is still thrown away by Discard changes", /by shares/.test(await splitLine().innerText()), await splitLine().innerText());
+
   // Who paid: two payers that add up are kept; ones that don't are asked about.
   await payerLine().click();
   await page.waitForTimeout(800);

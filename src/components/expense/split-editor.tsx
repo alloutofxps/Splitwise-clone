@@ -72,9 +72,17 @@ export function SplitEditor({
   // Whether the person has typed, ticked or tapped anything since opening.
   // Switching tabs alone doesn't count (see `requestClose`).
   const [edited, setEdited] = React.useState(false);
+  // What was typed by hand on the Exactly and Percent tabs, person by person,
+  // so going to another tab and back doesn't lose it. Shares and extras keep
+  // theirs anyway: switching tabs never overwrites them.
+  const [typed, setTyped] = React.useState<{
+    EXACT?: Record<string, bigint>;
+    PERCENT?: Record<string, number>;
+  }>({});
 
   useResetOnOpen(open, () => {
     setEdited(false);
+    setTyped({});
     setLocalMode(mode);
     // The lines come from the draft, not from whatever this editor last held:
     // editing an itemised expense opens with its receipt, and a fresh expense
@@ -116,6 +124,16 @@ export function SplitEditor({
   };
 
   const update = (personId: string, changes: Partial<SplitParticipant>) => {
+    // Amounts and percents are worked out afresh on every switch to their
+    // tab, so remember the ones typed by hand (see `switchMode`).
+    if (localMode === "EXACT" && changes.amount !== undefined) {
+      const amount = changes.amount;
+      setTyped((current) => ({ ...current, EXACT: { ...current.EXACT, [personId]: amount } }));
+    }
+    if (localMode === "PERCENT" && changes.percent !== undefined) {
+      const percent = changes.percent;
+      setTyped((current) => ({ ...current, PERCENT: { ...current.PERCENT, [personId]: percent } }));
+    }
     editLocal((current) =>
       current.map((entry) =>
         entry.personId === personId ? { ...entry, ...changes } : entry,
@@ -127,6 +145,10 @@ export function SplitEditor({
    * Switching modes seeds the new one from the current split rather than
    * resetting it, so moving from "equally" to "exactly" to nudge one number
    * does not wipe the other three.
+   *
+   * Anything typed by hand on the tab being returned to wins over the seed,
+   * so typing €50 on Exactly, looking at Shares and coming back still shows
+   * €50. Who's in carries across tabs: it's the same question on each.
    */
   const switchMode = (next: SplitMode) => {
     haptic();
@@ -140,19 +162,23 @@ export function SplitEditor({
         const share = split?.amount ?? 0n;
         const included = split?.included ?? true;
 
+        const typedAmount = included ? typed.EXACT?.[entry.personId] : undefined;
+        const typedPercent = included ? typed.PERCENT?.[entry.personId] : undefined;
+
         switch (next) {
           case "EXACT":
-            return { ...entry, included, amount: share };
+            return { ...entry, included, amount: typedAmount ?? share };
           case "PERCENT":
             return {
               ...entry,
               included,
               percent:
-                total > 0n
+                typedPercent ??
+                (total > 0n
                   ? Math.round((Number(share) / Number(total)) * 1000) / 10
                   : included
                     ? Math.round((100 / includedCount) * 10) / 10
-                    : 0,
+                    : 0),
             };
           case "SHARES":
             return { ...entry, included, weight: included ? (entry.weight ?? 1) : 0 };
@@ -453,6 +479,8 @@ function ModeInput({
               onUpdate({ percent: Number.isFinite(value) ? value : 0 });
             }}
             onFocus={(event) => event.currentTarget.select()}
+            // Without a name a screen reader only says "edit text".
+            aria-label={`Percent for ${personName}`}
             className="tabular w-14 rounded-[var(--radius-xs)] bg-surface-2 px-2 py-1.5 text-right text-input font-semibold text-text outline-none focus:ring-[1.5px] focus:ring-text"
           />
           <span className="text-body font-semibold text-subtle">%</span>
