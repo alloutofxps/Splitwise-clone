@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/money";
 import { CompactAmountInput } from "../ui/money";
 import { resolveSplit, type SplitMode, type SplitParticipant } from "@/lib/split";
 import { closeAction, sameMoney } from "@/lib/panel-close";
+import { fillLastAmount, fillLastPercent, startingPercents } from "@/lib/fill-rest";
 import type { PersonDto } from "@/lib/types";
 
 /**
@@ -123,20 +124,44 @@ export function SplitEditor({
     setItems(action);
   };
 
+  /**
+   * Once everyone in but one has a number typed by hand, that one gets
+   * what's left (see `@/lib/fill-rest`). Only on Exactly and Percent.
+   */
+  const fillLast = (
+    mode: SplitMode,
+    entries: SplitParticipant[],
+    typedHere: ReadonlySet<string>,
+  ): SplitParticipant[] =>
+    mode === "EXACT"
+      ? fillLastAmount(entries, typedHere, total)
+      : mode === "PERCENT"
+        ? fillLastPercent(entries, typedHere)
+        : entries;
+
   const update = (personId: string, changes: Partial<SplitParticipant>) => {
     // Amounts and percents are worked out afresh on every switch to their
     // tab, so remember the ones typed by hand (see `switchMode`).
+    const typedHere = new Set(
+      Object.keys((localMode === "EXACT" ? typed.EXACT : localMode === "PERCENT" ? typed.PERCENT : undefined) ?? {}),
+    );
     if (localMode === "EXACT" && changes.amount !== undefined) {
       const amount = changes.amount;
+      typedHere.add(personId);
       setTyped((current) => ({ ...current, EXACT: { ...current.EXACT, [personId]: amount } }));
     }
     if (localMode === "PERCENT" && changes.percent !== undefined) {
       const percent = changes.percent;
+      typedHere.add(personId);
       setTyped((current) => ({ ...current, PERCENT: { ...current.PERCENT, [personId]: percent } }));
     }
     editLocal((current) =>
-      current.map((entry) =>
-        entry.personId === personId ? { ...entry, ...changes } : entry,
+      fillLast(
+        localMode,
+        current.map((entry) =>
+          entry.personId === personId ? { ...entry, ...changes } : entry,
+        ),
+        typedHere,
       ),
     );
   };
@@ -154,32 +179,31 @@ export function SplitEditor({
     haptic();
     const current = resolveSplit({ mode: localMode, total, participants: local, payerIds });
     const byId = new Map(current.splits.map((s) => [s.personId, s]));
-    const includedCount = current.splits.filter((s) => s.included).length || 1;
 
-    setLocal((entries) =>
-      entries.map((entry) => {
+    setLocal((entries) => {
+      // Percents that make exactly 100%, from each person's share of the money.
+      const seeds = startingPercents(
+        entries.map((entry) => byId.get(entry.personId)?.amount ?? 0n),
+        total,
+        entries.map((entry) => byId.get(entry.personId)?.included ?? true),
+      );
+      const typedHere = new Set<string>();
+      const seeded = entries.map((entry, index) => {
         const split = byId.get(entry.personId);
         const share = split?.amount ?? 0n;
         const included = split?.included ?? true;
 
         const typedAmount = included ? typed.EXACT?.[entry.personId] : undefined;
         const typedPercent = included ? typed.PERCENT?.[entry.personId] : undefined;
+        if ((next === "EXACT" && typedAmount !== undefined) || (next === "PERCENT" && typedPercent !== undefined)) {
+          typedHere.add(entry.personId);
+        }
 
         switch (next) {
           case "EXACT":
             return { ...entry, included, amount: typedAmount ?? share };
           case "PERCENT":
-            return {
-              ...entry,
-              included,
-              percent:
-                typedPercent ??
-                (total > 0n
-                  ? Math.round((Number(share) / Number(total)) * 1000) / 10
-                  : included
-                    ? Math.round((100 / includedCount) * 10) / 10
-                    : 0),
-            };
+            return { ...entry, included, percent: typedPercent ?? seeds[index] };
           case "SHARES":
             return { ...entry, included, weight: included ? (entry.weight ?? 1) : 0 };
           case "ADJUSTMENT":
@@ -187,8 +211,11 @@ export function SplitEditor({
           default:
             return { ...entry, included };
         }
-      }),
-    );
+      });
+      // Coming back to a tab where all but one were typed: that one still
+      // gets what's left.
+      return fillLast(next, seeded, typedHere);
+    });
     setLocalMode(next);
   };
 
@@ -443,6 +470,59 @@ function ParticipantRow({
   );
 }
 
+/** A percent as the box shows it: at most two decimals, a third as "33.33". */
+function percentText(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
+/**
+ * The box for one person's percent.
+ *
+ * It keeps the text as typed. It used to show the number itself, so typing
+ * "12." turned straight back into "12" and the point was lost: "12.5" typed
+ * key by key came out as 125%. What's typed is kept to digits, one point and
+ * two decimals; a change from outside (the last person filled in) replaces
+ * it.
+ */
+function PercentField({
+  value,
+  onChange,
+  label,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  label: string;
+}) {
+  const [text, setText] = React.useState(() => percentText(value));
+  const [seen, setSeen] = React.useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    if (Number(text || 0) !== value) setText(percentText(value));
+  }
+
+  return (
+    <div className="flex shrink-0 items-baseline gap-1">
+      <input
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        onChange={(event) => {
+          const [whole, ...rest] = event.target.value.replace(/[^\d.]/g, "").split(".");
+          const masked = rest.length > 0 ? `${whole}.${rest.join("").slice(0, 2)}` : whole;
+          setText(masked);
+          const parsed = Number(masked === "." ? 0 : masked || 0);
+          onChange(Number.isFinite(parsed) ? parsed : 0);
+        }}
+        onFocus={(event) => event.currentTarget.select()}
+        // Without a name a screen reader only says "edit text".
+        aria-label={label}
+        className="tabular w-16 rounded-[var(--radius-xs)] bg-surface-2 px-2 py-1.5 text-right text-input font-semibold text-text outline-none focus:ring-[1.5px] focus:ring-text"
+      />
+      <span className="text-body font-semibold text-subtle">%</span>
+    </div>
+  );
+}
+
 function ModeInput({
   mode,
   entry,
@@ -469,21 +549,11 @@ function ModeInput({
 
     case "PERCENT":
       return (
-        <div className="flex shrink-0 items-baseline gap-1">
-          <input
-            inputMode="decimal"
-            value={entry.percent ?? 0}
-            onChange={(event) => {
-              const value = Number(event.target.value.replace(/[^\d.]/g, ""));
-              onUpdate({ percent: Number.isFinite(value) ? value : 0 });
-            }}
-            onFocus={(event) => event.currentTarget.select()}
-            // Without a name a screen reader only says "edit text".
-            aria-label={`Percent for ${personName}`}
-            className="tabular w-14 rounded-[var(--radius-xs)] bg-surface-2 px-2 py-1.5 text-right text-input font-semibold text-text outline-none focus:ring-[1.5px] focus:ring-text"
-          />
-          <span className="text-body font-semibold text-subtle">%</span>
-        </div>
+        <PercentField
+          value={entry.percent ?? 0}
+          onChange={(percent) => onUpdate({ percent })}
+          label={`Percent for ${personName}`}
+        />
       );
 
     case "SHARES":

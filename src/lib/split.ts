@@ -248,19 +248,20 @@ function equalSplit(
 
 function exactSplit(total: bigint, participants: SplitParticipant[]): SplitResult {
   const errors: string[] = [];
-  const splits = participants.map((p) => ({
-    personId: p.personId,
-    amount: p.amount ?? 0n,
-    included: (p.amount ?? 0n) !== 0n,
-  }));
+  // Someone unticked owes nothing, whatever amount their hidden field still
+  // holds. Their old amount used to be counted, so unticking Sam on Exactly
+  // left Sam owing it.
+  const splits = participants.map((p) => {
+    const amount = p.included === false ? 0n : (p.amount ?? 0n);
+    return { personId: p.personId, amount, included: amount !== 0n };
+  });
 
+  // The same words as the payer panel: what's left to add, or how much over.
   const assigned = sum(splits.map((s) => s.amount));
   if (assigned !== total) {
     const diff = total - assigned;
     errors.push(
-      diff > 0n
-        ? `${formatGap(diff)} still needs to be assigned.`
-        : `${formatGap(-diff)} more has been assigned than the expense total.`,
+      diff > 0n ? `${formatGap(diff)} still to add.` : `${formatGap(-diff)} too much.`,
     );
   }
   return { splits, errors };
@@ -272,17 +273,16 @@ function percentSplit(
   payerIds: string[],
 ): SplitResult {
   const errors: string[] = [];
-  const percents = participants.map((p) => p.percent ?? 0);
+  // As with exact amounts, someone unticked has no percent.
+  const percents = participants.map((p) => (p.included === false ? 0 : (p.percent ?? 0)));
   const totalPercent = percents.reduce((a, b) => a + b, 0);
 
-  // Percentages come from a UI with one decimal place, so compare with a small
-  // epsilon rather than exact equality.
-  if (Math.abs(totalPercent - 100) > 0.01) {
-    errors.push(
-      totalPercent < 100
-        ? `${round1(100 - totalPercent)}% left to assign.`
-        : `${round1(totalPercent - 100)}% over 100%.`,
-    );
+  // Percentages are typed with up to two decimals, so compare with a small
+  // epsilon rather than exact equality. Floating point puts 33.33 * 3 a hair
+  // past 0.01 from 100, so the gap is rounded before it is judged.
+  const gap = round2(100 - totalPercent);
+  if (gap !== 0) {
+    errors.push(gap > 0 ? `${gap}% still to add.` : `${-gap}% too much.`);
   }
 
   const amounts = apportion(total, percents, priorityFor(participants, payerIds));
@@ -290,8 +290,8 @@ function percentSplit(
     splits: participants.map((p, i) => ({
       personId: p.personId,
       amount: amounts[i],
-      included: (p.percent ?? 0) > 0,
-      percent: p.percent ?? 0,
+      included: percents[i] > 0,
+      percent: percents[i],
     })),
     errors,
   };
@@ -485,8 +485,8 @@ export function validateExpenseBalance(
 
 // ---------------------------------------------------------------------------
 
-function round1(value: number): number {
-  return Math.round(value * 10) / 10;
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
 }
 
 /** Minor units are formatted by the caller; here we only need a rough figure. */
