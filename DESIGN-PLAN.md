@@ -293,9 +293,11 @@ From the top:
    row slides into the list, and a toast says "Added Dinner · Undo".
 
 Panels inside it:
-- **Split panel:** the six modes as an underlined text-tab row that scrolls,
-  with a fade on the right edge so it's clear there's more. In "Equally",
-  each person row has a visible tick.
+- **Split panel:** the six modes as two rows of three buttons, each with its
+  icon, the chosen one filled in ink, all in view at once. In "Equally",
+  each person row has a visible tick. (This was an underlined text-tab row
+  that scrolled, with a fade on the right edge. On a phone "By item" sat off
+  the edge, and a mock test showed people didn't find it.)
 - **Categories:** a 4-column grid of icon and short name, with search at the
   top.
 

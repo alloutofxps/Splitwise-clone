@@ -693,7 +693,7 @@ console.log("\nClosing the payer and split panels without Done");
   await splitLine().click();
   await page.waitForTimeout(800);
   await sheet().getByRole("button", { name: "Shares" }).click();
-  await sheet().getByRole("button", { name: "One more share" }).first().click();
+  await sheet().getByRole("button", { name: /^One more share/ }).first().click();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(800);
   check("Escape keeps a change of shares", /By shares/.test(await splitLine().innerText()), await splitLine().innerText());
@@ -818,6 +818,30 @@ console.log("\nWho paid and who owes, while adding");
     /Ana gets back €120\.00 paid €120\.00/.test(paidOnly) && /You owe €40\.00 share €40\.00/.test(paidOnly),
     paidOnly,
   );
+
+  // The six ways to split, all on a phone's screen without scrolling. "By
+  // item" used to sit off the right edge.
+  console.log("\nThe six ways to split, all in view");
+  await composer().getByRole("button", { name: /^Split/ }).click();
+  await page.waitForTimeout(800);
+  const viewport = page.viewportSize();
+  const outOfView = [];
+  for (const name of ["Equally", "Exactly", "Percent", "Shares", "Extras", "By item"]) {
+    const box = await sheet().getByRole("button", { name, exact: true }).boundingBox();
+    if (!box || box.x < 0 || box.x + box.width > viewport.width || box.y + box.height > viewport.height) outOfView.push(name);
+  }
+  check("all six are on screen at 390 wide", outOfView.length === 0, outOfView.join(", "));
+
+  // Each share button says whose share it is.
+  await sheet().getByRole("button", { name: "Shares", exact: true }).click();
+  await page.waitForTimeout(400);
+  check(
+    "share buttons say whose share they change",
+    (await sheet().getByRole("button", { name: "One more share for you" }).count()) === 1 &&
+      (await sheet().getByRole("button", { name: "One fewer share for Sam" }).count()) === 1,
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
 }
 
 check("no errors in the browser console", errors.length === 0, errors.slice(0, 3).join(" / "));
