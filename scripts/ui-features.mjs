@@ -842,6 +842,32 @@ console.log("\nWho paid and who owes, while adding");
   );
   await page.keyboard.press("Escape");
   await page.waitForTimeout(600);
+
+  // Who paid: the names first, the switch for more than one payer under
+  // them, and, once it's on, an empty circle on each name not yet picked.
+  console.log("\nWho paid, names first");
+  await composer().getByRole("button", { name: /^Paid by/ }).click();
+  await page.waitForTimeout(800);
+  const nameBox = await sheet().getByRole("button", { name: "Sam", exact: true }).boundingBox();
+  const switchBox = await sheet().getByRole("button", { name: "More than one person paid" }).boundingBox();
+  check("the names come before the switch for more than one payer", Boolean(nameBox && switchBox && nameBox.y < switchBox.y));
+  await sheet().getByRole("button", { name: "More than one person paid" }).click();
+  await page.waitForTimeout(400);
+  const circles = await sheet().locator("ul li button[aria-pressed]").evaluateAll((rows) =>
+    rows.map((row) => {
+      const circle = row.querySelector(":scope > span[aria-hidden].rounded-full");
+      return { picked: row.getAttribute("aria-pressed") === "true", circle: Boolean(circle), ticked: Boolean(circle?.querySelector("svg")) };
+    }),
+  );
+  check(
+    "with more than one payer, each name has a circle, empty until picked",
+    circles.length === 4 &&
+      circles.every((row) => row.circle && row.ticked === row.picked) &&
+      circles.filter((row) => !row.picked).length === 3,
+    JSON.stringify(circles),
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(600);
 }
 
 check("no errors in the browser console", errors.length === 0, errors.slice(0, 3).join(" / "));
