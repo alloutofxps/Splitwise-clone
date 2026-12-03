@@ -1143,12 +1143,15 @@ function ChoiceRow({
         haptic();
         onClick();
       }}
-      // Named the way it reads ("Paid by You", "Split equally, 4 people"):
-      // voice control and the tests find the rows as "Paid by ..." and "Split ...".
-      aria-label={`${label} ${label === "Split" ? value.charAt(0).toLowerCase() + value.slice(1) : value}`}
+      // Named by its own words ("Paid by You", "Split Equally, 4 people"),
+      // with no separate label: voice control users say what they see, and
+      // the avatar's letters, which are hidden from screen readers, would
+      // otherwise be visible words missing from the name. The tests find
+      // the rows as "Paid by ..." and "Split ...".
       className="flex min-h-[52px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-2 active:bg-surface-2"
     >
-      <span className="w-[4.5rem] shrink-0 text-body text-muted">{label}</span>
+      {/* The space keeps the words apart for anything that reads the text. */}
+      <span className="w-[4.5rem] shrink-0 text-body text-muted">{label} </span>
       <span
         className={cn(
           "flex min-w-0 flex-1 items-center gap-2 text-body-lg font-semibold",
