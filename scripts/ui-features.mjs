@@ -797,7 +797,7 @@ console.log("\nWho paid and who owes, while adding");
   const boxText = await plain(box);
   check(
     "the box says what each person paid, their share, and what they get back or owe",
-    /You paid €120\.00 · share €30\.00 get back €90\.00/.test(boxText) && /Sam share €30\.00 owes €30\.00/.test(boxText),
+    /You get back €90\.00 paid €120\.00 · share €30\.00/.test(boxText) && /Sam owes €30\.00 share €30\.00/.test(boxText),
     boxText,
   );
   check("and the one-line summary is gone with the keypad", !(await plain(composer())).includes("3 people owe €30.00 each"));
@@ -815,7 +815,7 @@ console.log("\nWho paid and who owes, while adding");
   const paidOnly = await plain(box);
   check(
     "someone who paid without a share is listed, as the one owed",
-    /Ana paid €120\.00 gets back €120\.00/.test(paidOnly) && /You share €40\.00 owe €40\.00/.test(paidOnly),
+    /Ana gets back €120\.00 paid €120\.00/.test(paidOnly) && /You owe €40\.00 share €40\.00/.test(paidOnly),
     paidOnly,
   );
 }

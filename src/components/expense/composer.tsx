@@ -567,8 +567,17 @@ export function ExpenseComposer({
               owe €30.00 each". It updates with every key.
             */}
             {keypad && showStandings ? (
-              <p className="mt-2.5 truncate px-1 text-center text-caption font-medium text-muted">
-                {standingLine(standingList, me.id, nameOf, draft.currency)}
+              // Long amounts on a narrow phone take a second line, broken
+              // at the dot where it can.
+              <p className="mt-2.5 px-1 text-center text-caption font-medium text-muted">
+                {standingLine(standingList, me.id, nameOf, draft.currency)
+                  .split(" · ")
+                  .map((part, index) => (
+                    <React.Fragment key={part}>
+                      {index > 0 ? " · " : null}
+                      <span className="inline-block max-w-full break-words">{part}</span>
+                    </React.Fragment>
+                  ))}
               </p>
             ) : null}
 
@@ -1268,21 +1277,33 @@ function SplitPreview({
             return (
               // Wraps, so a long figure moves under the name rather than past
               // the panel's edge.
-              <li key={personId} className="flex flex-wrap items-start gap-x-2.5 gap-y-0.5">
+              // The name and the result share the top line (the result moves
+              // under the name if both don't fit); "paid · share" gets the
+              // full width below, and breaks at the dot where it can.
+              <li key={personId} className="flex items-start gap-2.5">
                 <Avatar person={person} size="xs" className="mt-0.5" />
-                <span className="min-w-[7rem] flex-1">
-                  <span dir="auto" className="block truncate text-left text-body font-medium text-text">
-                    {isMe ? "You" : person.displayName}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-baseline gap-x-2.5">
+                    <span dir="auto" className="min-w-[5rem] flex-1 truncate text-left text-body font-medium text-text">
+                      {isMe ? "You" : person.displayName}
+                    </span>
+                    <span
+                      className={cn(
+                        "tabular ml-auto shrink-0 text-right text-body font-semibold",
+                        net > 0n ? "text-positive-text" : net < 0n ? "text-negative-text" : "text-subtle",
+                      )}
+                    >
+                      {standingWords(net, isMe, currency)}
+                    </span>
                   </span>
-                  <span className="tabular block text-caption text-subtle">{parts.join(" · ")}</span>
-                </span>
-                <span
-                  className={cn(
-                    "tabular ml-auto shrink-0 text-right text-body font-semibold",
-                    net > 0n ? "text-positive-text" : net < 0n ? "text-negative-text" : "text-subtle",
-                  )}
-                >
-                  {standingWords(net, isMe, currency)}
+                  <span className="tabular block text-caption text-subtle">
+                    {parts.map((part, index) => (
+                      <React.Fragment key={part}>
+                        {index > 0 ? " · " : null}
+                        <span className="inline-block max-w-full break-words">{part}</span>
+                      </React.Fragment>
+                    ))}
+                  </span>
                 </span>
               </li>
             );
