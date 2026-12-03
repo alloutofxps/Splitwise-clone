@@ -276,33 +276,32 @@ export function SplitEditor({
     >
       <div className="px-5 pb-6">
         {/* Mode picker ---------------------------------------------------- */}
-        {/* Six ways to split as a row of underlined words that scrolls, with
-            a fade at the right edge so it's clear there are more. */}
-        <div className="relative -mx-5">
-          <div className="ring-inside no-scrollbar flex gap-5 overflow-x-auto border-b border-line px-5">
-            {MODES.map((option) => {
-              const active = option.value === localMode;
-              return (
-                <button
-                  key={option.value}
-                  onClick={() => switchMode(option.value)}
-                  aria-pressed={active}
-                  className={cn(
-                    "relative shrink-0 py-2.5 text-body font-medium transition-colors",
-                    active ? "text-text" : "text-subtle hover:text-muted",
-                  )}
-                >
-                  {option.label}
-                  {active ? <span className="absolute inset-x-0 -bottom-px h-[2px] bg-text" /> : null}
-                </button>
-              );
-            })}
-            <span aria-hidden className="w-6 shrink-0" />
-          </div>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-elevated to-transparent"
-          />
+        {/* The six ways to split, all in view: two rows of three, each with
+            its icon. They were a row of words that ran off the edge, and on
+            a phone "By item" could only be found by scrolling sideways. */}
+        <div className="grid grid-cols-3 gap-2">
+          {MODES.map((option) => {
+            const active = option.value === localMode;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => switchMode(option.value)}
+                aria-pressed={active}
+                className={cn(
+                  "flex min-h-[3.5rem] flex-col items-center justify-center gap-1 rounded-[var(--radius-md)] border px-1.5 py-2 text-center text-caption font-semibold leading-tight transition-colors",
+                  active
+                    ? "border-text bg-text text-inverse"
+                    : "border-line bg-surface text-text hover:bg-surface-2",
+                )}
+              >
+                <span aria-hidden className={active ? "text-inverse" : "text-muted"}>
+                  {option.icon}
+                </span>
+                {option.label}
+              </button>
+            );
+          })}
         </div>
 
         <p className="mt-3 text-body leading-relaxed text-muted">{activeMode.blurb}</p>
@@ -492,6 +491,7 @@ function ModeInput({
         <Stepper
           value={entry.weight ?? 1}
           onChange={(weight) => onUpdate({ weight })}
+          personName={personName}
         />
       );
 
@@ -514,7 +514,18 @@ function ModeInput({
 }
 
 
-function Stepper({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+/** Shares for one person. Its buttons say whose share they change: every
+ * one used to be "One more share", so a screen reader list of them was a
+ * row of the same words. */
+function Stepper({
+  value,
+  onChange,
+  personName,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  personName: string;
+}) {
   return (
     <div className="flex shrink-0 items-center gap-1 rounded-full bg-surface-2 p-1">
       <button
@@ -522,7 +533,7 @@ function Stepper({ value, onChange }: { value: number; onChange: (value: number)
           haptic();
           onChange(Math.max(0, value - 1));
         }}
-        aria-label="One fewer share"
+        aria-label={`One fewer share for ${personName}`}
         className="flex size-7 items-center justify-center rounded-full text-input font-semibold text-muted transition active:opacity-70 hover:bg-surface-3"
       >
         −
@@ -533,7 +544,7 @@ function Stepper({ value, onChange }: { value: number; onChange: (value: number)
           haptic();
           onChange(Math.min(99, value + 1));
         }}
-        aria-label="One more share"
+        aria-label={`One more share for ${personName}`}
         className="flex size-7 items-center justify-center rounded-full text-input font-semibold text-muted transition active:opacity-70 hover:bg-surface-3"
       >
         +
