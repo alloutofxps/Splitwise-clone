@@ -71,10 +71,10 @@ describe("splitting", () => {
         { personId: "a", amount: 600n, included: true },
         { personId: "b", amount: 0n, included: false },
       ],
-      errors: ["400 still needs to be assigned."],
+      errors: ["400 still to add."],
     });
     expect(run("EXACT", 1000n, [{ personId: "a", amount: 1200n }]).errors).toEqual([
-      "200 more has been assigned than the expense total.",
+      "200 too much.",
     ]);
     expect(run("EXACT", 1000n, [{ personId: "a", amount: 400n }, { personId: "b", amount: 600n }]).errors).toEqual([]);
   });
@@ -89,13 +89,36 @@ describe("splitting", () => {
       errors: [],
     });
     expect(run("PERCENT", 1000n, [{ personId: "a", percent: 60 }, { personId: "b", percent: 0 }]).errors).toEqual([
-      "40% left to assign.",
+      "40% still to add.",
     ]);
     expect(run("PERCENT", 1000n, [{ personId: "a", percent: 70 }, { personId: "b", percent: 40 }]).errors).toEqual([
-      "10% over 100%.",
+      "10% too much.",
     ]);
     expect(run("PERCENT", 1000n, [{ personId: "a", percent: 33.33 }, { personId: "b", percent: 33.33 }]).errors).toEqual([
-      "33.3% left to assign.",
+      "33.34% still to add.",
+    ]);
+  });
+
+  it("someone unticked owes nothing, whatever their hidden field holds", () => {
+    // Unticking Sam on Exactly used to leave Sam owing the amount still in
+    // their field.
+    expect(run("EXACT", 900n, [{ personId: "a", amount: 300n }, { personId: "b", amount: 300n, included: false }, { personId: "c", amount: 300n }])).toEqual({
+      splits: [
+        { personId: "a", amount: 300n, included: true },
+        { personId: "b", amount: 0n, included: false },
+        { personId: "c", amount: 300n, included: true },
+      ],
+      errors: ["300 still to add."],
+    });
+    const percent = run("PERCENT", 1000n, [{ personId: "a", percent: 50 }, { personId: "b", percent: 50, included: false }]);
+    expect(percent.splits[1]).toEqual({ personId: "b", amount: 0n, included: false, percent: 0 });
+    expect(percent.errors).toEqual(["50% still to add."]);
+  });
+
+  it("by percent: two-decimal shares that make 100 add up, a smaller gap is named", () => {
+    expect(run("PERCENT", 1000n, [{ personId: "a", percent: 33.34 }, { personId: "b", percent: 33.33 }, { personId: "c", percent: 33.33 }]).errors).toEqual([]);
+    expect(run("PERCENT", 1000n, [{ personId: "a", percent: 33.33 }, { personId: "b", percent: 33.33 }, { personId: "c", percent: 33.33 }]).errors).toEqual([
+      "0.01% still to add.",
     ]);
   });
 

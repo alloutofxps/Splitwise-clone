@@ -731,10 +731,13 @@ console.log("\nClosing the payer and split panels without Done");
   await page.waitForTimeout(300);
   await sheet().getByLabel("Paid by you").fill("80");
   await page.waitForTimeout(300);
+  check("the last payer gets what's left", (await sheet().getByLabel("Paid by Sam").inputValue()) === "40.00", await sheet().getByLabel("Paid by Sam").inputValue());
+  await sheet().getByLabel("Paid by Sam").fill("60");
+  await page.waitForTimeout(300);
   await sheet().getByRole("button", { name: "Close" }).click();
   await page.waitForTimeout(900);
   const payerAsk = await sheet().innerText();
-  check("× on payers that don't add up asks first", /doesn.t add up yet/.test(payerAsk) && /€20\.00 over the total/.test(payerAsk), payerAsk.slice(0, 160).replace(/\n/g, " | "));
+  check("× on payers that don't add up asks first", /doesn.t add up yet/.test(payerAsk) && /€20\.00 too much/.test(payerAsk), payerAsk.slice(0, 160).replace(/\n/g, " | "));
   await shot("2-payers-ask");
   await sheet().getByRole("button", { name: "Keep editing" }).click();
   await page.waitForTimeout(700);
@@ -868,6 +871,65 @@ console.log("\nWho paid and who owes, while adding");
   );
   await page.keyboard.press("Escape");
   await page.waitForTimeout(600);
+}
+
+// --- Filling in the rest ----------------------------------------------------
+// Every number used to be typed by hand, and Percent started at 99.9% with
+// three people. Now the last person not typed gets what's left.
+console.log("\nFilling in the rest");
+{
+  const rent = await page.evaluate(async () => {
+    const response = await fetch("/api/groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Rent", currency: "EUR", placeholderNames: ["Sam", "Leo", "Ana"] }),
+    });
+    return (await response.json()).group.id;
+  });
+  await page.goto(`${BASE}/groups/${rent}`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.waitForTimeout(900);
+  await page.getByPlaceholder("What was it for?").fill("Rent");
+  await page.getByLabel("Amount").first().fill("120");
+  await page.locator('[role="dialog"]').first().getByRole("button", { name: /^Split/ }).click();
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: /^Ana/ }).click();
+  await sheet().getByRole("button", { name: "Percent", exact: true }).click();
+  await page.waitForTimeout(300);
+  const percentStart = await sheet().innerText();
+  check("Percent with three people starts at 100%, not 99.9%", percentStart.includes("100% split between 3 people") && !/still to add/.test(percentStart), percentStart.slice(-160).replace(/\n/g, " | "));
+  // A decimal typed key by key, as on a phone: the point used to vanish, so
+  // "12.5" came out as 125%.
+  await sheet().getByLabel("Percent for you").click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("12.5", { delay: 40 });
+  check("a percent with a decimal can be typed key by key", (await sheet().getByLabel("Percent for you").inputValue()) === "12.5", await sheet().getByLabel("Percent for you").inputValue());
+  await sheet().getByLabel("Percent for you").fill("50");
+  await sheet().getByLabel("Percent for Sam").fill("30");
+  await page.waitForTimeout(300);
+  check("the last percent is what's left of 100", (await sheet().getByLabel("Percent for Leo").inputValue()) === "20", await sheet().getByLabel("Percent for Leo").inputValue());
+
+  await sheet().getByRole("button", { name: "Exactly", exact: true }).click();
+  await sheet().getByLabel("Share for you").fill("50");
+  await sheet().getByLabel("Share for Sam").fill("20");
+  await page.waitForTimeout(300);
+  check("the last exact amount is what's left", (await sheet().getByLabel("Share for Leo").inputValue()) === "50.00", await sheet().getByLabel("Share for Leo").inputValue());
+  await sheet().getByLabel("Share for Leo").fill("70");
+  await page.waitForTimeout(300);
+  const over = await sheet().innerText();
+  check("too much says so, in the payer panel's words", /€20\.00 too much/.test(over), over.slice(-160).replace(/\n/g, " | "));
+  await sheet().getByLabel("Share for Leo").fill("50");
+  await sheet().getByRole("button", { name: /^Leo/ }).click();
+  await page.waitForTimeout(300);
+  const unticked = await sheet().innerText();
+  check("unticking someone on Exactly stops them owing", /€50\.00 still to add/.test(unticked), unticked.slice(-160).replace(/\n/g, " | "));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
+  await sheet().getByRole("button", { name: "Discard changes" }).click();
+  await page.waitForTimeout(800);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(800);
 }
 
 check("no errors in the browser console", errors.length === 0, errors.slice(0, 3).join(" / "));

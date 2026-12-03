@@ -8,7 +8,7 @@ import { Avatar } from "../ui/avatar";
 import { Button, cn, haptic } from "../ui/primitives";
 import { formatMoney } from "@/lib/money";
 import { CompactAmountInput } from "../ui/money";
-import { apportion } from "@/lib/split";
+import { fillLastAmount, spreadRest } from "@/lib/fill-rest";
 import { closeAction, sameMoney } from "@/lib/panel-close";
 import type { PersonDto } from "@/lib/types";
 
@@ -42,10 +42,14 @@ export function PayerPicker({
 }) {
   const [multiple, setMultiple] = React.useState(payers.length > 1);
   const [local, setLocal] = React.useState(payers);
+  // Whose amount was typed by hand since opening. The others are filled in:
+  // once all but one payer is typed, that one gets what's left.
+  const [typed, setTyped] = React.useState<ReadonlySet<string>>(new Set());
 
   useResetOnOpen(open, () => {
     setLocal(payers);
     setMultiple(payers.length > 1);
+    setTyped(new Set());
   });
 
   const assigned = local.reduce((sum, payer) => sum + payer.amount, 0n);
@@ -61,18 +65,29 @@ export function PayerPicker({
 
   const toggleMultiple = (personId: string) => {
     haptic();
-    setLocal((current) => {
-      const exists = current.some((payer) => payer.personId === personId);
-      const next = exists
-        ? current.filter((payer) => payer.personId !== personId)
-        : [...current, { personId, amount: 0n }];
+    const exists = local.some((payer) => payer.personId === personId);
+    const next = exists
+      ? local.filter((payer) => payer.personId !== personId)
+      : [...local, { personId, amount: 0n }];
+    const typedNow = new Set(typed);
+    typedNow.delete(personId);
+    setTyped(typedNow);
+    // Whoever wasn't typed by hand shares what's left, so switching someone
+    // on gives a sensible starting number instead of a zero, and an amount
+    // already typed stays as typed.
+    setLocal(spreadRest(next, typedNow, total));
+  };
 
-      // Re-spread the total across whoever is now selected, so switching
-      // someone on gives a sensible starting number instead of a zero.
-      if (next.length === 0) return next;
-      const shares = apportion(total, next.map(() => 1));
-      return next.map((payer, index) => ({ ...payer, amount: shares[index] }));
-    });
+  const typeAmount = (personId: string, amount: bigint) => {
+    const typedNow = new Set(typed).add(personId);
+    setTyped(typedNow);
+    setLocal((current) =>
+      fillLastAmount(
+        current.map((entry) => (entry.personId === personId ? { ...entry, amount } : entry)),
+        typedNow,
+        total,
+      ),
+    );
   };
 
   // Closing by ×, Escape, a tap outside or a swipe down. These used to throw
@@ -93,7 +108,7 @@ export function PayerPicker({
       ? "Nobody is picked as paying."
       : remaining > 0n
         ? `${formatMoney(remaining, currency)} still to add.`
-        : `${formatMoney(-remaining, currency)} over the total.`;
+        : `${formatMoney(-remaining, currency)} too much.`;
 
   return (
     <>
@@ -114,7 +129,7 @@ export function PayerPicker({
                 ? "Adds up to the total"
                 : remaining > 0n
                   ? `${formatMoney(remaining, currency)} still to add`
-                  : `${formatMoney(-remaining, currency)} over the total`}
+                  : `${formatMoney(-remaining, currency)} too much`}
             </p>
             <Button
               variant="primary"
@@ -183,13 +198,7 @@ export function PayerPicker({
                     <CompactAmountInput
                       value={payer!.amount}
                       currency={currency}
-                      onChange={(amount) =>
-                        setLocal((current) =>
-                          current.map((entry) =>
-                            entry.personId === member.id ? { ...entry, amount } : entry,
-                          ),
-                        )
-                      }
+                      onChange={(amount) => typeAmount(member.id, amount)}
                       label={`Paid by ${member.id === meId ? "you" : member.displayName}`}
                     />
                   ) : null}
@@ -205,6 +214,7 @@ export function PayerPicker({
             haptic();
             const next = !multiple;
             setMultiple(next);
+            setTyped(new Set());
             if (!next && local.length > 0) {
               setLocal([{ personId: local[0].personId, amount: total }]);
             }

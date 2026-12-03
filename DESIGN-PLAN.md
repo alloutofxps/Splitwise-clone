@@ -299,6 +299,15 @@ Panels inside it:
   name gets its amount. (The switch used to sit above the names, and a mock
   test found it read as the question; with it on, the names not yet picked
   looked like plain text.)
+- **Filling in the rest:** on "Who paid?" with more than one payer, and on
+  Exactly and Percent, once everyone but one has a number typed, that one
+  gets what's left. A number typed by hand is never changed. When the
+  numbers don't add up, both panels use the same words: "€10.00 still to
+  add" or "€20.00 too much" ("10% still to add" on Percent). Percent starts
+  from each person's exact part of the money, shown to two decimals: three
+  people show 33.33 each and make exactly 100%, each still €40.00 of €120.
+  (It started at 33.3 three times, 99.9% in all, and said 0.1% was
+  missing.) A decimal can be typed key by key; the point used to vanish.
 - **Split panel:** the six modes as two rows of three buttons, each with its
   icon, the chosen one filled in ink, all in view at once. In "Equally",
   each person row has a visible tick. (This was an underlined text-tab row
