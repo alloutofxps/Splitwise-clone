@@ -281,6 +281,13 @@ From the top:
    you · split equally between 4". A mock test found people didn't see it
    as something to tap, and "Paid by 2 people" hid the amounts worth
    checking.)
+
+   Under them, once the amount, payers and split all add up, a box "Who
+   paid and who owes" lists everyone who paid or has a share, in the saved
+   expense's words: "paid €120.00 · share €30.00", then "gets back €90.00"
+   or "owes €30.00". While the keypad is open it covers that box, so one
+   line under the keypad gives the result: "You get back €90.00 · 3 people
+   owe €30.00 each".
 5. **A row of small icon chips:** date, receipt, note.
 6. **Save:** an ink button, "Add expense". After saving, the sheet closes, the
    row slides into the list, and a toast says "Added Dinner · Undo".
