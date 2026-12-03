@@ -655,7 +655,7 @@ console.log("\nClosing the payer and split panels without Done");
   await sheet().getByRole("button", { name: /^Ana/ }).click();
   await sheet().getByRole("button", { name: "Close" }).click();
   await page.waitForTimeout(800);
-  check("× keeps a split change that adds up", /equally between 3/.test(await splitLine().innerText()), await splitLine().innerText());
+  check("× keeps a split change that adds up", /Equally, 3 of 4 people/.test(await splitLine().innerText()), await splitLine().innerText());
 
   // Looking at another tab and closing changes nothing.
   await splitLine().click();
@@ -663,7 +663,7 @@ console.log("\nClosing the payer and split panels without Done");
   await sheet().getByRole("button", { name: "Shares" }).click();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(800);
-  check("looking at another tab and closing changes nothing", /equally between 3/.test(await splitLine().innerText()), await splitLine().innerText());
+  check("looking at another tab and closing changes nothing", /Equally, 3 of 4 people/.test(await splitLine().innerText()), await splitLine().innerText());
 
   // A change that doesn't add up is asked about, and "Keep editing" keeps it.
   await splitLine().click();
@@ -687,7 +687,7 @@ console.log("\nClosing the payer and split panels without Done");
   await page.waitForTimeout(800);
   await sheet().getByRole("button", { name: "Discard changes" }).click();
   await page.waitForTimeout(900);
-  check("Discard changes goes back to the split as it was", /equally between 3/.test(await splitLine().innerText()) && (await open()) === 1, await splitLine().innerText());
+  check("Discard changes goes back to the split as it was", /Equally, 3 of 4 people/.test(await splitLine().innerText()) && (await open()) === 1, await splitLine().innerText());
 
   // A switch of type that changes the money is kept, with nothing typed.
   await splitLine().click();
@@ -696,7 +696,7 @@ console.log("\nClosing the payer and split panels without Done");
   await sheet().getByRole("button", { name: "One more share" }).first().click();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(800);
-  check("Escape keeps a change of shares", /by shares/.test(await splitLine().innerText()), await splitLine().innerText());
+  check("Escape keeps a change of shares", /By shares/.test(await splitLine().innerText()), await splitLine().innerText());
   const preview = await sheet().innerText();
   check("and the preview shows it (€60, €30, €30)", /€60\.00/.test(preview) && /€30\.00/.test(preview), preview.slice(0, 200).replace(/\n/g, " | "));
 
@@ -721,7 +721,7 @@ console.log("\nClosing the payer and split panels without Done");
   await page.waitForTimeout(800);
   await sheet().getByRole("button", { name: "Discard changes" }).click();
   await page.waitForTimeout(800);
-  check("which is still thrown away by Discard changes", /by shares/.test(await splitLine().innerText()), await splitLine().innerText());
+  check("which is still thrown away by Discard changes", /By shares/.test(await splitLine().innerText()), await splitLine().innerText());
 
   // Who paid: two payers that add up are kept; ones that don't are asked about.
   await payerLine().click();
@@ -742,7 +742,7 @@ console.log("\nClosing the payer and split panels without Done");
   await page.waitForTimeout(300);
   await sheet().getByRole("button", { name: "Close" }).click();
   await page.waitForTimeout(900);
-  check("× keeps two payers that add up", /2 people/.test(await payerLine().innerText()) && (await open()) === 1, await payerLine().innerText());
+  check("× keeps two payers that add up", /You €80.00, Sam €40.00/.test((await payerLine().innerText()).replace(/[\u2068\u2069]/g, "")) && (await open()) === 1, await payerLine().innerText());
   await shot("3-kept");
 
   // Saved as shown.

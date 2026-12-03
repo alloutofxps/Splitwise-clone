@@ -272,9 +272,15 @@ From the top:
 3. **Amount:** Figure L, currency chip to its left, compact keypad below.
    Typing in the description hides the keypad; tapping the amount brings it
    back.
-4. **"Paid by you · split equally between 4":** one sentence; tapping either
-   half opens its panel. If a usual split applies, the sentence says
-   "· usual split".
+4. **"Paid by" and "Split":** two labelled rows in one card, each with a ›
+   and opening its panel. They say who and how much, in the split panel's
+   own words: "You" or "You €80.00, Sam €40.00"; "Equally, 4 people",
+   "Equally, 3 of 4 people", "By shares: You 2, others 1". A row turns red
+   while what it describes doesn't add up. If a usual split applies, the
+   note under the rows says so. (This was one underlined sentence, "Paid by
+   you · split equally between 4". A mock test found people didn't see it
+   as something to tap, and "Paid by 2 people" hid the amounts worth
+   checking.)
 5. **A row of small icon chips:** date, receipt, note.
 6. **Save:** an ink button, "Add expense". After saving, the sheet closes, the
    row slides into the list, and a toast says "Added Dinner · Undo".

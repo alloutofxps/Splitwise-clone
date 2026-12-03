@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { CalendarDays, Camera, Check, ChevronDown, NotebookPen, Plus } from "lucide-react";
+import { CalendarDays, Camera, Check, ChevronDown, ChevronRight, NotebookPen, Plus } from "lucide-react";
 import { ConfirmSheet, Sheet } from "../ui/sheet";
 import { AmountPad } from "../ui/numpad";
 import { Avatar } from "../ui/avatar";
@@ -21,6 +21,7 @@ import { formatMoney, minorUnitScale } from "@/lib/money";
 import { ConversionNote } from "../ui/conversion-note";
 import { resolveSplit, type SplitMode, type SplitParticipant } from "@/lib/split";
 import { startingSplit, type DefaultSplit } from "@/lib/default-split";
+import { payerSummary, splitSummary } from "@/lib/split-summary";
 import { suggestCategory, DEFAULT_CATEGORY_ID, categoryById } from "@/lib/categories";
 import { ApiError } from "@/lib/client/api";
 import { newId } from "@/lib/ids";
@@ -243,6 +244,22 @@ export function ExpenseComposer({
 
   const payersTotal = draft.payers.reduce((total, p) => total + p.amount, 0n);
   const payerMismatch = amount > 0n && payersTotal !== amount;
+
+  // What the "Paid by" and "Split" rows say.
+  const nameOf = (personId: string) => {
+    if (personId === me.id) return "You";
+    const person = peopleById.get(personId);
+    return person ? isolate(person.displayName) : "Someone";
+  };
+  const payerText = payerSummary(draft.payers, nameOf, draft.currency);
+  const splitText = splitSummary({
+    mode: draft.splitMode,
+    participants: draft.participants,
+    splits: split.splits,
+    itemCount: draft.items.length,
+    nameOf,
+    currency: draft.currency,
+  });
 
   const blockers: string[] = [];
   if (!draft.description.trim()) blockers.push("Add a description");
@@ -542,29 +559,31 @@ export function ExpenseComposer({
           </div>
 
           {/*
-            Who paid and how it divides, as one sentence: "Paid by you · split
-            equally between 4". Each half opens its own panel. Directly under
-            the amount, so the people involved are never below the fold.
+            Who paid and how it divides, as two labelled rows that each open
+            their panel. They say who and how much ("You €80.00, Sam €40.00",
+            "By shares: You 2, others 1") so the choices can be checked without
+            opening anything. Directly under the amount, so the people involved
+            are never below the fold.
           */}
-          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-body text-muted">
-            <SentenceButton onClick={() => setPanel("payer")} warning={payerMismatch}>
-              {draft.payers.length === 1 && peopleById.get(draft.payers[0].personId) ? (
-                <Avatar person={peopleById.get(draft.payers[0].personId)!} size="xs" />
-              ) : null}
-              Paid by {payerLabel(draft.payers, peopleById, me.id).replace(/^You$/, "you")}
-            </SentenceButton>
-            <span aria-hidden>·</span>
-            <SentenceButton
+          <div className="mt-4 divide-y divide-line overflow-hidden rounded-[var(--radius-md)] border border-line bg-surface">
+            <ChoiceRow
+              label="Paid by"
+              value={payerText}
+              onClick={() => setPanel("payer")}
+              warning={payerMismatch}
+              leading={
+                draft.payers.length === 1 && peopleById.get(draft.payers[0].personId) ? (
+                  <Avatar person={peopleById.get(draft.payers[0].personId)!} size="xs" />
+                ) : null
+              }
+            />
+            <ChoiceRow
+              label="Split"
+              value={splitText}
               onClick={() => setPanel("split")}
               warning={split.errors.length > 0}
-              // The words it shows, capitalised: voice control and the tests
-              // find it as "Split ...".
-              ariaLabel={`Split ${splitSentence(draft.splitMode, split.splits.filter((s) => s.included).length)}${!expense && group?.defaultSplit && draft.splitMode !== "EQUAL" ? " · usual split" : ""}`}
-            >
-              split {splitSentence(draft.splitMode, split.splits.filter((s) => s.included).length)}
-              {!expense && group?.defaultSplit && draft.splitMode !== "EQUAL" ? " · usual split" : ""}
-            </SentenceButton>
-          </p>
+            />
+          </div>
           {foundItems && draft.splitMode !== "ITEMIZED" ? (
             <div className="mt-3 flex items-center gap-3 rounded-[var(--radius-md)] border border-line px-3.5 py-3">
               <p className="min-w-0 flex-1 text-body leading-snug text-text">
@@ -1100,20 +1119,22 @@ function ScopePicker({
 }
 
 /**
- * One half of "Paid by you · split equally between 4": a word you can tap.
- * Underlined so it reads as a control inside a sentence; red when what it
- * describes doesn't add up yet.
+ * "Paid by  You  ›" or "Split  Equally, 4 people  ›": a labelled row that
+ * opens its panel. Red when what it describes doesn't add up yet. A long
+ * value (two payers, a 40-letter name) wraps to a second line, then is cut.
  */
-function SentenceButton({
-  children,
+function ChoiceRow({
+  label,
+  value,
   onClick,
   warning,
-  ariaLabel,
+  leading,
 }: {
-  children: React.ReactNode;
+  label: string;
+  value: string;
   onClick: () => void;
   warning?: boolean;
-  ariaLabel?: string;
+  leading?: React.ReactNode;
 }) {
   return (
     <button
@@ -1122,13 +1143,25 @@ function SentenceButton({
         haptic();
         onClick();
       }}
-      aria-label={ariaLabel}
-      className={cn(
-        "tap-44 relative inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] px-1 py-0.5 font-medium underline decoration-1 underline-offset-4 transition-colors hover:bg-surface-2",
-        warning ? "text-danger decoration-danger" : "text-text decoration-line-strong",
-      )}
+      // Named by its own words ("Paid by You", "Split Equally, 4 people"),
+      // with no separate label: voice control users say what they see, and
+      // the avatar's letters, which are hidden from screen readers, would
+      // otherwise be visible words missing from the name. The tests find
+      // the rows as "Paid by ..." and "Split ...".
+      className="flex min-h-[52px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-surface-2 active:bg-surface-2"
     >
-      {children}
+      {/* The space keeps the words apart for anything that reads the text. */}
+      <span className="w-[4.5rem] shrink-0 text-body text-muted">{label} </span>
+      <span
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-2 text-body-lg font-semibold",
+          warning ? "text-danger" : "text-text",
+        )}
+      >
+        {leading}
+        <span className="line-clamp-2 min-w-0 break-words">{value}</span>
+      </span>
+      <ChevronRight className="size-[18px] shrink-0 text-subtle" aria-hidden />
     </button>
   );
 }
@@ -1250,37 +1283,6 @@ function SplitPreview({
 // ---------------------------------------------------------------------------
 // Labels
 // ---------------------------------------------------------------------------
-
-function payerLabel(
-  payers: { personId: string; amount: bigint }[],
-  peopleById: Map<string, PersonDto>,
-  meId: string,
-): string {
-  if (payers.length === 0) return "Nobody";
-  if (payers.length > 1) return `${payers.length} people`;
-  const person = peopleById.get(payers[0].personId);
-  if (!person) return "Someone";
-  return payers[0].personId === meId ? "You" : isolate(person.displayName);
-}
-
-function splitSentence(mode: SplitMode, count: number): string {
-  switch (mode) {
-    case "EQUAL":
-      return count === 1 ? "to one person" : `equally between ${count}`;
-    case "EXACT":
-      return "by exact amounts";
-    case "PERCENT":
-      return "by percent";
-    case "SHARES":
-      return "by shares";
-    case "ADJUSTMENT":
-      return "with extras";
-    case "ITEMIZED":
-      return "by item";
-    default:
-      return "equally";
-  }
-}
 
 function isToday(date: Date): boolean {
   const now = new Date();
