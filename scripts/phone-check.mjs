@@ -125,12 +125,26 @@ async function emptyIdentity(browser) {
   return state;
 }
 
+/**
+ * Each visit to an invite link looks the code up, and the app allows 20 of
+ * those per address every ten minutes, so people can't guess codes. In CI's
+ * `verify` job the limits are the real ones, and by the time the forms below
+ * ran the invite page only said "Too many attempts": their keyboard check was
+ * never done, and the failure went uncounted. Each invite visit now comes
+ * from its own test address, as the audit scripts' requests do.
+ */
+let addresses = 0;
+const ownAddress = async (ctx) => {
+  addresses += 1;
+  await ctx.setExtraHTTPHeaders({ "X-Forwarded-For": `198.18.77.${(addresses % 250) + 1}` });
+};
+
 const screensFor = (data, empty) => [
-  // [name, path, state, setup]
+  // [name, path, state, setup, context setup, wait]
   ["welcome", "/", null],
-  ["join-invite-fresh", `/join/${data.invite}`, null],
-  ["join-invite-new", `/join/${data.invite}`, null, async (p) => { await p.getByRole("button", { name: /new to Divvy/ }).click(); }],
-  ["join-invite-existing", `/join/${data.invite}`, null, async (p) => { await p.getByRole("button", { name: "I already have Divvy" }).click(); }],
+  ["join-invite-fresh", `/join/${data.invite}`, null, null, ownAddress],
+  ["join-invite-new", `/join/${data.invite}`, null, async (p) => { await p.getByRole("button", { name: /new to Divvy/ }).click(); }, ownAddress],
+  ["join-invite-existing", `/join/${data.invite}`, null, async (p) => { await p.getByRole("button", { name: "I already have Divvy" }).click(); }, ownAddress],
   ["privacy", "/privacy", null],
   ["terms", "/terms", null],
   ["home-empty", "/", empty],
@@ -149,7 +163,7 @@ const screensFor = (data, empty) => [
   ["activity", "/activity", data.state],
   ["account", "/account", data.state],
   ["search", "/search", data.state],
-  ["join-invite-member", `/join/${data.invite}`, empty],
+  ["join-invite-member", `/join/${data.invite}`, empty, null, ownAddress],
   ["offline-page", "/offline", data.state],
   ["home-loading", "/", data.state, null, async (ctx) => { await ctx.route("**/api/dashboard**", async (r) => { await new Promise((res) => setTimeout(res, 8000)); await r.continue().catch(() => {}); }); }, 900],
   ["home-error", "/", data.state, null, async (ctx) => { await ctx.route("**/api/dashboard**", (r) => r.fulfill({ status: 500, body: '{"error":"boom"}', contentType: "application/json" })); }, 12000],
@@ -382,8 +396,8 @@ const panels = (data) => {
 
 const forms = (data) => [
   ["welcome", "/", false, async (p) => { await p.getByRole("button", { name: /Get started/ }).first().click(); }],
-  ["invite", `/join/${data.invite}`, false, async (p) => { await p.getByRole("button", { name: /new to Divvy/ }).click(); }],
-  ["invite, recovery key", `/join/${data.invite}`, false, async (p) => { await p.getByRole("button", { name: "I already have Divvy" }).click(); await p.getByRole("button", { name: "Sign in with a recovery key" }).click(); }],
+  ["invite", `/join/${data.invite}`, false, async (p) => { await p.getByRole("button", { name: /new to Divvy/ }).click(); }, ownAddress],
+  ["invite, recovery key", `/join/${data.invite}`, false, async (p) => { await p.getByRole("button", { name: "I already have Divvy" }).click(); await p.getByRole("button", { name: "Sign in with a recovery key" }).click(); }, ownAddress],
   ["add an expense", `/groups/${data.tripId}`, true, async (p) => { await p.getByRole("button", { name: /Add an expense/ }).first().click(); }],
   ["settle up", `/groups/${data.tripId}`, true, async (p) => { await p.getByRole("button", { name: /Settle up/ }).first().click(); }],
   ["new group", "/", true, async (p) => { await p.getByRole("button", { name: /New group/ }).first().click(); }],
@@ -474,8 +488,8 @@ for (const [engine, launcher, opts] of engines) {
     }
   }
 
-  for (const [name, path, signedIn, opener] of PARTS.includes("forms") ? forms(data) : []) {
-    const { ctx, page } = await open(browser, { state: signedIn ? data.state : null, chrome, init: fakeKeyboard });
+  for (const [name, path, signedIn, opener, ctxSetup] of PARTS.includes("forms") ? forms(data) : []) {
+    const { ctx, page } = await open(browser, { state: signedIn ? data.state : null, chrome, init: fakeKeyboard, ctxSetup });
     try {
       await show(page, path, opener);
       // The forms' own controls, which the screens above don't open.
@@ -507,6 +521,8 @@ for (const [engine, launcher, opts] of engines) {
         console.log(engine, name, "keyboard", view.field, bad.length ? bad.join("; ") : "ok");
       }
     } catch (e) {
+      // Counted, so STRICT fails: a form that can't be opened wasn't checked.
+      results.push({ engine, name, kind: "keyboard", failed: String(e).slice(0, 300) });
       report.push(`${engine} ${name} (keyboard)\n  - FAILED ${String(e).slice(0, 200)}`);
       console.log(engine, name, "keyboard FAILED", String(e).slice(0, 120));
     }
@@ -530,6 +546,7 @@ for (const [engine, launcher, opts] of engines) {
       if (small.size) report.push(`${engine} ${name} (panel)\n  - tap under 44: ${[...small].join("; ")}`);
       console.log(engine, name, "panel", small.size ? `${small.size} small` : "ok");
     } catch (e) {
+      results.push({ engine, name, kind: "panel", failed: String(e).slice(0, 300) });
       report.push(`${engine} ${name} (panel)\n  - FAILED ${String(e).slice(0, 200)}`);
       console.log(engine, name, "panel FAILED", String(e).slice(0, 120));
     }
