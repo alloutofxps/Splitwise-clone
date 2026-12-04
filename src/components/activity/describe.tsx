@@ -21,7 +21,9 @@ import type { ActivityDto, PersonDto } from "@/lib/types";
 
 /**
  * What an entry did to the viewer's balance, for the right-hand side of a row:
- * "you owe €21" or "you lent €72". Null when it didn't touch them.
+ * "you owe €21" or "you get back €72", in the words the add and saved-expense
+ * screens use ("lent" said the same thing another way). Null when it didn't
+ * touch them.
  */
 export function activityEffect(activity: ActivityDto): { text: string; owed: boolean } | null {
   const net = activity.data.yourNet;
@@ -31,7 +33,7 @@ export function activityEffect(activity: ActivityDto): { text: string; owed: boo
   if (value === 0n) return null;
   if (activity.type === "expense.deleted") return null;
   return value > 0n
-    ? { text: `you lent ${formatMoney(value, currency)}`, owed: true }
+    ? { text: `you get back ${formatMoney(value, currency)}`, owed: true }
     : { text: `you owe ${formatMoney(-value, currency)}`, owed: false };
 }
 

@@ -534,7 +534,8 @@ function ExpenseRowButton({
               </span>
             ) : null}
             <span className="mt-0.5 block text-caption text-subtle">
-              {net > 0n ? "you lent" : "you owe"}
+              {/* The add and saved-expense screens' words; this said "you lent". */}
+              {net > 0n ? "you get back" : "you owe"}
             </span>
           </>
         )}
