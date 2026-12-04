@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { log } from "@/lib/log";
 import { abs, formatMoney } from "@/lib/money";
 import type { ActivityData } from "@/lib/types";
+import { stakeFor } from "./stakes";
 
 /**
  * Phone notifications.
@@ -149,13 +150,7 @@ export function messageFor(activity: PendingActivity, recipientId: string): Push
   // What this expense means for the person reading it.
   const stake = (() => {
     if (!activity.expense) return "";
-    const paid = activity.expense.payers
-      .filter((p) => p.personId === recipientId)
-      .reduce((t, p) => t + p.amount, 0n);
-    const owed = activity.expense.splits
-      .filter((s) => s.personId === recipientId)
-      .reduce((t, s) => t + s.amount, 0n);
-    const net = paid - owed;
+    const net = stakeFor(activity.expense, recipientId);
     if (net === 0n) return "";
     const amount = formatMoney(abs(net), activity.expense.currency);
     return net < 0n ? ` Your share is ${amount}.` : ` You get back ${amount}.`;

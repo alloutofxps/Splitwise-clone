@@ -6,6 +6,7 @@ import { EXPENSE_INCLUDE, expenseDto } from "@/server/read";
 import { createExpense, recordActivity } from "@/server/write";
 import { EXPENSE_BODY_LIMIT, expenseInputSchema, prepareExpense } from "@/server/expense-input";
 import { limitByAccount, WRITE } from "@/server/rate-limit";
+import { stakes } from "@/server/stakes";
 import { newId } from "@/lib/ids";
 
 /**
@@ -46,6 +47,7 @@ export const POST = route(async (request: Request) => {
         description: record.description,
         amount: record.amount.toString(),
         currency: record.currency,
+        nets: stakes(prepared),
       },
     });
   }

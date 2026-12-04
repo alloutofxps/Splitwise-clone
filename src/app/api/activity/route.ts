@@ -51,7 +51,18 @@ export const GET = route(async (request: Request) => {
       // which is worse than no button at all.
       // Who shared it, for an expense outside any group: the row has no group
       // name to give it context, so it says who it was with instead.
-      expense: { select: { deletedAt: true, groupId: true, splits: { select: { personId: true } } } },
+      // The amounts work out the viewer's figure for an entry saved before
+      // entries kept one (`viewerNet` in server/read.ts).
+      expense: {
+        select: {
+          deletedAt: true,
+          groupId: true,
+          amount: true,
+          currency: true,
+          payers: { select: { personId: true, amount: true } },
+          splits: { select: { personId: true, amount: true } },
+        },
+      },
       settlement: { select: { deletedAt: true } },
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

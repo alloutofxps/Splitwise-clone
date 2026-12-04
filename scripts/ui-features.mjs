@@ -1062,6 +1062,64 @@ console.log("\nThe add-expense mock test, from the start");
   const rowText = await plain(dinnerRow);
   check("the group's list says you get back, not you lent", /€20\.00 you get back/.test(rowText) && !/lent/.test(rowText), rowText);
 
+  // Activity says it too. It was built to, but the server never sent the
+  // figure, so the line never showed.
+  await page.goto(`${BASE}/activity`, { waitUntil: "networkidle" });
+  const added = page.locator("li").filter({ hasText: "Dinner club" }).filter({ hasText: /added/ }).first();
+  await added.waitFor({ timeout: 8000 }).catch(() => {});
+  const addedText = await plain(added).catch(() => "");
+  check("Activity says €20.00 you get back on the Dinner you added", /€20\.00 you get back/.test(addedText), addedText);
+
+  // Someone who already has Divvy joins as the placeholder Leo, who owes €30
+  // for Dinner. The figure saved for Leo moves to their account, and the
+  // expense they then add shows on your Home as "you owe".
+  const ghosts = await page.evaluate(async (id) => {
+    const { group } = await (await fetch(`/api/groups/${id}`)).json();
+    return { code: group.inviteCode, net: group.balances.net };
+  }, club);
+  const leoCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const leo = await leoCtx.newPage();
+  leo.on("pageerror", (error) => errors.push(error.message));
+  await leo.goto(BASE, { waitUntil: "networkidle" });
+  const joined = await leo.evaluate(async (code) => {
+    const post = (url, body) =>
+      fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    await post("/api/identity", { displayName: "Leo", defaultCurrency: "EUR" });
+    const preview = await (await fetch(`/api/invite/${code}`)).json();
+    const ghost = preview.group?.unclaimedMembers?.find((m) => m.displayName === "Leo");
+    if (!ghost) return { ok: false, preview };
+    const response = await post(`/api/invite/${code}/join`, { claimPersonId: ghost.id });
+    const feed = await (await fetch("/api/activity")).json();
+    const dinner = feed.items.find((item) => item.type === "expense.created" && item.data.description === "Dinner");
+    return { ok: response.ok, ghostId: ghost.id, yourNet: dinner?.data.yourNet ?? null, nets: dinner?.data.nets ?? null };
+  }, ghosts.code);
+  const leoBefore = ghosts.net[joined.ghostId] ?? null;
+  check(
+    "after joining as Leo, their Activity shows the Dinner figure that was Leo's",
+    joined.ok && joined.yourNet !== null && joined.yourNet === leoBefore,
+    JSON.stringify({ ...joined, leoBefore }),
+  );
+  check("and nobody else's figures are sent", joined.nets === null, JSON.stringify(joined.nets));
+
+  await leo.goto(`${BASE}/groups/${club}`, { waitUntil: "networkidle" });
+  await leo.getByRole("button", { name: "Add an expense" }).first().click();
+  await leo.waitForTimeout(900);
+  await leo.getByPlaceholder("What was it for?").fill("Taxi");
+  await leo.getByLabel("Amount").first().fill("50");
+  await leo.waitForTimeout(300);
+  await leo.getByRole("button", { name: "Add expense" }).last().click();
+  await leo.waitForTimeout(2000);
+  await leoCtx.close();
+
+  // Four people split €50 equally: you owe €12.50.
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  const taxi = page.getByRole("link", { name: /Taxi/ }).first();
+  await taxi.waitFor({ timeout: 8000 }).catch(() => {});
+  const taxiText = await plain(taxi).catch(() => "");
+  check("Home's Needs you says you owe €12.50 on Leo's Taxi", /you owe €12\.50/.test(taxiText), taxiText);
+  await page.goto(`${BASE}/groups/${club}`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1000);
+
   // With Reduce Motion on, nothing in these panels slides, grows or travels
   // (MOTION-SPEC section 6): only fades and colour changes may run.
   await page.emulateMedia({ reducedMotion: "reduce" });

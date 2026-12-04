@@ -7,6 +7,7 @@ import { describeChanges, recordActivity, updateExpense } from "@/server/write";
 import { EXPENSE_BODY_LIMIT, expenseInputSchema, prepareExpense } from "@/server/expense-input";
 import { bumpLedgerQuery } from "@/server/ledger";
 import { limitByAccount, WRITE } from "@/server/rate-limit";
+import { stakes } from "@/server/stakes";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -95,6 +96,7 @@ export const PATCH = route(async (request: Request, { params }: Params) => {
       amount: after.amount.toString(),
       currency: after.currency,
       changes,
+      nets: stakes(prepared),
     },
   });
 

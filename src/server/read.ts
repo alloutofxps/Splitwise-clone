@@ -16,6 +16,7 @@ import { computeBalances, type BalanceEvent, type BalanceSheet } from "@/lib/bal
 import { convertedBreakdown } from "@/lib/split";
 import { biggestFirst } from "@/lib/shared-ledgers";
 import { groupSheets } from "./ledger";
+import { stakeFor } from "./stakes";
 import { DEFAULT_CATEGORY_ID } from "@/lib/categories";
 import { parseDefaultSplit } from "@/lib/default-split";
 import type {
@@ -413,6 +414,37 @@ export async function directUnreadCount(personId: string, seenAt: Date | null): 
   });
 }
 
+/**
+ * The viewer's figure for an Activity entry, in the entry's currency.
+ *
+ * From the stakes saved with the entry. An entry saved before they were has
+ * none, so its figure comes from the expense, but only while the expense
+ * still exists and still has the amount and currency the entry quotes: after
+ * an edit, today's figure would contradict the row's own amount, and no figure
+ * is better than a wrong one.
+ */
+function viewerNet(
+  nets: unknown,
+  data: Record<string, unknown>,
+  expense: {
+    deletedAt: Date | null;
+    amount?: bigint;
+    currency?: string;
+    payers?: { personId: string; amount: bigint }[];
+    splits?: { personId: string; amount: bigint }[];
+  } | null | undefined,
+  viewerId: string,
+): string | undefined {
+  if (nets && typeof nets === "object") {
+    const mine = (nets as Record<string, unknown>)[viewerId];
+    return typeof mine === "string" ? mine : undefined;
+  }
+  if (!expense || expense.deletedAt || !expense.payers || !expense.splits) return undefined;
+  if (expense.amount === undefined || expense.amount.toString() !== data.amount) return undefined;
+  if (expense.currency !== data.currency) return undefined;
+  return stakeFor({ payers: expense.payers, splits: expense.splits }, viewerId).toString();
+}
+
 export function activityDto(
   row: {
     id: string;
@@ -425,7 +457,14 @@ export function activityDto(
     data: string;
     createdAt: Date;
     group?: { name: string; emoji: string } | null;
-    expense?: { deletedAt: Date | null; groupId?: string | null; splits?: { personId: string }[] } | null;
+    expense?: {
+      deletedAt: Date | null;
+      groupId?: string | null;
+      amount?: bigint;
+      currency?: string;
+      payers?: { personId: string; amount: bigint }[];
+      splits?: { personId: string; amount: bigint }[];
+    } | null;
     settlement?: { deletedAt: Date | null } | null;
   },
   lastReadAt: Date | null,
@@ -438,6 +477,11 @@ export function activityDto(
     // A malformed payload should degrade to a bare entry, not break the feed.
     data = {};
   }
+
+  // Everyone's stake stays here; the viewer is sent only their own.
+  const { nets, ...shown } = data;
+  const yourNet = viewerNet(nets, shown, row.expense, viewer.id);
+  data = yourNet === undefined ? shown : { ...shown, yourNet };
 
   return {
     id: row.id,

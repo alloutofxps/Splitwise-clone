@@ -249,7 +249,7 @@ function ActivityRow({
       )}
 
       <span className="min-w-0 flex-1">
-        <span className="block text-body leading-snug text-muted">{sentence}</span>
+        <span className="block break-words text-body leading-snug text-muted">{sentence}</span>
         <span className="mt-0.5 flex items-center gap-1.5 text-caption text-subtle">
           {activity.groupName ? (
             <>
@@ -279,13 +279,18 @@ function ActivityRow({
       ) : (
         <span className="flex shrink-0 items-center gap-2 pt-0.5">
           {effect ? (
-            <span
-              className={cn(
-                "tabular text-caption font-medium",
-                effect.owed ? "text-positive-text" : "text-negative-text",
-              )}
-            >
-              {effect.text}
+            // Amount over words, as in a group's list: on one line a large
+            // figure left the sentence a word per line on a 320-wide phone.
+            <span className="text-right text-caption">
+              <span
+                className={cn(
+                  "block tabular font-medium",
+                  effect.owed ? "text-positive-text" : "text-negative-text",
+                )}
+              >
+                {effect.amount}
+              </span>
+              <span className="block text-subtle">{effect.words}</span>
             </span>
           ) : null}
           {activity.isUnread ? (

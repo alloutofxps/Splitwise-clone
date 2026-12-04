@@ -208,8 +208,16 @@ export interface ActivityData {
   description?: string;
   amount?: string;
   currency?: string;
-  /** Effect on the viewer, filled in per-request. */
+  /**
+   * Effect on the viewer, filled in per-request from `nets` (or, for an entry
+   * saved before `nets` existed, from the expense while it still matches).
+   */
   yourNet?: string;
+  /**
+   * Everyone's stake when the entry was written (`stakes` in server/stakes.ts).
+   * Kept on the server: the feed takes it out and sends only `yourNet`.
+   */
+  nets?: Record<string, string>;
   otherPersonId?: string;
   groupName?: string;
   changes?: string[];

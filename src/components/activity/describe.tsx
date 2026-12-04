@@ -25,16 +25,22 @@ import type { ActivityDto, PersonDto } from "@/lib/types";
  * screens use ("lent" said the same thing another way). Null when it didn't
  * touch them.
  */
-export function activityEffect(activity: ActivityDto): { text: string; owed: boolean } | null {
+export function activityEffect(
+  activity: ActivityDto,
+): { text: string; amount: string; words: string; owed: boolean } | null {
   const net = activity.data.yourNet;
   const currency = activity.data.currency;
-  if (!net || !currency || !activity.type.startsWith("expense.")) return null;
+  // A repeating expense posting itself touches balances like any other.
+  const isExpense = activity.type.startsWith("expense.") || activity.type === "recurrence.fired";
+  if (!net || !currency || !isExpense) return null;
   const value = BigInt(net);
   if (value === 0n) return null;
   if (activity.type === "expense.deleted") return null;
-  return value > 0n
-    ? { text: `you get back ${formatMoney(value, currency)}`, owed: true }
-    : { text: `you owe ${formatMoney(-value, currency)}`, owed: false };
+  // `amount` and `words` apart for Activity, which stacks them like a group's
+  // list so a large figure doesn't squeeze the sentence on a narrow phone.
+  const amount = formatMoney(value > 0n ? value : -value, currency);
+  const words = value > 0n ? "you get back" : "you owe";
+  return { text: `${words} ${amount}`, amount, words, owed: value > 0n };
 }
 
 /**
