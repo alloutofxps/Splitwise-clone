@@ -76,11 +76,18 @@ for (const width of [390, 320, 1280]) {
         const cs = getComputedStyle(el);
         const r = el.getBoundingClientRect();
         const text = el.textContent.trim().slice(0, 50);
-        // Inside a sideways scroller (chips, tabs) running off is by design.
+        // Inside a sideways scroller (chips, tabs) running off is by design,
+        // but only on the side it scrolls to. Past its starting edge (the
+        // left, or the right in Arabic and Hebrew) can never be scrolled into
+        // view: that hid the currency chip cut off at 320 wide, in a panel
+        // that read as scrolling sideways because something spilled out.
         let scroller = false;
         for (let n = el.parentElement; n; n = n.parentElement) {
           const s = getComputedStyle(n);
-          if (/(auto|scroll)/.test(s.overflowX) && n.scrollWidth > n.clientWidth) { scroller = true; break; }
+          if (!/(auto|scroll)/.test(s.overflowX) || n.scrollWidth <= n.clientWidth) continue;
+          const b = n.getBoundingClientRect();
+          scroller = s.direction === "rtl" ? r.right <= b.right - n.scrollLeft + 1 : r.left >= b.left - n.scrollLeft - 1;
+          break;
         }
         if (!scroller && (r.right > vw + 1 || r.left < -1)) out.push(`off screen (${Math.round(r.left)}..${Math.round(r.right)}): "${text}"`);
         // Screen-reader-only text is 1px wide on purpose.
@@ -115,6 +122,17 @@ for (const width of [390, 320, 1280]) {
         await page.locator("main").getByRole("listitem").getByRole("button").first().click(); await check(`group-${key}-details`, false);
         await page.keyboard.press("Escape"); await page.waitForTimeout(500);
       }
+    }
+    // A very large amount typed in each of the other currencies: the
+    // currency chip and the figure share one line.
+    for (const [key, g, typed] of [["ar", gAr, "9999999.99"], ["jpy", gJpy, "9999999"], ["inr", gInr, "9999999.99"], ["kwd", gKwd, "9999999.999"]]) {
+      await go(`/groups/${g.id}`);
+      await btn(width < 600 ? "Add an expense" : "Add expense", true).first().click();
+      await page.waitForTimeout(700);
+      await page.getByLabel("Amount").first().click();
+      await page.keyboard.type(typed);
+      await check(`add-expense-big-${key}`, false);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(500);
     }
     // The composer with a very large amount typed, and a long description.
     await go(`/groups/${gLong.id}`);
