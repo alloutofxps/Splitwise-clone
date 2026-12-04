@@ -31,7 +31,8 @@ import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, ValidationError } from "@/lib/errors";
 import { log } from "@/lib/log";
 import { daysInMonth, fromWallClock, wallClock } from "@/lib/zoned";
-import { createExpense, recordActivity } from "./write";
+import { createExpense, recordActivity, type ExpenseWriteInput } from "./write";
+import { stakes } from "./stakes";
 import type { RecurrenceFrequency } from "@/lib/types";
 import type { Recurrence } from "@/generated/prisma/client";
 
@@ -287,7 +288,7 @@ async function processRecurrence(recurrence: Recurrence, now: Date): Promise<num
     }
 
     try {
-      const { created } = await createExpense({
+      const occurrence: ExpenseWriteInput = {
         id: occurrenceExpenseId(recurrence.id, cursor),
         groupId: recurrence.groupId,
         description: recurrence.description,
@@ -312,7 +313,8 @@ async function processRecurrence(recurrence: Recurrence, now: Date): Promise<num
         })),
         items: [],
         attachments: [],
-      });
+      };
+      const { created } = await createExpense(occurrence);
 
       // Only the run that actually wrote the row announces it.
       if (created) {
@@ -325,6 +327,7 @@ async function processRecurrence(recurrence: Recurrence, now: Date): Promise<num
             description: recurrence.description,
             amount: recurrence.amount.toString(),
             currency: recurrence.currency,
+            nets: stakes(occurrence),
           },
         });
         posted++;

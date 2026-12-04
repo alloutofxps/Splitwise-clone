@@ -352,7 +352,12 @@ Panels inside it:
 ### 3.8 Activity
 - Each row has the actor's avatar (person colour), a sentence with the
   important words in medium weight, a caption with the group emoji, name and
-  time, and a trailing effect ("you owe €21").
+  time, and a trailing effect: the amount over the words ("€21.00" over
+  "you owe", or "you get back"), as in a group's list, so a large figure
+  doesn't squeeze the sentence on a narrow phone. Home's "Needs you" says it
+  in the caption ("· you owe €21.00"). The figure is what the expense meant
+  for you when the entry was written, so it always matches the amount the
+  row quotes; a repeating expense that posted itself has one too.
 - Days are grouped ("Today", "Yesterday", "Mon 13 Oct").
 - Unread rows have a small ink dot. Your own actions are never unread.
 

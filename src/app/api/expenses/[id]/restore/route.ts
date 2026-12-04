@@ -5,6 +5,7 @@ import { requireGroupAccess } from "@/server/access";
 import { EXPENSE_INCLUDE, expenseDto } from "@/server/read";
 import { recordActivity } from "@/server/write";
 import { bumpLedgerQuery } from "@/server/ledger";
+import { stakes } from "@/server/stakes";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -120,6 +121,7 @@ export const POST = route(async (_request: Request, { params }: Params) => {
       description: restored.description,
       amount: restored.amount.toString(),
       currency: restored.currency,
+      nets: stakes(restored),
     },
   });
 

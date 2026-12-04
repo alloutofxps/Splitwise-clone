@@ -38,6 +38,7 @@ import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { sharesAGroup } from "@/server/access";
 import { bumpLedger } from "@/server/ledger";
+import { moveStake } from "@/server/stakes";
 import type { Prisma } from "@/generated/prisma/client";
 
 /** One entry of a recurrence's stored payer or split template. */
@@ -333,6 +334,7 @@ export async function moveRows(
       data: { targetPersonId: intoPersonId },
     });
     moved.activities = actor.count + target.count;
+    await moveActivityStakes(tx, ghostId, intoPersonId);
 
     moved.expensesCreated = (
       await tx.expense.updateMany({
@@ -360,6 +362,30 @@ export async function moveRows(
   }
 
   return moved;
+}
+
+/**
+ * Activity entries keep each person's stake under their id (`nets`, see
+ * server/stakes.ts). Without this, the real person would see no "you owe" on
+ * entries from before the merge, and the stakes would name a deleted row.
+ */
+async function moveActivityStakes(tx: Tx, ghostId: string, intoPersonId: string) {
+  const rows = await tx.activity.findMany({
+    where: { data: { contains: `"${ghostId}"` } },
+    select: { id: true, data: true },
+  });
+  for (const row of rows) {
+    let data: { nets?: unknown };
+    try {
+      data = JSON.parse(row.data) as { nets?: unknown };
+    } catch {
+      continue;
+    }
+    if (!data.nets || typeof data.nets !== "object") continue;
+    const nets = moveStake(data.nets as Record<string, string>, ghostId, intoPersonId);
+    if (!nets) continue;
+    await tx.activity.update({ where: { id: row.id }, data: { data: JSON.stringify({ ...data, nets }) } });
+  }
 }
 
 /**
