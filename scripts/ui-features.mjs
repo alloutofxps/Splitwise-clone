@@ -1056,6 +1056,12 @@ console.log("\nThe add-expense mock test, from the start");
     JSON.stringify(saved),
   );
 
+  // The group's list says it in the same words: you paid €80 and your share
+  // is €60, so you get back €20. It used to say "you lent".
+  const dinnerRow = page.getByRole("button", { name: /Dinner/ }).first();
+  const rowText = await plain(dinnerRow);
+  check("the group's list says you get back, not you lent", /€20\.00 you get back/.test(rowText) && !/lent/.test(rowText), rowText);
+
   // With Reduce Motion on, nothing in these panels slides, grows or travels
   // (MOTION-SPEC section 6): only fades and colour changes may run.
   await page.emulateMedia({ reducedMotion: "reduce" });
