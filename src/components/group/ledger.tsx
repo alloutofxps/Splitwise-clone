@@ -496,7 +496,11 @@ function ExpenseRowButton({
           ) : null}
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-caption text-subtle">
-          {showGroup ? <span className="min-w-0 truncate">{showGroup} ·</span> : null}
+          {/*
+            On a friend's screen the group's name gives way first (shrink-4),
+            so a short payer's name ("You") isn't squeezed to nothing.
+          */}
+          {showGroup ? <span className="min-w-0 shrink-4 truncate">{showGroup} ·</span> : null}
           {payer && expense.payers.length === 1 ? <PersonDot person={payer} /> : null}
           {payerName ? (
             <span className="flex min-w-0 gap-1">
