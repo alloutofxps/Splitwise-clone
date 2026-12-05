@@ -87,6 +87,7 @@ export function AmountPad({
   };
   const shown = groupTypedAmount(text);
   const [inputRef, onGroupedChange] = useGroupedField(shown, commit);
+  const fit = fitTyped(shown || "0", symbol);
 
   const press = (key: string) => {
     haptic();
@@ -102,10 +103,11 @@ export function AmountPad({
 
   return (
     <div className={cn("select-none", className)}>
-      <div className="flex items-center justify-center gap-2 px-2 py-1">
+      {/* The row is the container the figure measures itself against. */}
+      <div className="@container flex items-center justify-center gap-2 px-2 py-1">
         {leading}
         <span className="flex items-baseline gap-1">
-        <span className="display-number shrink-0 text-title-lg font-semibold text-subtle">
+        <span style={fit.symbol} className="display-number shrink-0 text-title-lg font-semibold text-subtle">
           {symbol}
         </span>
         <input
@@ -128,10 +130,13 @@ export function AmountPad({
           onKeyDown={(event) => {
             if (event.key === "Enter") onSubmit?.();
           }}
-          style={{ width: `${Math.max(1, (shown || "0").length)}ch` }}
+          style={fit.field}
           // At least 44 by 44 to tap (a lone "0" is narrower, the digits
-          // 40 tall), without moving anything around it.
-          className="display-number -my-1 min-w-11 bg-transparent py-1 text-center text-display font-semibold leading-none tracking-[-0.03em] text-text outline-none placeholder:text-subtle"
+          // 40 tall), without moving anything around it. The line is the
+          // display face's own height at full size (1.3 of it, the 47px every
+          // engine already drew), so a smaller figure leaves it, and
+          // everything below, where it was.
+          className="display-number -my-1 min-w-11 bg-transparent py-1 text-center text-display font-semibold leading-[calc(var(--text-display)*1.3)] tracking-[-0.03em] text-text outline-none placeholder:text-subtle"
           aria-label="Amount"
         />
         </span>
@@ -230,4 +235,34 @@ function Key({
       {children}
     </button>
   );
+}
+
+/**
+ * The typed figure's width and size: as before when it fits beside the
+ * currency chip and symbol, otherwise only as wide as the room left and drawn
+ * as big as fits in that. At 320 wide, 9,999,999.99 at full size ran off the
+ * screen and cut the chip in half, because the row is centred and spills out
+ * both sides.
+ *
+ * The field is one `ch` per character, roomier than the figure (a comma takes
+ * a whole `ch`), so it is narrowed to the room before the figure shrinks. The
+ * figure's own width uses the display face's measured widths, the same as
+ * `fitSize` in money.tsx: digits 0.59em, commas and points 0.19, with a little
+ * to spare. Beside it: the chip (up to 66px), the symbol (up to 15px a
+ * character at 20px, KWD being written out) and the two gaps (12px), against
+ * the row (`@container`). Usual amounts keep their size and width at every
+ * phone width; the size changes in a single step, never animated
+ * (MOTION-SPEC 5: digits don't move while you type).
+ */
+function fitTyped(written: string, symbol: string): { field: React.CSSProperties; symbol: React.CSSProperties } {
+  const room = `(100cqi - ${78 + 15 * Array.from(symbol).length}px)`;
+  let em = 0;
+  for (const char of written) em += /\d/.test(char) ? 0.59 : /[.,]/.test(char) ? 0.19 : 0.72;
+  const size = `min(var(--text-display), calc(${room} / ${(em * 1.04).toFixed(2)}))`;
+  return {
+    field: { width: `min(${written.length}ch, calc${room})`, fontSize: size },
+    // Two thirds of the figure, as at full size (20 beside 30), so a very
+    // long figure isn't drawn smaller than its own symbol.
+    symbol: { fontSize: `min(var(--text-title-lg), calc(${size} * 2 / 3))` },
+  };
 }
