@@ -1202,6 +1202,52 @@ console.log("\nThe add-expense mock test, from the start");
   await page.emulateMedia({ reducedMotion: null });
 }
 
+// "Check my key" in You: the key someone saved is typed or picked back in, and
+// Divvy says whether it still opens this account.
+console.log("\nChecking your recovery key");
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const p = await ctx.newPage();
+  p.on("pageerror", (error) => errors.push(error.message));
+  await p.goto(BASE, { waitUntil: "networkidle" });
+  const key = await p.evaluate(async () => {
+    const r = await fetch("/api/identity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ displayName: "Kit Keeper", defaultCurrency: "EUR" }),
+    });
+    return (await r.json()).recoveryKey;
+  });
+  await p.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+  await p.getByRole("button", { name: /^Recovery key/ }).click();
+  const dialog = p.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Check my key" }).waitFor();
+  const words = await dialog.innerText();
+  check("making a new key no longer says other phones are signed out", /stay signed in/.test(words) && !/will be signed out/.test(words));
+
+  await dialog.getByLabel(/Paste your key/).fill(`dvy_${"a".repeat(43)}`);
+  await dialog.getByRole("button", { name: "Check my key" }).click();
+  await dialog.getByText(/isn.t this account.s recovery key/).waitFor({ timeout: 10000 }).catch(() => {});
+  check("a wrong key is refused, in the sheet", await dialog.getByText(/isn.t this account.s recovery key/).isVisible());
+
+  const fileInput = dialog.locator('input[type="file"]');
+  await fileInput.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("milk, eggs, bread") });
+  check("a file with no key in it says so", await dialog.getByText(/no Divvy recovery key in that file/).isVisible());
+
+  const saved = `Divvy recovery key\n\n${key}\n\nAnyone with this key can open your Divvy account. Keep it private.\n`;
+  await fileInput.setInputFiles({ name: "divvy-recovery-key.txt", mimeType: "text/plain", buffer: Buffer.from(saved) });
+  check("choosing the saved file puts just the key in the box", (await dialog.getByLabel(/Paste your key/).inputValue()) === key);
+  await dialog.getByRole("button", { name: "Check my key" }).click();
+  await dialog.getByText(/That.s your key, and it works/).waitFor({ timeout: 10000 }).catch(() => {});
+  check("the right key is confirmed, in the sheet", await dialog.getByText(/That.s your key, and it works/).isVisible());
+
+  await dialog.getByLabel(/Paste your key/).fill(`Divvy key: ${key} (keep safe)`);
+  await dialog.getByRole("button", { name: "Check my key" }).click();
+  await dialog.getByText(/That.s your key, and it works/).waitFor({ timeout: 10000 }).catch(() => {});
+  check("a key pasted with words around it still works", await dialog.getByText(/That.s your key, and it works/).isVisible());
+  await ctx.close();
+}
+
 check("no errors in the browser console", errors.length === 0, errors.slice(0, 3).join(" / "));
 console.log(`\n${passed} passed, ${failed} failed`);
 await browser.close();

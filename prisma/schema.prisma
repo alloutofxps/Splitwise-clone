@@ -199,6 +199,11 @@ model Credential {
   /// the device it was made on), as the phone reports it.
   deviceType String?
 
+  /// When this recovery key was last shown to work: typed or picked in "Check
+  /// my key", or used to sign in. Null until then, so a key that was only
+  /// ever said to be saved stays unproven. Null on passkeys.
+  checkedAt DateTime?
+
   /// The Relying Party ID this passkey was registered against — in practice
   /// the domain. Kept because a passkey is bound to it: if the app later moves
   /// to another domain, credentials made for the old one silently stop

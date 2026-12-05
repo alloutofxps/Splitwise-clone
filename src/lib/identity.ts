@@ -288,6 +288,22 @@ export async function recoveryKeyMatches(personId: string, input: string): Promi
   return credential?.kind === "recovery" && credential.personId === personId;
 }
 
+/**
+ * "Check my key": whether `input` is this person's current recovery key, and if
+ * so, the moment it was shown to work, which is kept. A key someone only said
+ * they saved proves nothing; one they've typed or picked back in does.
+ */
+export async function checkRecoveryKey(personId: string, input: string): Promise<Date | null> {
+  const credential = await prisma.credential.findUnique({
+    where: { secretHash: hashSecret(normalizeSecret(input)) },
+    select: { id: true, personId: true, kind: true },
+  });
+  if (credential?.kind !== "recovery" || credential.personId !== personId) return null;
+  const checkedAt = new Date();
+  await prisma.credential.update({ where: { id: credential.id }, data: { checkedAt } });
+  return checkedAt;
+}
+
 /** Whose recovery key this is, without signing anyone in or marking it used. */
 export async function personForRecoveryKey(input: string): Promise<Person> {
   const credential = await prisma.credential.findUnique({
@@ -316,7 +332,11 @@ export async function restoreIdentity(
 
   await prisma.$transaction([
     prisma.person.update({ where: { id: credential.personId }, data: { lastSeenAt: new Date() } }),
-    prisma.credential.update({ where: { id: credential.id }, data: { lastUsedAt: new Date() } }),
+    // Signing in with it proves it works as well as checking it does.
+    prisma.credential.update({
+      where: { id: credential.id },
+      data: { lastUsedAt: new Date(), checkedAt: new Date() },
+    }),
   ]);
   return { person: credential.person, secret };
 }
