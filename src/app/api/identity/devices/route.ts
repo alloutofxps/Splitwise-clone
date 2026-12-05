@@ -41,6 +41,10 @@ export const GET = route(async () => {
         lastUsedAt: c.lastUsedAt?.toISOString() ?? null,
         rpId: c.rpId,
         usableHere: usableHere(c.rpId, id),
+        // True: backed up to an account, so it reaches a new phone. False:
+        // only on the device that made it. Null: not known yet (made before
+        // Divvy recorded it, and not used since).
+        backedUp: c.backedUp,
       })),
     hasRecoveryKey: credentials.some((c) => c.kind === "recovery"),
     sessions: sessions.map((s) => ({

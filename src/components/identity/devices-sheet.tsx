@@ -19,6 +19,23 @@ interface Passkey {
   lastUsedAt: string | null;
   rpId: string | null;
   usableHere: boolean;
+  /** Backed up to an account (true), only on its device (false), or not known yet. */
+  backedUp: boolean | null;
+}
+
+/**
+ * The line under a passkey: whether it reaches a new phone, then when it was
+ * last used. "Backed up" leads because it's the thing worth knowing; the date
+ * is what gives way on a narrow phone.
+ */
+function passkeyDetail(passkey: Passkey): string {
+  if (!passkey.usableHere) {
+    return `Made on ${passkey.rpId ?? "another address"}, doesn't work here`;
+  }
+  const used = passkey.lastUsedAt ? `Last used ${when(passkey.lastUsedAt)}` : `Added ${when(passkey.createdAt)}`;
+  if (passkey.backedUp === true) return `Backed up · ${used}`;
+  if (passkey.backedUp === false) return `Only on this device · ${used}`;
+  return used;
 }
 
 interface DeviceSession {
@@ -88,6 +105,9 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
 
   const data = devices.data;
   const stale = data?.passkeys.filter((p) => !p.usableHere) ?? [];
+  // A passkey that never leaves its device is lost with it. Said here, while
+  // that device still works, rather than discovered on a new phone.
+  const deviceOnly = data?.passkeys.filter((p) => p.usableHere && p.backedUp === false) ?? [];
 
   return (
     <>
@@ -143,6 +163,18 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
             </div>
           ) : null}
 
+          {deviceOnly.length > 0 ? (
+            <div className="flex gap-3 rounded-[var(--radius-md)] border border-warning-line bg-warning-soft p-3.5">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning-soft-text" />
+              <p className="text-caption leading-relaxed text-warning-soft-text">
+                {deviceOnly.length === 1 ? "One passkey isn’t" : `${deviceOnly.length} passkeys aren’t`}{" "}
+                backed up to your Apple or Google account, so a new phone won&rsquo;t have{" "}
+                {deviceOnly.length === 1 ? "it" : "them"}. Keep a recovery key as well, so you can
+                always get back in.
+              </p>
+            </div>
+          ) : null}
+
           {devices.isLoading ? (
             <p className="py-6 text-center text-subhead text-subtle">Loading…</p>
           ) : null}
@@ -158,13 +190,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
                     key={passkey.id}
                     icon={<KeyRound className="size-[18px]" />}
                     title={passkey.label}
-                    detail={
-                      passkey.usableHere
-                        ? passkey.lastUsedAt
-                          ? `Last used ${when(passkey.lastUsedAt)}`
-                          : `Added ${when(passkey.createdAt)}`
-                        : `Made on ${passkey.rpId ?? "another address"}, doesn't work here`
-                    }
+                    detail={passkeyDetail(passkey)}
                     dimmed={!passkey.usableHere}
                     busy={revoke.isPending}
                     onRemove={() => revoke.mutate(passkey.id)}
