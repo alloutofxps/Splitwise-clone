@@ -44,9 +44,10 @@ async function seed() {
   await page.evaluate(async () => {
     const post = (path, body) =>
       fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
-    await post("/api/identity", { displayName: "Priya Shah", avatarColor: "violet" });
+    const made = await post("/api/identity", { displayName: "Priya Shah", avatarColor: "violet" });
     sessionStorage.removeItem("divvy-recovery-key");
-    localStorage.removeItem("divvy-recovery-pending");
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await post("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
     for (const [name, people] of [
       ["Lisbon 2026", ["Ravi", "Sam", "Nadia"]],
       ["Flat", ["Jo", "Kit"]],

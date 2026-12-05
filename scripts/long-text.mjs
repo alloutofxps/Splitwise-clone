@@ -29,7 +29,10 @@ const D_LONG = "Two weeks of chalet rental, ski passes and equipment hire for ev
 
 const [me, b, ar, he] = [client(), client(), client(), client()];
 for (const [c, name, color] of [[me, ME, "violet"], [b, LONG2, "cobalt"], [ar, AR, "sand"], [he, HE, "teal"]]) {
-  c.id = (await c.call("/api/identity", { displayName: name, avatarColor: color, defaultCurrency: "EUR" })).me.id;
+  const made = await c.call("/api/identity", { displayName: name, avatarColor: color, defaultCurrency: "EUR" });
+  c.id = made.me.id;
+  // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+  await c.call("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
 }
 const mk = async (name, currency, emoji) => (await me.call("/api/groups", { name, currency, emoji })).group;
 const gLong = await mk(G_LONG, "EUR", "🏔️");

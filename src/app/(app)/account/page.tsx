@@ -18,7 +18,7 @@ import { ConfirmDeleteSheet } from "@/components/identity/confirm-delete";
 import { KeyInput } from "@/components/identity/key-input";
 import { findRecoveryKey } from "@/lib/recovery-key";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
-import { backupConfirmed, clearRecoveryPending, confirmBackup, recoveryPending, saveRecoveryKeyFile } from "@/lib/client/recovery";
+import { saveRecoveryKeyFile } from "@/lib/client/recovery";
 import { useTheme } from "@/components/theme";
 import { useBudgets, useDashboard, useUpdateProfile, keys } from "@/lib/client/queries";
 import { api, ApiError } from "@/lib/client/api";
@@ -26,7 +26,7 @@ import { pending } from "@/lib/client/outbox";
 import { wipeLocalData } from "@/lib/client/wipe";
 import { forgetSignedInHere } from "@/lib/client/returning";
 import { usePrivacyScreenSetting } from "@/components/privacy-screen";
-import { useClientValue, useMirror, useResetOnClose } from "@/components/ui/state-hooks";
+import { useMirror, useResetOnClose } from "@/components/ui/state-hooks";
 import { disablePush, enablePush, pushEnabled, pushSupport, type PushSupport } from "@/lib/client/push";
 import { storageStatus, type StorageStatus } from "@/lib/client/persistence";
 import { PAYMENT_KINDS } from "@/lib/payments";
@@ -55,15 +55,9 @@ export default function AccountPage() {
   const [confirmSignOut, setConfirmSignOut] = React.useState(false);
   const [discardCount, setDiscardCount] = React.useState(0);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  // Whether the recovery key made at sign-up was never confirmed saved. Lives in
-  // localStorage, so it is read without an effect and hidden once a new one is.
-  const keyPending = useClientValue(recoveryPending, false);
-  const [keySaved, setKeySaved] = React.useState(false);
-  // An older account the server can't tell has a way back in. Unlike a key
-  // known to be unsaved, this one the person can answer themselves.
-  const keyConfirmed = useClientValue(backupConfirmed, false);
-  const keyUnsure = Boolean(data?.backupUnconfirmed) && !keyPending && !keyConfirmed && !keySaved;
-  const keyUnsaved = (keyPending && !keySaved) || keyUnsure;
+  // Whether they could get back in after losing this phone, as the server sees
+  // it (server/way-back.ts), and if not, the quickest way to settle it.
+  const wayBack = data?.wayBack;
   const [emojiOpen, setEmojiOpen] = React.useState(false);
 
 
@@ -254,11 +248,12 @@ export default function AccountPage() {
 
       {/* Security and backup ------------------------------------------------ */}
       <Group title="Security and backup">
-        {keyUnsaved ? (
+        {wayBack === "check-face-id" || wayBack === "check-key" ? (
           <button
             onClick={() => {
               haptic();
-              setRecovery(true);
+              if (wayBack === "check-face-id") setDevices(true);
+              else setRecovery(true);
             }}
             className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2"
           >
@@ -266,23 +261,11 @@ export default function AccountPage() {
             <span className="min-w-0 flex-1">
               <span className="block text-body-lg font-medium text-text">Back up your account</span>
               <span className="mt-0.5 block text-caption leading-snug text-muted">
-                {keyUnsure
-                  ? "Divvy can\u2019t tell if you saved your recovery key. Without it, or a passkey, you can\u2019t get back in on a new phone."
-                  : "You haven\u2019t saved a recovery key. Without it you can\u2019t get back in on a new phone."}
+                {wayBack === "check-face-id"
+                  ? "Check your passkey is backed up to your Apple or Google account, in Your devices. Or check your recovery key works."
+                  : "Check the recovery key you saved still works, or make a new one. Without it, you can\u2019t get back in on a new phone."}
               </span>
             </span>
-          </button>
-        ) : null}
-        {keyUnsure ? (
-          <button
-            onClick={() => {
-              haptic();
-              confirmBackup();
-              setKeySaved(true);
-            }}
-            className="tap-44 relative w-full px-4 py-2 text-left text-body font-semibold text-muted"
-          >
-            I&rsquo;ve already saved it
           </button>
         ) : null}
         <Row
@@ -294,7 +277,7 @@ export default function AccountPage() {
         <Row
           icon={<KeyRound className="size-[18px]" strokeWidth={1.75} />}
           label="Recovery key"
-          value={keyUnsure ? "Check" : keyUnsaved ? "Not saved" : "Manage"}
+          value={wayBack === "check-key" ? "Check" : "Manage"}
           onClick={() => setRecovery(true)}
         />
         <Row
@@ -406,10 +389,7 @@ export default function AccountPage() {
       <RecoverySheet
         open={recovery}
         onClose={() => setRecovery(false)}
-        onSaved={() => {
-          confirmBackup();
-          setKeySaved(true);
-        }}
+        onChanged={() => void client.invalidateQueries({ queryKey: keys.dashboard })}
       />
 
       <PaymentMethodsSheet
@@ -566,12 +546,15 @@ function Row({
 function RecoverySheet({
   open,
   onClose,
-  onSaved,
+  onChanged,
 }: {
   open: boolean;
   onClose: () => void;
-  /** Called once a fresh key is on screen, or the saved one is shown to work, so the account screen can drop its warning. */
-  onSaved?: () => void;
+  /**
+   * Called once the saved key is shown to work, or a new one replaces it: the
+   * server's answer to "could they get back in?" may have changed either way.
+   */
+  onChanged?: () => void;
 }) {
   const toast = useToast();
   const [key, setKey] = React.useState<string | null>(null);
@@ -606,8 +589,7 @@ function RecoverySheet({
       await api.post("/api/identity/recovery/check", { recoveryKey: findRecoveryKey(typed) ?? typed });
       setCheckResult({ ok: true, message: "That’s your key, and it works. Keep it safe." });
       setGiven("");
-      clearRecoveryPending();
-      onSaved?.();
+      onChanged?.();
       haptic([8, 30, 8]);
     } catch (error) {
       setCheckResult({
@@ -624,10 +606,9 @@ function RecoverySheet({
     try {
       const result = await api.post<{ recoveryKey: string }>("/api/identity/recovery");
       setKey(result.recoveryKey);
-      // The old key is dead the moment this returns, so whatever the account
-      // was missing before, it is not missing now: there is a key on screen.
-      clearRecoveryPending();
-      onSaved?.();
+      // The old key is dead the moment this returns, and the new one hasn't
+      // been shown to work yet, so the reminder may come back until it is.
+      onChanged?.();
       haptic([8, 30, 8]);
     } catch (error) {
       toast({

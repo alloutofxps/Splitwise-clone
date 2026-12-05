@@ -44,9 +44,11 @@ for (const theme of ["light", "dark"]) {
       const text = await response.text();
       return text ? JSON.parse(text) : null;
     };
-    const me = (await call("/api/identity", "POST", { displayName: "Priya Shah", avatarColor: "violet" })).me;
+    const made = await call("/api/identity", "POST", { displayName: "Priya Shah", avatarColor: "violet" });
+    const me = made.me;
     sessionStorage.removeItem("divvy-recovery-key");
-    localStorage.removeItem("divvy-recovery-pending");
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await call("/api/identity/recovery/check", "POST", { recoveryKey: made.recoveryKey });
     const trip = (await call("/api/groups", "POST", { name: "Lisbon 2026", kind: "trip", emoji: "🏝️", currency: "EUR", placeholderNames: ["Ravi", "Sam", "Nadia"] })).group;
     const home = (await call("/api/groups", "POST", { name: "Flat 4B", kind: "home", emoji: "🏡", currency: "EUR", placeholderNames: ["Jules"] })).group;
     const td = (await call(`/api/groups/${trip.id}`)).group;

@@ -1,8 +1,8 @@
-# Divvy: never losing your account, without email (plan, not started)
+# Divvy: never losing your account, without email (plan, in progress)
 
 Written 5 December 2026. Replaces the email version of this plan; section 9
-says why email is parked. Nothing here is built yet. It waits on the
-decisions in section 2.
+says why email is parked. The recommended choices in section 2 were approved
+the same day. Section 13 says what's built so far.
 
 ## 1. The idea in one paragraph
 
@@ -266,16 +266,18 @@ None. No new services, no new packages, no fees.
   `authenticationInfo.credentialBackedUp` on every verified sign-in or proof
   (`server/passkey.ts`). Add `checkedAt DateTime?` on recovery credentials,
   set by "Check my key" (`recoveryKeyMatches`) and by a successful restore.
-- **The account's state:** `MeDto` gets something like
-  `wayBack: "safe" | "unchecked" | "none"`, computed on the server:
-  - safe: a backed-up passkey, or a checked key;
-  - unchecked: a passkey of unknown or device-only state, or a key that was
-    never checked;
-  - none: nothing.
+- **The account's state (built in #228):** `DashboardDto.wayBack`, computed
+  on the server by `server/way-back.ts`:
+  - `safe`: a passkey the phone says is backed up, or a recovery key shown to
+    work (`checkedAt`, or `lastUsedAt` from signing in with it before checks
+    existed);
+  - `check-face-id`: a passkey whose backup isn't known yet (made before
+    #225). One Face ID in Your devices settles it;
+  - `check-key`: anything else, including a passkey only on this phone.
 
-  Home's reminder reads this. `lib/client/recovery.ts`'s localStorage flags
-  and `server/backup.ts` go away. The sessionStorage stash of a new key
-  during setup stays.
+  Home's "Back up your account" and You's warning read this. The
+  localStorage flags, "I've already saved it" and `server/backup.ts` are
+  gone. The sessionStorage stash of a new key during setup stays.
 - **Passkey above the keyboard:** SimpleWebAuthn
   `startAuthentication({ optionsJSON, useBrowserAutofill: true })` with
   `autocomplete="username webauthn"` on the field. Abort it when the form is
@@ -309,4 +311,9 @@ None. No new services, no new packages, no fees.
   on the server (`Credential.checkedAt`), and signing in with the key counts.
   The sheet's warning no longer says a new key signs other phones out. The
   file picker (`KeyInput`) is ready for the sign-in screens in Phase 2.
-- **Next:** Phase 1.3, the Home reminder decided by the server.
+- **Phase 1.3 (#228):** the server decides who sees "Back up your account",
+  on Home and in You, on every device: anyone without a backed-up passkey or
+  a key shown to work. The browser-only flags, the 5 November date rule and
+  "I've already saved it" are gone. Someone who saves the key in setup is
+  asked to check it once; signing in with it counts.
+- **Next:** Phase 1.4, the passkey address setting in Railway (needs your OK).

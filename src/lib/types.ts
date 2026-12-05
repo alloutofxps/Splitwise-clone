@@ -367,9 +367,15 @@ export interface DashboardDto {
   groups: GroupSummaryDto[];
   friends: FriendDto[];
   unreadActivityCount: number;
-  /** An older account the server can't tell has a way back in (server/backup.ts). */
-  backupUnconfirmed?: boolean;
+  /** Whether they could get back in after losing this phone (server/way-back.ts). */
+  wayBack: WayBack;
 }
+
+/**
+ * "safe", or the quickest way to make it so: one Face ID to learn whether a
+ * passkey is backed up, or checking (or replacing) the recovery key.
+ */
+export type WayBack = "safe" | "check-face-id" | "check-key";
 
 // ---------------------------------------------------------------------------
 // Request payloads

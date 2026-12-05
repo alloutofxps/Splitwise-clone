@@ -76,6 +76,7 @@ function seed() {
     ],
     friends: [],
     unreadActivityCount: 0,
+    wayBack: "safe",
     people: [],
   });
 

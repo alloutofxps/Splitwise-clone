@@ -36,7 +36,7 @@ import { activityEffect, describeActivity, timeAgo } from "@/components/activity
 import { abs, formatMoney } from "@/lib/money";
 import { backupNeeded } from "@/lib/client/recovery";
 import type { DashboardPayload } from "@/lib/client/queries";
-import type { ActivityDto, GroupSummaryDto, PersonDto } from "@/lib/types";
+import type { ActivityDto, GroupSummaryDto, PersonDto, WayBack } from "@/lib/types";
 import { isolate } from "@/lib/bidi";
 import { initials } from "@/lib/avatar";
 
@@ -131,7 +131,7 @@ export default function HomePage() {
         <div className="min-w-0 lg:order-1">
           {firstRun ? (
             <>
-            <BackupNotice unconfirmed={data.backupUnconfirmed} />
+            <BackupNotice wayBack={data.wayBack} />
             <FlowDoodle play="start" className="-ml-2 mb-2 mt-6" />
             <Section title="Get started">
               <Rows>
@@ -290,7 +290,7 @@ function ThisMonth() {
 function NeedsYou({ data }: { data: DashboardPayload }) {
   const { data: activity, isLoading } = useActivity();
   const { data: budgets } = useBudgets();
-  const [backup] = React.useState(() => backupNeeded(data.backupUnconfirmed));
+  const backup = backupNeeded(data.wayBack);
   const people = React.useMemo(
     () => new Map(data.people.map((person) => [person.id, person])),
     [data.people],
@@ -427,9 +427,8 @@ function NeedsYou({ data }: { data: DashboardPayload }) {
 }
 
 /** A brand-new account sees this above "Get started" until it's backed up. */
-function BackupNotice({ unconfirmed }: { unconfirmed: boolean | undefined }) {
-  const [backup] = React.useState(() => backupNeeded(unconfirmed));
-  if (!backup) return null;
+function BackupNotice({ wayBack }: { wayBack: WayBack | undefined }) {
+  if (!backupNeeded(wayBack)) return null;
   return (
     <Section title="Needs you">
       <Rows>

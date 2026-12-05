@@ -8,7 +8,6 @@ import { KeyboardPageFooter } from "@/components/ui/keyboard-page";
 import { api, ApiError } from "@/lib/client/api";
 import { openedFromHomeScreen } from "@/lib/client/home-screen";
 import { LOST_KEY_HELP, SIGN_IN_CODE_HELP, claimSignInCode } from "@/lib/client/sign-in-code";
-import { clearRecoveryPending } from "@/lib/client/recovery";
 import type { MeDto } from "@/lib/types";
 
 /**
@@ -65,10 +64,7 @@ export function AlreadyHaveDivvy({
     };
   }, []);
 
-  const signedIn = (me: MeDto, hasWayBack: boolean) => {
-    // Anything this device remembers about a key not being saved is out of date.
-    // Not after a sign-in code, which says nothing about having a way back.
-    if (hasWayBack) clearRecoveryPending();
+  const signedIn = (me: MeDto) => {
     haptic([10, 40, 10]);
     toast({ tone: "success", title: "Welcome back" });
     onSignedIn(me);
@@ -91,7 +87,7 @@ export function AlreadyHaveDivvy({
     setSigningIn(true);
     try {
       const { signInWithPasskey } = await import("./passkey");
-      signedIn(await signInWithPasskey(), true);
+      signedIn(await signInWithPasskey());
     } catch (caught) {
       if ((caught as Error).name !== "PasskeyCancelled") {
         toast({
@@ -109,7 +105,7 @@ export function AlreadyHaveDivvy({
     setSigningIn(true);
     try {
       const { me } = await api.post<{ me: MeDto }>("/api/identity/restore", { recoveryKey: key.trim() });
-      signedIn(me, true);
+      signedIn(me);
     } catch (caught) {
       toast({
         tone: "error",
@@ -124,7 +120,7 @@ export function AlreadyHaveDivvy({
     if (!signInCode.trim() || signingIn) return;
     setSigningIn(true);
     try {
-      signedIn(await claimSignInCode(signInCode), false);
+      signedIn(await claimSignInCode(signInCode));
     } catch (caught) {
       toast({
         tone: "error",

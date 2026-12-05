@@ -2,7 +2,7 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { clear as clearOutbox, discardAllRejected } from "./outbox";
-import { clearBackupConfirmed, clearRecoveryPending, clearStashedRecoveryKey } from "./recovery";
+import { clearStashedRecoveryKey } from "./recovery";
 
 /**
  * Removes everything this device holds about the signed-in person.
@@ -21,9 +21,7 @@ export async function wipeLocalData(client: QueryClient): Promise<void> {
   client.clear();
   await clearOutbox().catch(() => {});
   await discardAllRejected().catch(() => {});
-  clearRecoveryPending();
   clearStashedRecoveryKey();
-  clearBackupConfirmed();
 
   if (typeof caches !== "undefined") {
     try {

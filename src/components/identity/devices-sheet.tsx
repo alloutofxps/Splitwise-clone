@@ -10,6 +10,7 @@ import { Button, cn, haptic } from "@/components/ui/primitives";
 import { formatSignInCode } from "@/lib/invite-code";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/client/api";
+import { keys } from "@/lib/client/cache-contract";
 import { PasskeyCancelled, checkPasskeyBackup, passkeysSupported, registerPasskey } from "./passkey";
 
 interface Passkey {
@@ -78,6 +79,8 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
     onSuccess: () => {
       toast({ tone: "success", title: "Passkey added" });
       void client.invalidateQueries({ queryKey: ["devices"] });
+      // A backed-up passkey settles "Back up your account" on Home and in You.
+      void client.invalidateQueries({ queryKey: keys.dashboard });
     },
     onError: (error) => {
       if (error instanceof PasskeyCancelled) return;
@@ -106,6 +109,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
     onSuccess: (backedUp) => {
       setChecked(backedUp);
       void client.invalidateQueries({ queryKey: ["devices"] });
+      void client.invalidateQueries({ queryKey: keys.dashboard });
     },
     onError: (error) => {
       if (error instanceof PasskeyCancelled) return;
@@ -122,6 +126,8 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
     onSuccess: () => {
       toast({ tone: "success", title: "Removed" });
       void client.invalidateQueries({ queryKey: ["devices"] });
+      // Removing the passkey that made the account safe brings the reminder back.
+      void client.invalidateQueries({ queryKey: keys.dashboard });
     },
     onError: (error) =>
       toast({

@@ -91,7 +91,10 @@ const eq = (total, ids) =>
 async function seed() {
   const [me, ravi, sam, ana] = [client(), client(), client(), client()];
   for (const [c, name, color] of [[me, "Priya Shah", "violet"], [ravi, "Ravi Kumar", "cobalt"], [sam, "Sam Lee", "sand"], [ana, "Ana Costa", "teal"]]) {
-    c.id = (await c.call("/api/identity", { displayName: name, avatarColor: color, defaultCurrency: "EUR" })).me.id;
+    const made = await c.call("/api/identity", { displayName: name, avatarColor: color, defaultCurrency: "EUR" });
+    c.id = made.me.id;
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await c.call("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
   }
   const trip = (await me.call("/api/groups", { name: "Lisbon 2026", currency: "EUR", emoji: "🌴" })).group;
   const flat = (await me.call("/api/groups", { name: "Flat 4B", currency: "EUR", emoji: "🏠" })).group;
@@ -161,7 +164,9 @@ const FLOWS = {
   // A brand new account: Home's "start" drawing.
   "08-first-run": async (page) => {
     const fresh = client();
-    await fresh.call("/api/identity", { displayName: "Noor Ali", avatarColor: "teal", defaultCurrency: "EUR" });
+    const made = await fresh.call("/api/identity", { displayName: "Noor Ali", avatarColor: "teal", defaultCurrency: "EUR" });
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await fresh.call("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
     await page.context().addCookies([{ name: "divvy_id", value: fresh.cookie, url: BASE }]);
     await page.goto(BASE, { waitUntil: "commit" });
     await page.waitForTimeout(2600);
@@ -284,7 +289,9 @@ const FLOWS = {
   // Friends cold, and every late frame it had was the app starting.
   "13-arrive-hop": async (page, seedData, mark) => {
     const fresh = client();
-    await fresh.call("/api/identity", { displayName: "Noor Ali", avatarColor: "teal", defaultCurrency: "EUR" });
+    const made = await fresh.call("/api/identity", { displayName: "Noor Ali", avatarColor: "teal", defaultCurrency: "EUR" });
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await fresh.call("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
     await page.context().addCookies([{ name: "divvy_id", value: fresh.cookie, url: BASE }]);
     await page.goto(BASE, { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);
@@ -299,8 +306,12 @@ const FLOWS = {
   // A group where everyone is settled: the drawing's lines erase. Then a hop.
   "14-settled-hop": async (page, seedData, mark) => {
     const [a, b] = [client(), client()];
-    a.id = (await a.call("/api/identity", { displayName: "Noor Ali", avatarColor: "teal", defaultCurrency: "EUR" })).me.id;
-    b.id = (await b.call("/api/identity", { displayName: "Leo Park", avatarColor: "coral", defaultCurrency: "EUR" })).me.id;
+    for (const [c, name, color] of [[a, "Noor Ali", "teal"], [b, "Leo Park", "coral"]]) {
+      const made = await c.call("/api/identity", { displayName: name, avatarColor: color, defaultCurrency: "EUR" });
+      c.id = made.me.id;
+      // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+      await c.call("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
+    }
     const group = (await a.call("/api/groups", { name: "Book club", currency: "EUR", emoji: "📚" })).group;
     await b.call(`/api/invite/${group.inviteCode}/join`, {});
     await a.call("/api/expenses", { groupId: group.id, description: "Snacks", amount: "1000", currency: "EUR", splitMode: "EQUAL", payers: [{ personId: a.id, amount: "1000" }], splits: eq(1000, [a.id, b.id]) });

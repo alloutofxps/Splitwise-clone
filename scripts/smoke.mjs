@@ -157,6 +157,11 @@ async function main() {
     allowError: true,
   });
   check("checking a key needs you signed in", keySignedOut.status === 401, String(keySignedOut.status));
+  // SIGN-IN-PLAN A1: the server knows who has a way back in.
+  const raviWayBack = (await ravi.call("/api/dashboard")).body.wayBack;
+  check("A1: an account whose key nobody has shown works is asked to back up", raviWayBack === "check-key", String(raviWayBack));
+  const priyaWayBack = (await priya.call("/api/dashboard")).body.wayBack;
+  check("A1: one whose key was checked is not", priyaWayBack === "safe", String(priyaWayBack));
 
   // -- Group with a placeholder --------------------------------------------
   console.log("\nGroups");

@@ -11,7 +11,7 @@ import { Wordmark } from "@/components/app-shell";
 import { api, ApiError } from "@/lib/client/api";
 import { colorForName, hueVar, initials } from "@/lib/avatar";
 import { normalizeInviteCode } from "@/lib/invite-code";
-import { askHowToProtectFirst, markRecoveryPending, stashRecoveryKey } from "@/lib/client/recovery";
+import { askHowToProtectFirst, stashRecoveryKey } from "@/lib/client/recovery";
 import type { MeDto, PersonDto } from "@/lib/types";
 import { isolate } from "@/lib/bidi";
 import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page";
@@ -154,9 +154,8 @@ export default function JoinPage() {
       });
       // The account exists from here on, and this key is the only copy. Kept
       // for the next screen, which the app shows on arriving in the group:
-      // how to get back in if this browser forgets you. Home's reminder stays
-      // until that's done.
-      markRecoveryPending();
+      // how to get back in if this browser forgets you. Home's reminder, which
+      // the server decides, stays until that's done.
       stashRecoveryKey(created.recoveryKey);
       askHowToProtectFirst();
       // If joining fails below, trying again must not make a second account.
