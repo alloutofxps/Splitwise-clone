@@ -1235,7 +1235,15 @@ console.log("\nChecking your recovery key");
   check("a file with no key in it says so", await dialog.getByText(/no Divvy recovery key in that file/).isVisible());
 
   const saved = `Divvy recovery key\n\n${key}\n\nAnyone with this key can open your Divvy account. Keep it private.\n`;
-  await fileInput.setInputFiles({ name: "divvy-recovery-key.txt", mimeType: "text/plain", buffer: Buffer.from(saved) });
+  // Through the button, as a person would: it must open the file picker.
+  const [chooser] = await Promise.all([
+    p.waitForEvent("filechooser", { timeout: 5000 }),
+    dialog.getByRole("button", { name: "Choose the saved file" }).click(),
+  ]);
+  await chooser.setFiles({ name: "divvy-recovery-key.txt", mimeType: "text/plain", buffer: Buffer.from(saved) });
+  await p
+    .waitForFunction((k) => document.querySelector('[role="dialog"] textarea')?.value === k, key, { timeout: 5000 })
+    .catch(() => {});
   check("choosing the saved file puts just the key in the box", (await dialog.getByLabel(/Paste your key/).inputValue()) === key);
   await dialog.getByRole("button", { name: "Check my key" }).click();
   await dialog.getByText(/That.s your key, and it works/).waitFor({ timeout: 10000 }).catch(() => {});

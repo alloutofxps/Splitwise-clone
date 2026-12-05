@@ -241,6 +241,9 @@ async function tap(el) {
   const onPopup = () => (popup = true);
   context.once("page", onPopup);
   const download = page.waitForEvent("download", { timeout: SETTLE_MS }).then(() => true).catch(() => false);
+  // The file picker is native too, and is never drawn here. Playwright still
+  // says when a page asks for one (choosing a saved recovery key, a receipt).
+  const filePicker = page.waitForEvent("filechooser", { timeout: SETTLE_MS }).then(() => true).catch(() => false);
   try {
     await el.click({ timeout: 2500 });
   } catch (error) {
@@ -264,6 +267,7 @@ async function tap(el) {
   else if (after.text !== before.text) changes.push("changed the text");
   if (popup) changes.push("opened a tab");
   if (await download) changes.push("downloaded");
+  if (await filePicker) changes.push("opened a file picker");
   return { effect: changes.length > 0, changes, opened: after.dialogs > before.dialogs };
 }
 
