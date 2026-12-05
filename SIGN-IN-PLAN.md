@@ -298,8 +298,10 @@ None. No new services, no new packages, no fees.
 
 ## 13. Progress
 
-- **Phase 1.1, part one:** Divvy records whether each passkey is backed up
-  (when it's made and every time it's used), and Your devices shows it, with
-  a warning for one that isn't. In review.
-- **Next:** Phase 1.1, part two: "Check my Face ID" in You, for passkeys made
-  before this was recorded.
+- **Phase 1.1, part one (#225):** Divvy records whether each passkey is backed
+  up (when it's made and every time it's used), and Your devices shows it, with
+  a warning for one that isn't.
+- **Phase 1.1, part two:** "Check if it's backed up" in Your devices asks the
+  phone with one Face ID, without signing in, for any passkey Divvy can't vouch
+  for yet. In review.
+- **Next:** Phase 1.2, "Check my key".
