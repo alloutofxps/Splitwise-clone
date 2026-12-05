@@ -10,7 +10,7 @@ import { Button, cn, haptic } from "@/components/ui/primitives";
 import { formatSignInCode } from "@/lib/invite-code";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiError } from "@/lib/client/api";
-import { PasskeyCancelled, passkeysSupported, registerPasskey } from "./passkey";
+import { PasskeyCancelled, checkPasskeyBackup, passkeysSupported, registerPasskey } from "./passkey";
 
 interface Passkey {
   id: string;
@@ -35,7 +35,7 @@ function passkeyDetail(passkey: Passkey): string {
   const used = passkey.lastUsedAt ? `Last used ${when(passkey.lastUsedAt)}` : `Added ${when(passkey.createdAt)}`;
   if (passkey.backedUp === true) return `Backed up · ${used}`;
   if (passkey.backedUp === false) return `Only on this device · ${used}`;
-  return used;
+  return `Backup not checked · ${used}`;
 }
 
 interface DeviceSession {
@@ -89,6 +89,34 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
     },
   });
 
+  /*
+   * For a passkey Divvy can't vouch for yet: made before it asked, or not
+   * backed up last time (iCloud Keychain may be on now). One Face ID, and the
+   * answer is stored, so the list and the warning above it say what's true.
+   *
+   * The answer is said in the sheet, not in a toast: a toast waits until the
+   * sheet has closed (toast.tsx), by which time it's news about nothing on
+   * screen. And "only on this device" again changes nothing else in the list,
+   * so without this line a check would look like it did nothing.
+   */
+  const [checked, setChecked] = React.useState<boolean | null | undefined>(undefined);
+  useResetOnOpen(open, () => setChecked(undefined));
+  const checkBackup = useMutation({
+    mutationFn: () => checkPasskeyBackup(),
+    onSuccess: (backedUp) => {
+      setChecked(backedUp);
+      void client.invalidateQueries({ queryKey: ["devices"] });
+    },
+    onError: (error) => {
+      if (error instanceof PasskeyCancelled) return;
+      toast({
+        tone: "error",
+        title: "Couldn't check that passkey",
+        description: error instanceof ApiError ? error.message : undefined,
+      });
+    },
+  });
+
   const revoke = useMutation({
     mutationFn: (id: string) => api.del(`/api/identity/devices/${id}`),
     onSuccess: () => {
@@ -108,6 +136,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
   // A passkey that never leaves its device is lost with it. Said here, while
   // that device still works, rather than discovered on a new phone.
   const deviceOnly = data?.passkeys.filter((p) => p.usableHere && p.backedUp === false) ?? [];
+  const canCheck = passkeysSupported() && (data?.passkeys.some((p) => p.usableHere && p.backedUp !== true) ?? false);
 
   return (
     <>
@@ -197,6 +226,28 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
                   />
                 ))}
               </ul>
+              {canCheck ? (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  fullWidth
+                  className="mt-2.5"
+                  loading={checkBackup.isPending}
+                  onClick={() => {
+                    haptic();
+                    checkBackup.mutate();
+                  }}
+                >
+                  Check if it&rsquo;s backed up
+                </Button>
+              ) : null}
+              <p role="status" className="mt-2 text-caption leading-relaxed text-muted empty:hidden">
+                {checked === true
+                  ? "Checked just now: it’s backed up, so it will work on a new phone."
+                  : checked === false || checked === null
+                    ? "Checked just now: it’s only on this device. Keep a recovery key as well."
+                    : null}
+              </p>
             </section>
           ) : null}
 

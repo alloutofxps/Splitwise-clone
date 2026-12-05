@@ -440,23 +440,36 @@ console.log("\nJoining from an invite link");
   check("Your devices says it's only on this device", /Only on this device/.test(notBackedUp));
   check("and warns a new phone won't have it", /won.t have it/.test(notBackedUp));
 
-  // iCloud Keychain turned on later: the next sign-in brings the news.
+  // iCloud Keychain turned on later. "Check if it's backed up" asks the phone
+  // without signing in, and Your devices then says so.
+  check("Your devices offers to check it", /Check if it.s backed up/.test(notBackedUp));
   const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
-  await cdp.send("WebAuthn.setCredentialProperties", {
-    authenticatorId,
-    credentialId: credentials[0].credentialId,
-    backupEligibility: true,
-    backupState: true,
-  });
+  const backup = (state) =>
+    cdp.send("WebAuthn.setCredentialProperties", {
+      authenticatorId,
+      credentialId: credentials[0].credentialId,
+      backupEligibility: true,
+      backupState: state,
+    });
+  await backup(true);
+  await r.getByRole("button", { name: /Check if it.s backed up/ }).click();
+  await r.getByText(/it.s backed up, so it will work on a new phone/).waitFor({ timeout: 10000 }).catch(() => {});
+  check("checking says it's backed up now, in the sheet", await r.getByText(/it.s backed up, so it will work on a new phone/).isVisible());
+  const checked = await passkeysNow();
+  check("and keeps the answer", checked.length === 1 && checked[0].backedUp === true);
+  const backedUp = await devicesSheetText();
+  check("Your devices says Backed up, without the warning or the button", /Backed up/.test(backedUp) && !/won.t have it/.test(backedUp) && !/Check if it.s backed up/.test(backedUp));
+  check("checking signed nothing new in", (await r.evaluate(async () => (await (await fetch("/api/identity/devices")).json()).sessions.length)) === 2);
+
+  // Turned off again: the next sign-in brings that news too.
+  await backup(false);
   await withReader.clearCookies();
   await r.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
   await r.getByRole("button", { name: "I already have Divvy" }).click();
   await r.getByRole("button", { name: "Sign in with fingerprint or face" }).click();
   await r.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
-  const afterBackup = await passkeysNow();
-  check("a sign-in updates it once it's backed up", afterBackup.length === 1 && afterBackup[0].backedUp === true);
-  const backedUp = await devicesSheetText();
-  check("and Your devices says so, without the warning", /Backed up/.test(backedUp) && !/won.t have it/.test(backedUp));
+  const afterSignIn = await passkeysNow();
+  check("a sign-in updates it when it stops being backed up", afterSignIn.length === 1 && afterSignIn[0].backedUp === false);
   await withReader.close();
 }
 
