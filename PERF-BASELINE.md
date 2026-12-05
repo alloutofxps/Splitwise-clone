@@ -1363,3 +1363,25 @@ it down to drawing without a graphics chip, but CI's machines have none
 either and don't hold it, so that isn't the cause on its own. It could be
 this laptop, Edge on Windows, or something else. How a real phone fares
 isn't measured.
+
+## 35. Eighteen minor and patch updates (5 December 2026)
+
+The update bot's grouped pull request (PR 208), redone by hand because its
+lock file couldn't be installed: `typescript-eslint` 8.73 and later need a
+TypeScript 7.1 preview, so it stays on 8.72.2 and the bot no longer offers
+8.73 or later. The rest include Motion 14.9 to 14.14, TanStack Query 5.105
+to 5.108, Next.js 16.4.5 to 16.4.6, lucide-react 1.66 to 1.84 and
+Tailwind 4.3.3 to 4.3.5. Measured on this laptop with `size-report.mjs`,
+both built in the same folder, compressed:
+
+| | Before | After | Limit |
+|---|---|---|---|
+| Home, scripts to show it | 295.8 KB (1173.7 uncompressed) | 297.7 KB (1183.3) | 312 KB |
+| A group, scripts to show it | 311.3 KB (1113.7 uncompressed) | 314.9 KB (1123.3) | 333 KB |
+| Home, scripts after load | 113.1 KB | 113.1 KB | |
+| A group, scripts after load | 70.9 KB | 70.9 KB | |
+
+Both screens gain the same 9.6 KB uncompressed, so it is code every screen
+shares (the libraries above), not one screen's. Home keeps 14.3 KB of room
+and a group 18.1 KB. The two Turbopack warnings about `server/jobs.ts`
+(section 31) are there before and after.
