@@ -1,57 +1,18 @@
-import { readStored, removeStored, writeStored } from "./storage";
+import type { WayBack } from "@/lib/types";
 
 /**
- * Whether this browser created an account and never confirmed the key was saved.
+ * Should Home and You ask this person to back up their account?
  *
- * The server keeps only a SHA-256 of the recovery key, so a key that is not
- * written down at the moment it is generated is gone — it can be replaced, but
- * never shown again. The onboarding flow makes that hard to miss, but it cannot
- * make it impossible: a user can close the tab on the recovery step, and the
- * account exists from the moment the profile step returns.
+ * The server decides (server/way-back.ts), from what it has seen: a passkey
+ * backed up to Apple or Google, or a recovery key shown to work. This used to
+ * be a note kept in the browser, which Safari wiped after a week unused, which
+ * other devices never saw, and which only recorded what someone said.
  *
- * So the fact is recorded rather than assumed. The flag is set when the identity
- * is created and cleared when the user confirms they have saved the key; while
- * it is present, the account screen says so and offers to generate a new one.
- *
- * Absence of the flag means "nothing to say", not "all is well" — an account
- * restored from a key on a second device never sets it, and must not be nagged.
+ * An answer missing altogether (a dashboard cached by an older version) says
+ * nothing, so nobody is nagged on stale data.
  */
-
-const KEY = "divvy-recovery-pending";
-
-export function markRecoveryPending(): void {
-  writeStored(KEY, "1");
-}
-
-export function clearRecoveryPending(): void {
-  removeStored(KEY);
-}
-
-export function recoveryPending(): boolean {
-  return readStored(KEY) === "1";
-}
-
-/**
- * Someone with an older account has told this device they do have their key
- * (the server can't tell: server/backup.ts).
- */
-const CONFIRMED_KEY = "divvy-backup-confirmed";
-
-export function confirmBackup(): void {
-  writeStored(CONFIRMED_KEY, "1");
-}
-
-export function backupConfirmed(): boolean {
-  return readStored(CONFIRMED_KEY) === "1";
-}
-
-export function clearBackupConfirmed(): void {
-  removeStored(CONFIRMED_KEY);
-}
-
-/** Should Home ask this person to back up? */
-export function backupNeeded(unconfirmed: boolean | undefined): boolean {
-  return recoveryPending() || (Boolean(unconfirmed) && !backupConfirmed());
+export function backupNeeded(wayBack: WayBack | undefined): boolean {
+  return wayBack !== undefined && wayBack !== "safe";
 }
 
 // ---------------------------------------------------------------------------

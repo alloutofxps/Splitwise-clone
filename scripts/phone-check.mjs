@@ -65,9 +65,11 @@ async function seed(browser) {
       if (!r.ok) throw new Error(`${method} ${path} ${r.status} ${t.slice(0, 200)}`);
       return t ? JSON.parse(t) : null;
     };
-    const me = (await call("/api/identity", "POST", { displayName: "Priya Shah", avatarColor: "violet" })).me;
+    const made = await call("/api/identity", "POST", { displayName: "Priya Shah", avatarColor: "violet" });
+    const me = made.me;
     sessionStorage.removeItem("divvy-recovery-key");
-    localStorage.removeItem("divvy-recovery-pending");
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await call("/api/identity/recovery/check", "POST", { recoveryKey: made.recoveryKey });
     const day = (n) => new Date(Date.now() - n * 86400000).toISOString();
     const even = (total, ids) => ids.map((p, i) => ({ personId: p, amount: String(Math.floor(total / ids.length) + (i < total % ids.length ? 1 : 0)) }));
     const add = (groupId, members, amount, payer, description, categoryId, n, currency = "EUR", extra = {}) =>
@@ -116,9 +118,10 @@ async function emptyIdentity(browser) {
   const page = await ctx.newPage();
   await page.goto(BASE, { waitUntil: "load" });
   await page.evaluate(async () => {
-    await fetch("/api/identity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: "Tom", avatarColor: "teal" }) });
+    const made = await (await fetch("/api/identity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: "Tom", avatarColor: "teal" }) })).json();
     sessionStorage.removeItem("divvy-recovery-key");
-    localStorage.removeItem("divvy-recovery-pending");
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await fetch("/api/identity/recovery/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recoveryKey: made.recoveryKey }) });
   });
   const state = await ctx.storageState();
   await ctx.close();

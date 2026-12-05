@@ -46,7 +46,10 @@ export const eq = (total, ids) =>
 export async function seed(base) {
   const [me, ravi, sam, ana] = [client(base), client(base), client(base), client(base)];
   for (const [c, name, color] of [[me, "Priya Shah", "violet"], [ravi, "Ravi Kumar", "cobalt"], [sam, "Sam Lee", "sand"], [ana, "Ana Costa", "teal"]]) {
-    c.id = (await c.call("/api/identity", { displayName: name, avatarColor: color, defaultCurrency: "EUR" })).me.id;
+    const made = await c.call("/api/identity", { displayName: name, avatarColor: color, defaultCurrency: "EUR" });
+    c.id = made.me.id;
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await c.call("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
   }
   const trip = (await me.call("/api/groups", { name: "Lisbon 2026", currency: "EUR", emoji: "🌴" })).group;
   const flat = (await me.call("/api/groups", { name: "Flat 4B", currency: "EUR", emoji: "🏠" })).group;

@@ -27,10 +27,8 @@ import { wasSignedInHere } from "@/lib/client/returning";
 import { InAppBrowserNotice } from "./in-app-browser-notice";
 import { ReportSheet } from "./report-sheet";
 import {
-  clearRecoveryPending,
   clearAskHowToProtectFirst,
   clearStashedRecoveryKey,
-  markRecoveryPending,
   saveRecoveryKeyFile,
   stashRecoveryKey,
   shouldAskHowToProtectFirst,
@@ -200,7 +198,6 @@ function Welcome({ onStart, onRestore, onCode }: { onStart: () => void; onRestor
     setSigningIn(true);
     try {
       await signInWithPasskey();
-      clearRecoveryPending();
       await client.invalidateQueries();
     } catch (error) {
       if (!(error instanceof PasskeyCancelled)) {
@@ -406,10 +403,8 @@ function ProfileStep({
         defaultCurrency: currency,
       });
       // The account exists from here on, and its key has been shown to nobody.
-      // Recorded rather than assumed, because the user can still close the tab
-      // on the next screen: while this flag is set the account screen says the
-      // key was never saved and offers to issue a new one.
-      markRecoveryPending();
+      // Nothing needs recording for that: until a backed-up passkey or a checked
+      // key says otherwise, the server has Home and You ask them to back up.
       haptic([10, 40, 10]);
       onDone(result.recoveryKey);
     } catch (error) {
@@ -539,8 +534,9 @@ function ProfileStep({
  *
  * The easy way first: a passkey, so Face ID or a fingerprint gets you back in
  * on a new phone. The recovery key is the alternative, and "Not now" is
- * allowed: Home then shows a quiet "Back up your account" until one of them
- * is done, and You → Recovery key makes a key at any time.
+ * allowed: Home then shows a quiet "Back up your account" until the server
+ * has seen a backed-up passkey or a checked key, and You → Recovery key makes
+ * a key at any time.
  */
 function ProtectStep({
   onRecoveryKey,
@@ -564,12 +560,12 @@ function ProtectStep({
     };
   }, []);
 
-  const finish = (protectedNow: boolean) => {
+  const finish = () => {
     // The key made at sign-up is not kept: it was never shown, and storing a
     // live credential for no reason is how it leaks. A new one can be made
     // from You whenever it's wanted.
     clearStashedRecoveryKey();
-    if (protectedNow) clearRecoveryPending();
+    // A passkey made just now may already have settled the reminder.
     void client.invalidateQueries({ queryKey: keys.dashboard });
     onFinished();
   };
@@ -580,7 +576,7 @@ function ProtectStep({
       await registerPasskey("This phone");
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "You can get back in with your face or fingerprint" });
-      finish(true);
+      finish();
     } catch (error) {
       if (!(error instanceof PasskeyCancelled)) {
         toast({
@@ -620,7 +616,7 @@ function ProtectStep({
         >
           Save a recovery key instead
         </Button>
-        <Button variant="ghost" size="md" fullWidth onClick={() => finish(false)}>
+        <Button variant="ghost" size="md" fullWidth onClick={() => finish()}>
           Not now
         </Button>
       </div>
@@ -732,7 +728,6 @@ function RecoveryStep({
           disabled={!acknowledged}
           onClick={() => {
             haptic(10);
-            clearRecoveryPending();
             // The stash exists only to survive an interrupted setup. Once the
             // key is confirmed saved, keeping it would be storing a live
             // credential for no remaining reason.
@@ -837,8 +832,6 @@ function RestoreStep({ onBack, onFinished }: { onBack: () => void; onFinished: (
     setBusy(true);
     try {
       await api.post("/api/identity/restore", { recoveryKey: key.trim() });
-      // They have their key, whatever this device remembers from before.
-      clearRecoveryPending();
       await client.invalidateQueries();
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Welcome back" });

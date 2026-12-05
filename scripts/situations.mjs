@@ -134,10 +134,10 @@ console.log("\nThe app removed and added back");
 console.log("\nA phone that forgot its sign-in, and nothing else");
 {
   const owner = await account("Quin");
-  // This phone once skipped saving a key: its reminder is still in storage.
+  // Nobody has shown this account's key works, so Home asks it to back up.
   await owner.page.goto(BASE, { waitUntil: "networkidle" });
-  await owner.page.evaluate(() => localStorage.setItem("divvy-recovery-pending", "1"));
-  await owner.page.waitForTimeout(800);
+  await owner.page.waitForTimeout(1000);
+  check("Home asks this account to back up", (await text(owner.page)).includes("Back up your account"));
   await owner.ctx.clearCookies();
   await owner.page.goto(BASE, { waitUntil: "networkidle" });
   const shown = await text(owner.page);
@@ -148,7 +148,38 @@ console.log("\nA phone that forgot its sign-in, and nothing else");
   check("the key brings it back", (await whoAmI(owner.page)) === owner.id);
   await owner.page.goto(BASE, { waitUntil: "networkidle" });
   await owner.page.waitForTimeout(1000);
-  check("and the old reminder goes, since they've just used their key", !(await text(owner.page)).includes("Back up your account"));
+  check("and the reminder goes, since they've just used their key", !(await text(owner.page)).includes("Back up your account"));
+  await owner.ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+// SIGN-IN-PLAN A2: the reminder is kept on the server, so a browser clearing
+// its storage can't lose it, and every phone says the same.
+console.log("\nThe reminder to back up, on every phone");
+{
+  const owner = await account("Remy");
+  const cookies = await owner.ctx.cookies();
+  // A second phone signed in to the same account (the same sign-in will do:
+  // what matters is that it has none of the first phone's storage).
+  const { ctx, page } = await fresh();
+  await ctx.addCookies(cookies);
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1000);
+  check("a phone with nothing stored still asks to back up", (await text(page)).includes("Back up your account"));
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(1000);
+  check("and still does after its storage is wiped", (await text(page)).includes("Back up your account"));
+  // The key is shown to work on the first phone...
+  await post(owner.page, "/api/identity/recovery/check", { recoveryKey: owner.key });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(1000);
+  // ...and the second one stops asking too.
+  check("once the key is checked on one phone, the other stops asking", !(await text(page)).includes("Back up your account"));
+  await ctx.close();
   await owner.ctx.close();
 }
 

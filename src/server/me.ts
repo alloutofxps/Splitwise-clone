@@ -22,7 +22,7 @@ import type { BalanceSheet } from "@/lib/balances";
 import { getRate } from "./rates";
 import { convert } from "@/lib/money";
 import { biggestFirst } from "@/lib/shared-ledgers";
-import { ASK_ACCOUNTS_MADE_BEFORE, backupUnconfirmed } from "./backup";
+import { wayBack } from "./way-back";
 
 export async function meDto(person: Person): Promise<MeDto> {
   const paymentMethods = await prisma.paymentMethod.findMany({
@@ -241,12 +241,11 @@ export async function dashboardDto(person: Person): Promise<DashboardDto> {
     memberships.then((rows) => groupSummaries(person.id, { memberships: rows, sheets, seenAt })),
     groupIds.then((ids) => friendDtos(person.id, ids, sheets)),
     directUnreadCount(person.id, seenAt),
-    person.createdAt < ASK_ACCOUNTS_MADE_BEFORE
-      ? prisma.credential.findMany({
-          where: { personId: person.id },
-          select: { kind: true, createdAt: true, lastUsedAt: true },
-        })
-      : [],
+    // A handful of rows at most, for the "Back up your account" reminder.
+    prisma.credential.findMany({
+      where: { personId: person.id },
+      select: { kind: true, backedUp: true, checkedAt: true, lastUsedAt: true },
+    }),
   ]);
 
   // Roll every group and direct balance into one figure per currency. Groups
@@ -304,7 +303,7 @@ export async function dashboardDto(person: Person): Promise<DashboardDto> {
     groups,
     friends,
     unreadActivityCount,
-    ...(backupUnconfirmed(person.createdAt, credentials) ? { backupUnconfirmed: true } : {}),
+    wayBack: wayBack(credentials),
   };
 }
 

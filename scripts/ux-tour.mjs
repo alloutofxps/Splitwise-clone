@@ -48,8 +48,9 @@ async function tour(theme, viewport, tag) {
     await shot("03-home-first-run");
   } else {
     await page.evaluate(async () => {
-      await fetch("/api/identity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: "Priya Shah", defaultCurrency: "EUR" }) });
-      localStorage.removeItem("divvy-recovery-pending");
+      const made = await (await fetch("/api/identity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: "Priya Shah", defaultCurrency: "EUR" }) })).json();
+      // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+      await fetch("/api/identity/recovery/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recoveryKey: made.recoveryKey }) });
     });
   }
 

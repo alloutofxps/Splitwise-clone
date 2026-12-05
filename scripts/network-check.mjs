@@ -54,9 +54,11 @@ async function seed() {
       if (!r.ok) throw new Error(`${path} ${r.status}`);
       return r.json();
     };
-    const me = (await call("/api/identity", { displayName: "Priya Shah", avatarColor: "violet" })).me;
+    const made = await call("/api/identity", { displayName: "Priya Shah", avatarColor: "violet" });
+    const me = made.me;
     sessionStorage.removeItem("divvy-recovery-key");
-    localStorage.removeItem("divvy-recovery-pending");
+    // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+    await call("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
     const group = (await call("/api/groups", { name: "Lisbon 2026", currency: "EUR", placeholderNames: ["Ravi", "Sam"] })).group;
     const full = (await call(`/api/groups/${group.id}`)).group;
     const ids = full.members.map((m) => m.id);

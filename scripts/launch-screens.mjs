@@ -61,6 +61,14 @@ async function signUp() {
   });
   const cookie = /divvy_id=([^;]*)/.exec(response.headers.get("set-cookie") ?? "")?.[1];
   if (!response.ok || !cookie) throw new Error(`sign-up failed: ${response.status}`);
+  // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+  const { recoveryKey } = await response.json();
+  const checked = await fetch(`${BASE}/api/identity/recovery/check`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Forwarded-For": address, Cookie: `divvy_id=${cookie}` },
+    body: JSON.stringify({ recoveryKey }),
+  });
+  if (!checked.ok) throw new Error(`checking the key failed: ${checked.status}`);
   return cookie;
 }
 

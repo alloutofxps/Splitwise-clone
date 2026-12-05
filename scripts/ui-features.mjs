@@ -35,9 +35,11 @@ await page.goto(BASE, { waitUntil: "networkidle" });
 const seed = await page.evaluate(async () => {
   const post = (p, b, method = "POST") =>
     fetch(p, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json());
-  const me = (await post("/api/identity", { displayName: "Priya", defaultCurrency: "EUR" })).me;
+  const made = await post("/api/identity", { displayName: "Priya", defaultCurrency: "EUR" });
+  const me = made.me;
   sessionStorage.removeItem("divvy-recovery-key");
-  localStorage.removeItem("divvy-recovery-pending");
+  // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+  await post("/api/identity/recovery/check", { recoveryKey: made.recoveryKey });
   const group = (await post("/api/groups", { name: "Flat", currency: "EUR", placeholderNames: ["Jules"] })).group;
   const detail = await (await fetch(`/api/groups/${group.id}`)).json();
   const jules = detail.group.members.find((m) => m.displayName === "Jules").id;
@@ -426,7 +428,8 @@ console.log("\nJoining from an invite link");
   const pia = await r.evaluate(async () => (await (await fetch("/api/identity")).json()).me.id);
   await r.goto(BASE, { waitUntil: "networkidle" });
   await r.waitForTimeout(1200);
-  check("and Home doesn't ask for a backup", !/Back up your account/.test(await r.locator("body").innerText()));
+  // A passkey only on this phone goes with it, so it isn't a way back yet.
+  check("and Home still asks for a backup, since it's only on this phone", /Back up your account/.test(await r.locator("body").innerText()));
 
   await withReader.clearCookies();
   await r.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
@@ -460,6 +463,9 @@ console.log("\nJoining from an invite link");
   const backedUp = await devicesSheetText();
   check("Your devices says Backed up, without the warning or the button", /Backed up/.test(backedUp) && !/won.t have it/.test(backedUp) && !/Check if it.s backed up/.test(backedUp));
   check("checking signed nothing new in", (await r.evaluate(async () => (await (await fetch("/api/identity/devices")).json()).sessions.length)) === 2);
+  await r.goto(BASE, { waitUntil: "networkidle" });
+  await r.waitForTimeout(1200);
+  check("and Home stops asking for a backup", !/Back up your account/.test(await r.locator("body").innerText()));
 
   // Turned off again: the next sign-in brings that news too.
   await backup(false);
@@ -470,6 +476,9 @@ console.log("\nJoining from an invite link");
   await r.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
   const afterSignIn = await passkeysNow();
   check("a sign-in updates it when it stops being backed up", afterSignIn.length === 1 && afterSignIn[0].backedUp === false);
+  await r.goto(BASE, { waitUntil: "networkidle" });
+  await r.waitForTimeout(1200);
+  check("and Home asks for a backup again", /Back up your account/.test(await r.locator("body").innerText()));
   await withReader.close();
 }
 
@@ -1231,7 +1240,16 @@ console.log("\nChecking your recovery key");
     });
     return (await r.json()).recoveryKey;
   });
+  // Nobody has shown this key works yet, so Home and You ask, on the server's word.
+  await p.goto(BASE, { waitUntil: "networkidle" });
+  await p.waitForTimeout(1200);
+  check("Home asks a new account to back up", /Back up your account/.test(await p.locator("body").innerText()));
   await p.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+  const youBefore = await p.locator("body").innerText();
+  check(
+    "and You asks to check the key, without an \"I've already saved it\"",
+    /Check the recovery key you saved/.test(youBefore) && !/already saved it/.test(youBefore),
+  );
   await p.getByRole("button", { name: /^Recovery key/ }).click();
   const dialog = p.getByRole("dialog");
   await dialog.getByRole("button", { name: "Check my key" }).waitFor();
@@ -1245,6 +1263,8 @@ console.log("\nChecking your recovery key");
 
   const fileInput = dialog.locator('input[type="file"]');
   await fileInput.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("milk, eggs, bread") });
+  // The file is read after the pick returns, so the answer comes a moment later.
+  await dialog.getByText(/no Divvy recovery key in that file/).waitFor({ timeout: 5000 }).catch(() => {});
   check("a file with no key in it says so", await dialog.getByText(/no Divvy recovery key in that file/).isVisible());
 
   const saved = `Divvy recovery key\n\n${key}\n\nAnyone with this key can open your Divvy account. Keep it private.\n`;
@@ -1266,6 +1286,11 @@ console.log("\nChecking your recovery key");
   await dialog.getByRole("button", { name: "Check my key" }).click();
   await dialog.getByText(/That.s your key, and it works/).waitFor({ timeout: 10000 }).catch(() => {});
   check("a key pasted with words around it still works", await dialog.getByText(/That.s your key, and it works/).isVisible());
+  const youAfter = await p.locator("body").innerText();
+  check("You stops asking once the key works", !/Check the recovery key you saved/.test(youAfter));
+  await p.goto(BASE, { waitUntil: "networkidle" });
+  await p.waitForTimeout(1200);
+  check("and so does Home", !/Back up your account/.test(await p.locator("body").innerText()));
   await ctx.close();
 }
 

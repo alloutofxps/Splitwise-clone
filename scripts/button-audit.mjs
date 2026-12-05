@@ -82,9 +82,11 @@ const seed = await page.evaluate(async () => {
     const text = await response.text();
     return text ? JSON.parse(text) : null;
   };
-  const me = (await call("/api/identity", "POST", { displayName: "Auditor" })).me;
+  const made = await call("/api/identity", "POST", { displayName: "Auditor" });
+  const me = made.me;
   sessionStorage.removeItem("divvy-recovery-key");
-  localStorage.removeItem("divvy-recovery-pending");
+  // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
+  await call("/api/identity/recovery/check", "POST", { recoveryKey: made.recoveryKey });
   await call("/api/identity/payment-methods", "POST", { kind: "upi", value: "auditor@okbank" });
   const group = (await call("/api/groups", "POST", { name: "Lisbon trip", currency: "EUR", placeholderNames: ["Sam", "Ravi"] })).group;
   const detail = (await call(`/api/groups/${group.id}`)).group;
