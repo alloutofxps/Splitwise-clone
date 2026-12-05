@@ -93,6 +93,19 @@ export async function provePasskey(): Promise<Parameters<typeof api.post>[1]> {
   }
 }
 
+/**
+ * Whether the passkey on this device is backed up to an Apple, Google or
+ * password-manager account, which is what carries it to a new phone. Asks for
+ * Face ID or a fingerprint once; signs nothing in.
+ */
+export async function checkPasskeyBackup(): Promise<boolean | null> {
+  const response = await provePasskey();
+  const { backedUp } = await api.post<{ backedUp: boolean | null }>("/api/identity/passkeys/check", {
+    response,
+  });
+  return backedUp;
+}
+
 export async function signInWithPasskey(): Promise<MeDto> {
   const { options } = await api.get<{ options: Parameters<typeof startAuthentication>[0]["optionsJSON"] }>(
     "/api/identity/passkeys/auth",

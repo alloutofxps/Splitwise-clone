@@ -116,6 +116,21 @@ async function main() {
   const unauthorised = await anonymous.call("/api/dashboard", { allowError: true });
   check("rejects an unknown device with 401", unauthorised.status === 401);
 
+  // Asking a passkey whether it's backed up needs a signed-in device and a
+  // real passkey answer; anything else is refused with words, not a crash.
+  const checkSignedOut = await anonymous.call("/api/identity/passkeys/check", {
+    method: "POST",
+    body: { response: { id: "x" } },
+    allowError: true,
+  });
+  check("checking a passkey's backup needs you signed in", checkSignedOut.status === 401, String(checkSignedOut.status));
+  const checkNoAnswer = await ravi.call("/api/identity/passkeys/check", {
+    method: "POST",
+    body: {},
+    allowError: true,
+  });
+  check("and a passkey's answer", checkNoAnswer.status === 422, String(checkNoAnswer.status));
+
   // Restoring on a "new device" must land on the same person.
   const restored = makeClient();
   const restore = await restored.call("/api/identity/restore", {
