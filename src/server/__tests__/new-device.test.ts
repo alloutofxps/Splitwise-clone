@@ -15,14 +15,13 @@ const subscriptions = [
   { id: "s-new", personId: "ana", sessionId: "new-phone", endpoint: "https://push.example/new", p256dh: "k", auth: "a" },
 ];
 
+// Named exports, as web-push 4 has them (it has no default export).
 vi.mock("web-push", () => ({
-  default: {
-    setVapidDetails: () => {},
-    sendNotification: (sub: { endpoint: string }, payload: string) => {
-      if (sub.endpoint.endsWith("/gone")) return Promise.reject(Object.assign(new Error("gone"), { statusCode: 410 }));
-      sent.push({ endpoint: sub.endpoint, message: JSON.parse(payload) as (typeof sent)[number]["message"] });
-      return Promise.resolve();
-    },
+  setVapidDetails: () => {},
+  sendNotification: (sub: { endpoint: string }, payload: string) => {
+    if (sub.endpoint.endsWith("/gone")) return Promise.reject(Object.assign(new Error("gone"), { statusCode: 410 }));
+    sent.push({ endpoint: sub.endpoint, message: JSON.parse(payload) as (typeof sent)[number]["message"] });
+    return Promise.resolve();
   },
 }));
 vi.mock("@/lib/db", () => ({

@@ -1,4 +1,5 @@
-import webpush from "web-push";
+// web-push 4 is an ES module with named exports only; it has no default.
+import * as webpush from "web-push";
 import { prisma } from "@/lib/db";
 import { log } from "@/lib/log";
 import { abs, formatMoney } from "@/lib/money";
