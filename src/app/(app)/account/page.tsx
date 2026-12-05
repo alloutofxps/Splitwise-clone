@@ -15,6 +15,8 @@ import { DevicesSheet } from "@/components/identity/devices-sheet";
 import { CombineSheet } from "@/components/identity/combine-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { ConfirmDeleteSheet } from "@/components/identity/confirm-delete";
+import { KeyInput } from "@/components/identity/key-input";
+import { findRecoveryKey } from "@/lib/recovery-key";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { backupConfirmed, clearRecoveryPending, confirmBackup, recoveryPending, saveRecoveryKeyFile } from "@/lib/client/recovery";
 import { useTheme } from "@/components/theme";
@@ -568,18 +570,54 @@ function RecoverySheet({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Called once a fresh key is on screen, so the account screen can drop its warning. */
+  /** Called once a fresh key is on screen, or the saved one is shown to work, so the account screen can drop its warning. */
   onSaved?: () => void;
 }) {
   const toast = useToast();
   const [key, setKey] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  // "Check my key": what was pasted or picked, and what the server said.
+  const [given, setGiven] = React.useState("");
+  const [checking, setChecking] = React.useState(false);
+  const [checkResult, setCheckResult] = React.useState<{ ok: boolean; message: string } | null>(null);
 
   // Cleared on *close* rather than on open: the key is a secret, and leaving
   // it in state after the sheet shuts keeps it in a heap snapshot for no
-  // reason.
-  useResetOnClose(open, () => setKey(null));
+  // reason. The same goes for one typed in to be checked.
+  useResetOnClose(open, () => {
+    setKey(null);
+    setGiven("");
+    setCheckResult(null);
+  });
+
+  /*
+   * The only way Divvy can vouch for a key: it's typed or picked back in, and
+   * matches. Said in the sheet rather than a toast, which would wait for the
+   * sheet to close (toast.tsx).
+   */
+  const check = async () => {
+    const typed = given.trim();
+    if (!typed || checking) return;
+    setChecking(true);
+    setCheckResult(null);
+    try {
+      // Pasted from a note, the key may have words around it.
+      await api.post("/api/identity/recovery/check", { recoveryKey: findRecoveryKey(typed) ?? typed });
+      setCheckResult({ ok: true, message: "That’s your key, and it works. Keep it safe." });
+      setGiven("");
+      clearRecoveryPending();
+      onSaved?.();
+      haptic([8, 30, 8]);
+    } catch (error) {
+      setCheckResult({
+        ok: false,
+        message: error instanceof ApiError ? error.message : "Couldn’t check it. Please try again.",
+      });
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const rotate = async () => {
     setBusy(true);
@@ -654,21 +692,58 @@ function RecoverySheet({
           <>
             <p className="text-subhead leading-relaxed text-muted">
               Your recovery key is how you get into your account on a new phone.
-              We can&rsquo;t show you your old key again, but you can make a new one.
+              Divvy can&rsquo;t show it again, but you can check the one you saved still
+              works, or make a new one.
             </p>
 
-            <div className="mt-5 flex gap-3 rounded-[var(--radius-md)] bg-warning-soft p-3.5">
+            <h3 className="mt-6 text-body-lg font-semibold text-text">Check your key</h3>
+            <div className="mt-2">
+              <KeyInput
+                value={given}
+                onChange={(value) => {
+                  setGiven(value);
+                  setCheckResult(null);
+                }}
+                onSubmit={() => void check()}
+                label="Paste your key, or choose the file you saved"
+              />
+            </div>
+            <Button
+              variant="primary"
+              fullWidth
+              className="mt-3"
+              loading={checking}
+              disabled={!given.trim()}
+              onClick={() => void check()}
+            >
+              Check my key
+            </Button>
+            <p
+              role="status"
+              className={cn(
+                "mt-3 text-body leading-relaxed empty:hidden",
+                checkResult?.ok ? "font-semibold text-text" : "text-danger",
+              )}
+            >
+              {checkResult?.message}
+            </p>
+
+            <h3 className="mt-8 text-body-lg font-semibold text-text">Lost your key?</h3>
+            {/* Making a key leaves every signed-in device alone (`rotateSecret`):
+                devices have their own sign-ins now. This used to say they'd be
+                signed out, which was true once and only scared people off. */}
+            <div className="mt-2 flex gap-3 rounded-[var(--radius-md)] bg-warning-soft p-3.5">
               <TriangleAlert className="mt-0.5 size-[18px] shrink-0 text-warning" />
               <p className="text-body leading-relaxed text-text">
-                Making a new key stops the old one from working. Any other phone
-                signed in with the old key will be signed out.
+                Making a new key stops the old one from working. Phones already
+                signed in stay signed in.
               </p>
             </div>
 
             <Button
               variant="secondary"
               fullWidth
-              className="mt-5"
+              className="mt-3"
               loading={busy}
               onClick={() => void rotate()}
             >

@@ -301,7 +301,12 @@ None. No new services, no new packages, no fees.
 - **Phase 1.1, part one (#225):** Divvy records whether each passkey is backed
   up (when it's made and every time it's used), and Your devices shows it, with
   a warning for one that isn't.
-- **Phase 1.1, part two:** "Check if it's backed up" in Your devices asks the
-  phone with one Face ID, without signing in, for any passkey Divvy can't vouch
-  for yet. In review.
-- **Next:** Phase 1.2, "Check my key".
+- **Phase 1.1, part two (#226):** "Check if it's backed up" in Your devices
+  asks the phone with one Face ID, without signing in, for any passkey Divvy
+  can't vouch for yet.
+- **Phase 1.2 (#227):** "Check your key" in the Recovery key sheet: paste the
+  key or choose the saved file, and Divvy says whether it works. A pass is kept
+  on the server (`Credential.checkedAt`), and signing in with the key counts.
+  The sheet's warning no longer says a new key signs other phones out. The
+  file picker (`KeyInput`) is ready for the sign-in screens in Phase 2.
+- **Next:** Phase 1.3, the Home reminder decided by the server.

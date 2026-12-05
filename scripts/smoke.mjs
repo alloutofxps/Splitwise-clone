@@ -139,6 +139,25 @@ async function main() {
   });
   check("restores the same identity from a recovery key", restore.body.me.id === priyaId);
 
+  // "Check my key": only your own current key passes, and a pass is kept.
+  const keyChecked = await priya.call("/api/identity/recovery/check", {
+    method: "POST",
+    body: { recoveryKey: priyaKey },
+  });
+  check("checking your own key says when it was shown to work", keyChecked.status === 200 && Boolean(keyChecked.body.checkedAt));
+  const othersKey = await ravi.call("/api/identity/recovery/check", {
+    method: "POST",
+    body: { recoveryKey: priyaKey },
+    allowError: true,
+  });
+  check("someone else's key is refused, without saying whose it is", othersKey.status === 422 && !/Priya/.test(JSON.stringify(othersKey.body)), String(othersKey.status));
+  const keySignedOut = await anonymous.call("/api/identity/recovery/check", {
+    method: "POST",
+    body: { recoveryKey: priyaKey },
+    allowError: true,
+  });
+  check("checking a key needs you signed in", keySignedOut.status === 401, String(keySignedOut.status));
+
   // -- Group with a placeholder --------------------------------------------
   console.log("\nGroups");
   const created = await priya.call("/api/groups", {
