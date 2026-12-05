@@ -96,7 +96,7 @@ export const POST = route(async (request: Request) => {
     throw new ValidationError("You have too many passkeys. Remove one you don't use first.");
   }
 
-  const { credential } = verification.registrationInfo;
+  const { credential, credentialBackedUp, credentialDeviceType } = verification.registrationInfo;
   const label =
     body.label?.trim().slice(0, 60) || describeDevice(request.headers.get("user-agent"));
 
@@ -108,10 +108,24 @@ export const POST = route(async (request: Request) => {
       publicKey: Buffer.from(credential.publicKey),
       counter: credential.counter,
       transports: credential.transports?.join(",") ?? null,
+      // Whether it will reach a new phone: a passkey that stays on this one is
+      // lost with it, and the person needs telling while the phone still works.
+      backedUp: credentialBackedUp,
+      deviceType: credentialDeviceType,
       rpId: id,
       label,
     },
   });
 
-  return json({ credential: { id: saved.id, label: saved.label, createdAt: saved.createdAt } }, { status: 201 });
+  return json(
+    {
+      credential: {
+        id: saved.id,
+        label: saved.label,
+        createdAt: saved.createdAt,
+        backedUp: saved.backedUp,
+      },
+    },
+    { status: 201 },
+  );
 });

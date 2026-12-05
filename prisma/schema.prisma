@@ -188,6 +188,17 @@ model Credential {
   /// Comma-separated transport hints ("internal,hybrid"), purely advisory.
   transports String?
 
+  /// Whether the phone says this passkey is backed up to the person's Apple,
+  /// Google or password-manager account, which is what carries it to a new
+  /// phone. Recorded when the passkey is made and again every time it's used,
+  /// because it can change: turning iCloud Keychain on later backs up a
+  /// passkey that wasn't. Null on passkeys made before this was recorded,
+  /// until they're next used, and on recovery keys.
+  backedUp   Boolean?
+  /// "multiDevice" (allowed to be backed up) or "singleDevice" (never leaves
+  /// the device it was made on), as the phone reports it.
+  deviceType String?
+
   /// The Relying Party ID this passkey was registered against — in practice
   /// the domain. Kept because a passkey is bound to it: if the app later moves
   /// to another domain, credentials made for the old one silently stop

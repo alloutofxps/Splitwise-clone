@@ -15,6 +15,10 @@ import { takeChallenge } from "@/lib/webauthn-challenge";
  * once, and a signature counter that only goes up. The counter is stored back
  * on every success; an authenticator that replays an old count has been
  * cloned, and `verifyAuthenticationResponse` refuses it.
+ *
+ * Whether the passkey is backed up is stored back too. It can change after the
+ * passkey is made (iCloud Keychain turned on later), and passkeys made before
+ * Divvy recorded it only learn it here.
  */
 export async function verifyPasskey(response: AuthenticationResponseJSON): Promise<Person> {
   const challenge = await takeChallenge();
@@ -45,7 +49,12 @@ export async function verifyPasskey(response: AuthenticationResponseJSON): Promi
 
   await prisma.credential.update({
     where: { id: stored.id },
-    data: { counter: verification.authenticationInfo.newCounter, lastUsedAt: new Date() },
+    data: {
+      counter: verification.authenticationInfo.newCounter,
+      backedUp: verification.authenticationInfo.credentialBackedUp,
+      deviceType: verification.authenticationInfo.credentialDeviceType,
+      lastUsedAt: new Date(),
+    },
   });
   return stored.person;
 }

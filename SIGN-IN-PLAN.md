@@ -1,0 +1,305 @@
+# Divvy: never losing your account, without email (plan, not started)
+
+Written 5 December 2026. Replaces the email version of this plan; section 9
+says why email is parked. Nothing here is built yet. It waits on the
+decisions in section 2.
+
+## 1. The idea in one paragraph
+
+People's groups and money are already safe on Divvy's server. What they lose
+is the way to prove who they are. So the plan makes sure that everyone has a
+way back in that survives losing their phone, that Divvy itself knows whether
+they do, and that on a new phone they're led to it before they can make a
+second, empty account. The main way is Face ID or a fingerprint, which Apple
+or Google save to the person's own account by themselves. That's the
+automatic, WhatsApp-style backup. The second way is the recovery key,
+now saved to Notes, Drive, email or WhatsApp with one tap, and used again by
+picking that saved file. For the rare person who has lost everything, you (and
+later their friends) can let them back in.
+
+## 2. Decisions for you (my recommendation first)
+
+1. **Can new people skip protecting their account?**
+   Recommended: no. Setup asks for Face ID, or for saving the key, and there's
+   no "Not now". Friends joining from an invite link are asked right after
+   joining. For them "Not now" is allowed, and Home keeps a reminder until
+   it's done.
+2. **Signing out after 180 days unused.**
+   Recommended: raise it to 400 days, the most Chrome allows. Divvy is used in
+   bursts, a trip and then nothing for months. Without email, being signed out
+   is much more serious. The cost: a lost phone that nobody signs out stays
+   signed in for longer.
+3. **An emergency way for you to let someone back in.**
+   Recommended: yes, for now, since you know everyone who uses Divvy. When
+   someone has lost everything, you confirm it's them (in person or by phone),
+   and I make a one-time 5-minute sign-in code for their account from the
+   server. They type it into "Sign in with a code". Their other devices are
+   told, and the privacy page says this can happen.
+4. **Friends confirm it's you (later).**
+   For when Divvy has people you don't know. Recommended: two friends who
+   share a group with them confirm. If they share Divvy with only one person,
+   one friend plus a 24-hour wait. Their other devices are told and can cancel
+   it. This gets its own design plan before it's built.
+5. **A "What's new" screen in You.**
+   Recommended: yes, as in section 6.
+
+## 3. Rules the finished work must meet
+
+These can each be checked, and each gets a test.
+
+- **A1.** Divvy knows, for every account, whether it has a way back in that
+  survives losing the phone. That's Face ID saved to the person's Apple or
+  Google account, or a recovery key that has been checked.
+- **A2.** Anyone without one sees "Back up your account" on Home, on every
+  device, until they have one. The reminder is kept on the server, so it
+  never disappears because a browser cleared its storage.
+- **A3.** Saving the key takes one tap into the phone's share menu, so it
+  can go to Notes, Files, iCloud Drive, Google Drive, Mail or WhatsApp.
+  Copying it and saving it as a file still work.
+- **A4.** Signing in with the key works by picking the saved file or by
+  pasting, both from setup and from You.
+- **A5.** On a phone that holds a Divvy passkey, Divvy offers it before the
+  person can make a second account.
+- **A6.** After signing in on a new phone any other way, Divvy offers to set
+  up Face ID there, once.
+- **A7.** No update signs anyone out, or changes money, groups or history.
+- **A8.** Every way in that works today keeps working.
+- **A9.** Any sign-in made for someone else (by you, or later by friends)
+  tells the person's other devices, and leaves a record.
+- **A10.** Nothing new is stored about anyone beyond what's needed for this.
+  No email, no phone number.
+
+## 4. Every situation, and what happens
+
+**New person.** Name, then "Protect your account".
+- With Face ID, Divvy checks the phone saved it to iCloud or Google.
+- If it didn't (for example, iCloud Keychain is off), Divvy says so in
+  plain words and asks them to save the key as well.
+- Without Face ID, they save the key through the share menu, usually into
+  Notes.
+
+**Friend joining from an invite link.** They join first. Right after, they
+get one screen to protect their account. "Not now" is allowed, and Home
+reminds them on every device until it's done.
+
+**The 3 people already using Divvy.**
+- After the update, each sees a "What's new" message once.
+- Anyone without a safe way back gets "Back up your account" on Home.
+- Divvy can't tell from the past whether a Face ID was saved to iCloud. So
+  "Check my Face ID" in You asks for Face ID once and records the answer. It
+  then says "Saved to your Apple account" or "Only on this phone".
+- "Check my key" lets them pick or paste the key they saved, to prove it
+  still works.
+
+**New phone, with Face ID that was saved to iCloud or Google.**
+- They open Divvy. On the welcome screen, or as soon as they start typing a
+  name, the phone offers "Sign in with passkey" above the keyboard.
+- One look or one touch, and they're back.
+
+**New phone, with the key saved in Notes or Drive.**
+- "I already use Divvy", then "Sign in with a recovery key".
+- They pick the saved file, or copy the key from Notes and paste it.
+- Then Divvy offers Face ID on the new phone, so next time is easier.
+
+**Deleted the home-screen icon, same phone.**
+- Safari usually still has their sign-in, so they just add the icon again.
+- If not, Face ID or the key works as above.
+
+**Not opened for months.**
+- With 400 days (decision 2), most people never notice.
+- If they are signed out, Face ID or the key gets them back.
+
+**Made a second account by mistake.** "Combine two accounts" in You, now
+also by picking the key file.
+
+**Face ID was only on the old phone and they never saved a key.** This is
+what the plan exists to prevent: setup and the Home reminder catch it while
+the old phone still works. If it happens anyway, they're treated as "lost
+everything".
+
+**Lost everything.** They tap "I can't get in" on the sign-in screen,
+which tells them to ask you (decision 3), and later lets them ask friends
+(decision 4).
+
+**On a computer.** Usually the passkey from their phone works by scanning a
+QR code, which is built into the browser. Otherwise they use "Sign in with a
+code" from their phone, which already exists.
+
+## 5. What else this touches (so nothing is forgotten)
+
+- **Setup:** "Not now" goes (decision 1). New: the Face ID check, the share
+  menu and picking a file.
+- **Welcome screen and invite page:** the passkey offered above the keyboard,
+  and "I can't get in".
+- **Home, Needs you:** "Back up your account" comes from the server.
+- **You:**
+  - "Check my Face ID" and "Check my key".
+  - The share menu for the key.
+  - "Download a backup" renamed "Download my data", because it's a copy you
+    can read, not a way back in.
+- **Your devices:** each Face ID passkey says "Saved to your Apple account",
+  "Saved to your Google account" or "Only on this device".
+- **Railway setting:** set the passkey address setting (`DIVVY_RP_ID`)
+  explicitly to today's address, so Face ID can never break by accident.
+  This changes a live setting, so I'd ask you first.
+- **Privacy page and terms:** that you can help someone back in when asked,
+  and later that friends can. The terms currently say "we may not be able to
+  restore your account".
+- **Written records:** RULES (adds A1 to A10, and changes P4 if the 180
+  days changes), the ASVS security checklist (recovery, session length),
+  README and FEATURE-AUDIT.
+- **Look and feel:** every new screen in Day and Night, small phones, large
+  text, keyboard only and a screen reader. It stays inside the download
+  limits in MOTION-SPEC section 7. Any new motion goes into MOTION-SPEC in
+  the same PR.
+- **Old code that goes away:** the "is the key saved?" flags kept only in the
+  browser, and the 5 November date rule in `server/backup.ts`. The server
+  record replaces both.
+
+## 6. "What's new" in You
+
+- **Where:** a "What's new" row in You, under About. It has a small dot when
+  there's something unread. There's no dot on the tab bar, so it never nags.
+- **What:** a short list, newest first. Each item is a title, one or two
+  sentences, and at most one button (for example "Back up now").
+- **Something important** is also shown once, as a sheet, the next time the
+  app opens. Only a few times a year.
+- **Things people have to do** go in Home's "Needs you", which is where they
+  already look.
+- **New people** start with an empty list, not a backlog.
+- **Read once, everywhere:** what's been seen is kept on the server, so a
+  second device doesn't repeat it.
+- **First item:** "Never lose your account: save your key to Notes, or check
+  your Face ID is saved."
+
+## 7. Phases (one small PR per item, each with proof)
+
+**Phase 1: Divvy knows who's safe.**
+1. Record whether each Face ID passkey is saved to Apple or Google, both when
+   it's made and each time it's used. Add "Check my Face ID", and show it in
+   Your devices.
+2. "Check my key" (pick or paste), recorded on the server.
+3. "Back up your account" on Home driven by the server, on every device. The
+   browser-only flags go away.
+4. Set the passkey address setting in Railway (with your OK).
+
+**Phase 2: saving and using the key.**
+1. The share menu on the setup key screen and in You.
+2. Sign in by picking the saved file, in setup and in "Combine two accounts".
+3. Rename "Download a backup" to "Download my data".
+
+**Phase 3: no second accounts on a new phone.**
+1. The passkey offered above the keyboard, on the welcome screen, the name
+   step and the invite page.
+2. Offer Face ID once after signing in on a new phone with a key or code.
+
+**Phase 4: setup and staying signed in.**
+1. Setup without "Not now" (decision 1), and the invite page's version.
+2. 400 days (decision 2), with RULES and the security checklist updated.
+
+**Phase 5: tell the people already using Divvy.**
+1. The "What's new" screen and its row in You.
+2. The one-time sheet.
+
+**Phase 6: your emergency help (decision 3).**
+1. "I can't get in" on the sign-in screen, telling people to ask you.
+2. A written, step-by-step way for me to make a one-time sign-in code from
+   the server once you've confirmed who it is. Their other devices are told,
+   and a record is kept.
+3. Privacy page and terms updated.
+
+**Phase 7: friends confirm it's you (decision 4).**
+1. A design plan first.
+2. Then build it. "I can't get in" then offers it too.
+
+Why this order: Divvy has to know who's safe before it can remind the right
+people. Saving the key properly comes before setup insists on it. The
+existing people are told once everything they're told about works.
+
+## 8. What I can and can't check myself
+
+- **Can check:** everything on the server, every screen, keyboard and screen
+  reader, sizes, and passkeys using Edge's built-in pretend Face ID. That
+  pretend Face ID can act as saved or not saved to an account, so both cases
+  get tested.
+- **Can't fully check without a real phone:** what the real share menu lists
+  on an iPhone or Android, and iCloud actually copying a passkey to a new
+  iPhone. These rely on Apple and Google behaving as documented. I'll test
+  everything around them, and say clearly in each PR what wasn't checked on a
+  real phone.
+
+## 9. Considered and left out
+
+- **Automatic backups every 3 days.** Nothing is lost on the server, a web
+  app can't save to Notes or Drive by itself, and a restored copy wouldn't
+  reconnect with friends. Face ID is the automatic backup.
+- **Email sign-in.** It would need a web address of Divvy's own (about $10
+  to $15 a year) for 3 people today. Parked, not rejected. If you already
+  own a web address, it could be used for free later.
+- **Saving the key as a photo.** Photos get shown to people, shared and put
+  in albums, and the key opens the account.
+- **Saving the key in the phone's passwords.** It syncs through the same
+  Apple or Google account as Face ID, so it adds little.
+- **An App Store app.** Costs money and doesn't solve accounts on its own.
+
+## 10. Costs
+
+None. No new services, no new packages, no fees.
+
+## 11. Risks, said plainly
+
+- **Your emergency help means you can sign into anyone's Divvy.** You already
+  can, since you own the database. The plan makes it honest: it's
+  written down, announced to their devices and recorded.
+- **Friends confirming is a trust trade.** Two friends who lie together could
+  let someone into another person's account. That's why there's a second
+  friend or a wait, and why it's built last.
+- **Removing "Not now" from setup adds a step.** It's one tap for Face ID.
+- **400 days** keeps a forgotten phone signed in longer. Any device can still
+  be signed out from Your devices.
+
+## 12. Technical notes for future sessions
+
+- **Credential fields:** add `backedUp Boolean?` and `deviceType String?`.
+  Fill them from SimpleWebAuthn's `registrationInfo.credentialBackedUp` and
+  `credentialDeviceType`, and update `backedUp` from
+  `authenticationInfo.credentialBackedUp` on every verified sign-in or proof
+  (`server/passkey.ts`). Add `checkedAt DateTime?` on recovery credentials,
+  set by "Check my key" (`recoveryKeyMatches`) and by a successful restore.
+- **The account's state:** `MeDto` gets something like
+  `wayBack: "safe" | "unchecked" | "none"`, computed on the server:
+  - safe: a backed-up passkey, or a checked key;
+  - unchecked: a passkey of unknown or device-only state, or a key that was
+    never checked;
+  - none: nothing.
+
+  Home's reminder reads this. `lib/client/recovery.ts`'s localStorage flags
+  and `server/backup.ts` go away. The sessionStorage stash of a new key
+  during setup stays.
+- **Passkey above the keyboard:** SimpleWebAuthn
+  `startAuthentication({ optionsJSON, useBrowserAutofill: true })` with
+  `autocomplete="username webauthn"` on the field. Abort it when the form is
+  submitted or the step changes.
+- **Share menu:** `navigator.share` with a `divvy-recovery-key.txt` File when
+  `navigator.canShare({ files })`. Otherwise share the text. Otherwise fall
+  back to the download that exists now.
+- **Picking the file:** `<input type="file" accept=".txt,text/plain">`, read
+  as text, and find the `dvy_` key with a pattern. Paste stays.
+- **Staying signed in:** `SESSION_IDLE_DAYS` in `lib/identity.ts`. The cookie
+  is already 400 days and rolls forward.
+- **Emergency help:** a script run on the server through Railway (with the
+  person's OK each time) that makes a `DeviceLink` for a chosen person, prints
+  only the code, records it and calls `notifyNewDevice`.
+- **What's new:** a list in code (`src/lib/whats-new.ts`) plus
+  `Person.whatsNewSeenAt`, set to "now" when an account is made.
+- **Before each PR,** run CLAUDE.md's checks: browser suites,
+  keyboard-check, a11y-tree, long-text, sizes, and the approved pictures in
+  Day and Night.
+
+## 13. Progress
+
+- **Phase 1.1, part one:** Divvy records whether each passkey is backed up
+  (when it's made and every time it's used), and Your devices shows it, with
+  a warning for one that isn't. In review.
+- **Next:** Phase 1.1, part two: "Check my Face ID" in You, for passkeys made
+  before this was recorded.

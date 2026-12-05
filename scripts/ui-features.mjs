@@ -402,9 +402,18 @@ console.log("\nJoining from an invite link");
   r.on("pageerror", (error) => errors.push(error.message));
   const cdp = await withReader.newCDPSession(r);
   await cdp.send("WebAuthn.enable");
-  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+  // Not backed up to an account, to begin with: like a phone with iCloud
+  // Keychain turned off.
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", {
     options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
   });
+  const passkeysNow = () => r.evaluate(async () => (await (await fetch("/api/identity/devices")).json()).passkeys);
+  const devicesSheetText = async () => {
+    await r.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+    await r.getByRole("button", { name: /Your devices/ }).click();
+    await r.getByText("Passkeys", { exact: true }).waitFor({ timeout: 10000 }).catch(() => {});
+    return r.getByRole("dialog").innerText().catch(() => "");
+  };
   await r.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
   await r.getByRole("button", { name: /new to Divvy/ }).click();
   await r.getByPlaceholder("Priya").fill("Pia Passkey");
@@ -412,6 +421,8 @@ console.log("\nJoining from an invite link");
   await r.getByRole("button", { name: "Use Face ID or fingerprint" }).click({ timeout: 15000 });
   await r.getByRole("tab", { name: "Expenses" }).waitFor({ timeout: 10000 }).catch(() => {});
   check("a passkey can be made straight after joining", await r.getByRole("tab", { name: "Expenses" }).isVisible());
+  const made = await passkeysNow();
+  check("the phone's answer is kept: this passkey isn't backed up", made.length === 1 && made[0].backedUp === false);
   const pia = await r.evaluate(async () => (await (await fetch("/api/identity")).json()).me.id);
   await r.goto(BASE, { waitUntil: "networkidle" });
   await r.waitForTimeout(1200);
@@ -424,6 +435,28 @@ console.log("\nJoining from an invite link");
   await r.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
   check("a passkey signs back in from an invite", /Joining as\s+Pia Passkey/.test(await r.locator("body").innerText()));
   check("as the same person", (await r.evaluate(async () => (await (await fetch("/api/identity")).json()).me.id)) === pia);
+
+  const notBackedUp = await devicesSheetText();
+  check("Your devices says it's only on this device", /Only on this device/.test(notBackedUp));
+  check("and warns a new phone won't have it", /won.t have it/.test(notBackedUp));
+
+  // iCloud Keychain turned on later: the next sign-in brings the news.
+  const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
+  await cdp.send("WebAuthn.setCredentialProperties", {
+    authenticatorId,
+    credentialId: credentials[0].credentialId,
+    backupEligibility: true,
+    backupState: true,
+  });
+  await withReader.clearCookies();
+  await r.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
+  await r.getByRole("button", { name: "I already have Divvy" }).click();
+  await r.getByRole("button", { name: "Sign in with fingerprint or face" }).click();
+  await r.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
+  const afterBackup = await passkeysNow();
+  check("a sign-in updates it once it's backed up", afterBackup.length === 1 && afterBackup[0].backedUp === true);
+  const backedUp = await devicesSheetText();
+  check("and Your devices says so, without the warning", /Backed up/.test(backedUp) && !/won.t have it/.test(backedUp));
   await withReader.close();
 }
 
