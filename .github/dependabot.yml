@@ -10,6 +10,12 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # 8.73 and later need a TypeScript 7.1 preview (`@typescript/native`
+      # >=7.1.0-dev); this project's is 7.0.2. Offering them broke the whole
+      # group's install (PR 208). Lift this when moving to TypeScript 7.1.
+      - dependency-name: typescript-eslint
+        versions: [">=8.73.0"]
 
   - package-ecosystem: github-actions
     directory: /
