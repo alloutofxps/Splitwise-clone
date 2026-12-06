@@ -283,7 +283,13 @@ None. No new services, no new packages, no fees.
 - **Passkey above the keyboard:** SimpleWebAuthn
   `startAuthentication({ optionsJSON, useBrowserAutofill: true })` with
   `autocomplete="username webauthn"` on the field. Abort it when the form is
-  submitted or the step changes.
+  submitted or the step changes. Built as `usePasskeyAutofill`
+  (`components/identity/passkey-autofill.ts`). Testing it: Edge's pretend
+  Face ID refuses the offer at once when it holds no passkey, where a real
+  phone keeps it open, so "no passkey" cases use a browser without it. A
+  passkey copied to another pretend phone must carry its latest use count
+  (`WebAuthn.getCredentials` after each use), or the server rightly refuses
+  it as cloned.
 - **Share menu:** `navigator.share` with a `divvy-recovery-key.txt` File when
   `navigator.canShare({ files })`. Otherwise share the text. Otherwise fall
   back to the download that exists now.
@@ -327,13 +333,23 @@ None. No new services, no new packages, no fees.
   menu; the words where files can't be shared, and the download where nothing
   can. Hidden without a share menu. Setup's warning says "don't give it to
   anyone". The three buttons stack under 360 pixels wide.
-- **Phase 2.2:** every box that asks for the recovery key also takes the saved
+- **Phase 2.2 (#232):** every box that asks for the recovery key also takes the saved
   file, through "Choose the saved file": signing in from setup and from an
   invite, Combine two accounts ("Choose its saved key file") and confirming
   it's you before deleting the account. A key pasted with words around it, as
   copied from a note, works everywhere, and Enter signs in.
-- **Phase 2.3:** "Download a backup" is "Download my data" in You, and says
+- **Phase 2.3 (#233):** "Download a backup" is "Download my data" in You, and says
   it can't be used to sign in. The file is `divvy-my-data-<date>.json`. The
   privacy page and the terms (dated 6 December 2026) say the new name.
 - **Phase 2 done.**
-- **Next:** Phase 3.1, the passkey offered above the keyboard.
+- **Phase 3.1:** a Divvy passkey on the phone (Face ID come across with
+  iCloud or Google) is offered above the keyboard in setup's "What's your
+  name?" box and the invite page's name box. Picking it signs in instead of
+  making a second account; on the invite page they then join as themselves.
+  The welcome screen has no typing box for it to appear in, so it keeps its
+  "Sign in with fingerprint or face" button. Where the phone holds none,
+  nothing shows. Continue, Join and Back take the offer away, even before
+  its challenge has arrived on a slow connection; a pick that fails says why
+  and it's offered again.
+- **Next:** Phase 3.2, offering Face ID once after signing in on a new phone
+  with a key or code.

@@ -12,6 +12,8 @@ import {
   startAuthentication,
   startRegistration,
   browserSupportsWebAuthn,
+  browserSupportsWebAuthnAutofill,
+  WebAuthnAbortService,
 } from "@simplewebauthn/browser";
 import { api } from "@/lib/client/api";
 import type { MeDto } from "@/lib/types";
@@ -104,6 +106,52 @@ export async function checkPasskeyBackup(): Promise<boolean | null> {
     response,
   });
   return backedUp;
+}
+
+/**
+ * Whether this browser can offer passkeys in a typing box's suggestions:
+ * above the keyboard on a phone, in the autofill list on a computer.
+ */
+export async function passkeyAutofillAvailable(): Promise<boolean> {
+  try {
+    return await browserSupportsWebAuthnAutofill();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Offers this site's passkeys in the suggestions of the box whose
+ * `autocomplete` ends in "webauthn", and waits, for as long as it takes, for
+ * the person to pick one. Nothing is shown when the phone holds none.
+ *
+ * `onPicked` is called once they have, while the server checks it. Stopped
+ * (`stopPasskeyAutofill`, or any other passkey prompt starting), it rejects
+ * with `PasskeyCancelled`. So it does when `wanted` says no once the
+ * challenge arrives: stopped while it was on its way, there was nothing yet
+ * for the browser to take back.
+ */
+export async function signInFromAutofill(onPicked: () => void, wanted: () => boolean): Promise<MeDto> {
+  const { options } = await api.get<{ options: Parameters<typeof startAuthentication>[0]["optionsJSON"] }>(
+    "/api/identity/passkeys/auth",
+  );
+  if (!wanted()) throw new PasskeyCancelled();
+
+  let response;
+  try {
+    response = await startAuthentication({ optionsJSON: options, useBrowserAutofill: true });
+  } catch (error) {
+    rethrow(error);
+  }
+
+  onPicked();
+  const { me } = await api.post<{ me: MeDto }>("/api/identity/passkeys/auth", { response });
+  return me;
+}
+
+/** Takes the passkey back out of the suggestions. */
+export function stopPasskeyAutofill(): void {
+  WebAuthnAbortService.cancelCeremony();
 }
 
 export async function signInWithPasskey(): Promise<MeDto> {
