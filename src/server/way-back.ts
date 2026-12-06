@@ -2,7 +2,7 @@ import type { WayBack } from "@/lib/types";
 
 /**
  * Whether someone could get back into their account after losing this phone
- * (SIGN-IN-PLAN rule A1), and if not, the quickest thing that would settle it.
+ * (RULES G1), and if not, the quickest thing that would settle it.
  *
  * Decided here, from what the server has seen, rather than from anything a
  * browser remembers. The browser's own note was wiped by Safari after a week

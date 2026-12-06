@@ -45,28 +45,30 @@ later their friends) can let them back in.
 
 ## 3. Rules the finished work must meet
 
-These can each be checked, and each gets a test.
+These can each be checked, and each gets a test. They're in `RULES.md`
+as G1 to G10 (A was already taken by accessibility), each with its check
+and where it stands.
 
-- **A1.** Divvy knows, for every account, whether it has a way back in that
+- **G1.** Divvy knows, for every account, whether it has a way back in that
   survives losing the phone. That's Face ID saved to the person's Apple or
   Google account, or a recovery key that has been checked.
-- **A2.** Anyone without one sees "Back up your account" on Home, on every
+- **G2.** Anyone without one sees "Back up your account" on Home, on every
   device, until they have one. The reminder is kept on the server, so it
   never disappears because a browser cleared its storage.
-- **A3.** Saving the key takes one tap into the phone's share menu, so it
+- **G3.** Saving the key takes one tap into the phone's share menu, so it
   can go to Notes, Files, iCloud Drive, Google Drive, Mail or WhatsApp.
   Copying it and saving it as a file still work.
-- **A4.** Signing in with the key works by picking the saved file or by
+- **G4.** Signing in with the key works by picking the saved file or by
   pasting, both from setup and from You.
-- **A5.** On a phone that holds a Divvy passkey, Divvy offers it before the
+- **G5.** On a phone that holds a Divvy passkey, Divvy offers it before the
   person can make a second account.
-- **A6.** After signing in on a new phone any other way, Divvy offers to set
+- **G6.** After signing in on a new phone any other way, Divvy offers to set
   up Face ID there, once.
-- **A7.** No update signs anyone out, or changes money, groups or history.
-- **A8.** Every way in that works today keeps working.
-- **A9.** Any sign-in made for someone else (by you, or later by friends)
+- **G7.** No update signs anyone out, or changes money, groups or history.
+- **G8.** Every way in that works today keeps working.
+- **G9.** Any sign-in made for someone else (by you, or later by friends)
   tells the person's other devices, and leaves a record.
-- **A10.** Nothing new is stored about anyone beyond what's needed for this.
+- **G10.** Nothing new is stored about anyone beyond what's needed for this.
   No email, no phone number.
 
 ## 4. Every situation, and what happens
@@ -145,7 +147,7 @@ code" from their phone, which already exists.
 - **Privacy page and terms:** that you can help someone back in when asked,
   and later that friends can. The terms currently say "we may not be able to
   restore your account".
-- **Written records:** RULES (adds A1 to A10, and changes P4 if the 180
+- **Written records:** RULES (adds them as G1 to G10, and changes P4 if the 180
   days changes), the ASVS security checklist (recovery, session length),
   README and FEATURE-AUDIT.
 - **Look and feel:** every new screen in Day and Night, small phones, large
@@ -316,4 +318,8 @@ None. No new services, no new packages, no fees.
   a key shown to work. The browser-only flags, the 5 November date rule and
   "I've already saved it" are gone. Someone who saves the key in setup is
   asked to check it once; signing in with it counts.
-- **Next:** Phase 1.4, the passkey address setting in Railway (needs your OK).
+- **Phase 1.4:** nothing to change. Railway's `DIVVY_RP_ID` and `DIVVY_ORIGIN`
+  were already set to the live address (checked on 5 December by comparing,
+  without printing them).
+- **Phase 1 done:** the rules are in `RULES.md` as G1 to G10.
+- **Next:** Phase 2.1, the share menu for the key.
