@@ -1371,6 +1371,12 @@ async function main() {
     "JSON export is offered as a download",
     (backupResponse.headers.get("content-disposition") ?? "").includes("attachment"),
   );
+  // Named as You names it, "Download my data" (sign-in plan 2.3).
+  check(
+    "and named as You names it",
+    /filename="divvy-my-data-\d{4}-\d{2}-\d{2}\.json"/.test(backupResponse.headers.get("content-disposition") ?? ""),
+    backupResponse.headers.get("content-disposition") ?? "no header",
+  );
 
   const backup = JSON.parse(await backupResponse.text());
   check("backup declares its format and version", backup.format === "divvy.backup" && backup.version === 1);

@@ -1319,6 +1319,22 @@ console.log("\nThe add-expense mock test, from the start");
   await page.emulateMedia({ reducedMotion: null });
 }
 
+// "Download my data" (sign-in plan 2.3): called "Download a backup" until
+// December 2026, which read like a way back in.
+console.log("\nDownload my data");
+{
+  await page.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+  const you = await page.locator("body").innerText();
+  check("You says Download my data, not Download a backup", /Download my data/.test(you) && !/Download a backup/.test(you));
+  check("and that it can't be used to sign in", /can.t be used to sign in/.test(you));
+  const [file] = await Promise.all([
+    page.waitForEvent("download", { timeout: 10000 }),
+    page.getByRole("button", { name: /Download my data/ }).click(),
+  ]);
+  check("the file is named the same way", /^divvy-my-data-\d{4}-\d{2}-\d{2}\.json$/.test(file.suggestedFilename()), file.suggestedFilename());
+  await file.delete();
+}
+
 // "Check my key" in You: the key someone saved is typed or picked back in, and
 // Divvy says whether it still opens this account.
 console.log("\nChecking your recovery key");

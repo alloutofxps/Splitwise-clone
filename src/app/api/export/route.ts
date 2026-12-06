@@ -247,7 +247,9 @@ export const GET = route(async () => {
     })),
   };
 
-  const filename = `divvy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  // Named for what You calls it, "Download my data". (`format` above keeps
+  // saying "divvy.backup": it names the layout, for anything that reads it.)
+  const filename = `divvy-my-data-${new Date().toISOString().slice(0, 10)}.json`;
 
   return new Response(JSON.stringify(payload, null, 2), {
     headers: {

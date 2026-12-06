@@ -288,14 +288,16 @@ export default function AccountPage() {
         />
       </Group>
 
-      {/* Your data ---------------------------------------------------------- */}
+      {/* Your data ----------------------------------------------------------
+          Called "Download a backup" until December 2026, which read like a way
+          back in. It's a copy to read; signing in is the passkey or the key. */}
       <Group
         title="Your data"
-        caption="A file with all your groups, expenses and payments. Receipt photos aren’t included."
+        caption="A copy of all your groups, expenses and payments, to keep. It can’t be used to sign in. Receipt photos aren’t included."
       >
         <Row
           icon={<Download className="size-[18px]" strokeWidth={1.75} />}
-          label="Download a backup"
+          label="Download my data"
           value="JSON"
           onClick={() => {
             // Absolute, and a full navigation rather than a router push:

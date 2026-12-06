@@ -332,4 +332,8 @@ None. No new services, no new packages, no fees.
   invite, Combine two accounts ("Choose its saved key file") and confirming
   it's you before deleting the account. A key pasted with words around it, as
   copied from a note, works everywhere, and Enter signs in.
-- **Next:** Phase 2.3, "Download a backup" renamed "Download my data".
+- **Phase 2.3:** "Download a backup" is "Download my data" in You, and says
+  it can't be used to sign in. The file is `divvy-my-data-<date>.json`. The
+  privacy page and the terms (dated 6 December 2026) say the new name.
+- **Phase 2 done.**
+- **Next:** Phase 3.1, the passkey offered above the keyboard.
