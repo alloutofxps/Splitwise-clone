@@ -18,7 +18,8 @@ import { ConfirmDeleteSheet } from "@/components/identity/confirm-delete";
 import { KeyInput } from "@/components/identity/key-input";
 import { findRecoveryKey } from "@/lib/recovery-key";
 import { EmojiPicker } from "@/components/ui/emoji-picker";
-import { saveRecoveryKeyFile } from "@/lib/client/recovery";
+import { canShareRecoveryKey, saveRecoveryKeyFile } from "@/lib/client/recovery";
+import { ShareKeyButton } from "@/components/identity/share-key-button";
 import { useTheme } from "@/components/theme";
 import { useBudgets, useDashboard, useUpdateProfile, keys } from "@/lib/client/queries";
 import { api, ApiError } from "@/lib/client/api";
@@ -26,7 +27,7 @@ import { pending } from "@/lib/client/outbox";
 import { wipeLocalData } from "@/lib/client/wipe";
 import { forgetSignedInHere } from "@/lib/client/returning";
 import { usePrivacyScreenSetting } from "@/components/privacy-screen";
-import { useMirror, useResetOnClose } from "@/components/ui/state-hooks";
+import { useClientValue, useMirror, useResetOnClose } from "@/components/ui/state-hooks";
 import { disablePush, enablePush, pushEnabled, pushSupport, type PushSupport } from "@/lib/client/push";
 import { storageStatus, type StorageStatus } from "@/lib/client/persistence";
 import { PAYMENT_KINDS } from "@/lib/payments";
@@ -560,6 +561,8 @@ function RecoverySheet({
   const [key, setKey] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  // The share menu is the easy way, so it's the dark button when there is one.
+  const canShare = useClientValue(canShareRecoveryKey, false);
   // "Check my key": what was pasted or picked, and what the server said.
   const [given, setGiven] = React.useState("");
   const [checking, setChecking] = React.useState(false);
@@ -646,9 +649,15 @@ function RecoverySheet({
                 {key}
               </p>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+              <ShareKeyButton
+                recoveryKey={key}
+                variant="primary"
+                iconClassName="size-[17px]"
+                className="min-[360px]:col-span-2"
+              />
               <Button
-                variant={copied ? "positive" : "primary"}
+                variant={copied ? "positive" : canShare ? "secondary" : "primary"}
                 fullWidth
                 onClick={() => void copy()}
                 icon={copied ? <Check className="size-[17px]" /> : <Copy className="size-[17px]" />}

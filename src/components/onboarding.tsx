@@ -46,6 +46,7 @@ import { CurrencyPicker } from "./expense/currency-picker";
 import { guessCurrency } from "@/lib/guess-currency";
 import type { MeDto } from "@/lib/types";
 import { FlowMap } from "./flow/flow-map";
+import { ShareKeyButton } from "./identity/share-key-button";
 import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page";
 
 /**
@@ -679,7 +680,14 @@ function RecoveryStep({
         </p>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+        {/* "Start using Divvy" is this screen's one dark button, so this stays light. */}
+        <ShareKeyButton
+          recoveryKey={recoveryKey}
+          variant="secondary"
+          iconClassName="size-[18px]"
+          className="min-[360px]:col-span-2"
+        />
         <Button
           variant={copied ? "positive" : "secondary"}
           size="md"
@@ -704,7 +712,7 @@ function RecoveryStep({
         <TriangleAlert className="mt-0.5 size-[18px] shrink-0 text-warning" />
         <p className="text-body leading-relaxed text-text">
           Anyone with this key can open your account. Keep it somewhere private,
-          like a password manager, and don&rsquo;t share it.
+          like Notes or a password manager, and don&rsquo;t give it to anyone.
         </p>
       </div>
 
