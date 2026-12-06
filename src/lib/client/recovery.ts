@@ -96,13 +96,9 @@ export function clearAskHowToProtectFirst(): void {
   }
 }
 
-/**
- * Saves the recovery key as a small text file, for people who'd rather keep a
- * file than paste it into a password manager. Made on the phone; nothing is
- * sent anywhere.
- */
-export function saveRecoveryKeyFile(key: string): void {
-  const text = [
+/** What the saved key file says: the key, a warning, and how to use it. */
+function recoveryKeyText(key: string): string {
+  return [
     "Divvy recovery key",
     "",
     key,
@@ -111,12 +107,63 @@ export function saveRecoveryKeyFile(key: string): void {
     "To use it: open Divvy, tap \"I already use Divvy\", then \"Sign in with a recovery key\".",
     "",
   ].join("\n");
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+}
+
+const KEY_FILE_NAME = "divvy-recovery-key.txt";
+
+/**
+ * Saves the recovery key as a small text file, for people who'd rather keep a
+ * file than paste it into a password manager. Made on the phone; nothing is
+ * sent anywhere.
+ */
+export function saveRecoveryKeyFile(key: string): void {
+  const url = URL.createObjectURL(new Blob([recoveryKeyText(key)], { type: "text/plain" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "divvy-recovery-key.txt";
+  link.download = KEY_FILE_NAME;
   document.body.appendChild(link);
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Whether this browser has a share menu at all: phones, tablets, Safari, and
+ * Chrome or Edge on Windows and Macs. Without one, "Copy key" and "Save as
+ * file" are the ways to save it, as before.
+ */
+export function canShareRecoveryKey(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.share === "function";
+}
+
+export type KeyShared = "shared" | "cancelled" | "downloaded";
+
+/**
+ * Saving the key in one tap, through the phone's own share menu: into Notes,
+ * Files, iCloud Drive, Google Drive, Mail or a message to yourself (RULES G3).
+ *
+ * The same file "Save as file" makes, so it can be picked back in to check the
+ * key or sign in. A browser that can't share files shares the words instead,
+ * and one that can't share at all, or fails, saves the file. Closing the menu
+ * is a choice, not a failure, so nothing happens then.
+ *
+ * Nothing may be awaited before `navigator.share`: Safari only opens the menu
+ * straight from the tap.
+ */
+export async function shareRecoveryKey(key: string): Promise<KeyShared> {
+  const file = new File([recoveryKeyText(key)], KEY_FILE_NAME, { type: "text/plain" });
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Divvy recovery key" });
+      return "shared";
+    }
+    if (canShareRecoveryKey()) {
+      await navigator.share({ title: "Divvy recovery key", text: recoveryKeyText(key) });
+      return "shared";
+    }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
+  }
+  saveRecoveryKeyFile(key);
+  return "downloaded";
 }

@@ -359,6 +359,17 @@ console.log("\nJoining from an invite link");
   );
   const heading = (p, name) => p.getByRole("heading", { name });
   const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // A stand-in share menu that notes what it was given: a computer's browser
+  // may have none, or a real one that would open on the screen.
+  await fresh.addInitScript(() => {
+    window.__shared = [];
+    navigator.canShare = (data) => Boolean(data?.files);
+    navigator.share = async (data) => {
+      if (window.__closeMenu) throw new DOMException("closed", "AbortError");
+      const files = await Promise.all((data.files ?? []).map(async (f) => ({ name: f.name, type: f.type, text: await f.text() })));
+      window.__shared.push({ files, text: data.text ?? null });
+    };
+  });
   const p = await fresh.newPage();
   p.on("pageerror", (error) => errors.push(error.message));
   await p.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
@@ -371,6 +382,33 @@ console.log("\nJoining from an invite link");
   await p.getByRole("button", { name: "Save a recovery key instead" }).click();
   await heading(p, "Save your recovery key").waitFor({ timeout: 5000 }).catch(() => {});
   check("the key is there to save", await heading(p, "Save your recovery key").isVisible());
+
+  // RULES G3: one tap into the phone's share menu, with the same file "Save as
+  // file" makes, and the other two ways still there.
+  const keyOnScreen = /dvy_[A-Za-z0-9_-]{43}/.exec(await p.locator("body").innerText())?.[0];
+  await p.getByRole("button", { name: "Save to Notes or Files" }).click();
+  await p.getByRole("button", { name: "Saved", exact: true }).waitFor({ timeout: 5000 }).catch(() => {});
+  const shared = await p.evaluate(() => window.__shared);
+  check(
+    "Save to Notes or Files shares the key as a file",
+    shared.length === 1 && shared[0].files[0]?.name === "divvy-recovery-key.txt" && Boolean(keyOnScreen) && shared[0].files[0].text.includes(keyOnScreen),
+    JSON.stringify(shared).slice(0, 160),
+  );
+  check("and says it's saved", await p.getByRole("button", { name: "Saved", exact: true }).isVisible());
+  check(
+    "Copy key and Save as file are still there",
+    (await p.getByRole("button", { name: "Copy key" }).isVisible()) && (await p.getByRole("button", { name: "Save as file" }).isVisible()),
+  );
+  await p.evaluate(() => { window.__closeMenu = true; });
+  await p.getByRole("button", { name: "Save to Notes or Files" }).waitFor({ timeout: 5000 });
+  const downloads = [];
+  p.on("download", (download) => downloads.push(download));
+  await p.getByRole("button", { name: "Save to Notes or Files" }).click();
+  await p.waitForTimeout(800);
+  check(
+    "closing the menu does nothing else",
+    downloads.length === 0 && (await p.evaluate(() => window.__shared.length)) === 1 && (await p.getByRole("button", { name: "Save to Notes or Files" }).isVisible()),
+  );
   await p.reload({ waitUntil: "networkidle" });
   await heading(p, "Save your recovery key").waitFor({ timeout: 8000 }).catch(() => {});
   check("a reload comes back to the key", await heading(p, "Save your recovery key").isVisible());
@@ -1291,6 +1329,22 @@ console.log("\nChecking your recovery key");
   await p.goto(BASE, { waitUntil: "networkidle" });
   await p.waitForTimeout(1200);
   check("and so does Home", !/Back up your account/.test(await p.locator("body").innerText()));
+
+  // A new key, shared from the sheet in one tap (RULES G3).
+  await p.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+  await p.evaluate(() => {
+    navigator.canShare = (data) => Boolean(data?.files);
+    navigator.share = async (data) => { window.__sharedText = await data.files[0].text(); };
+  });
+  await p.getByRole("button", { name: /^Recovery key/ }).click();
+  await dialog.getByRole("button", { name: "Make a new recovery key" }).click();
+  await dialog.getByRole("button", { name: "Save to Notes or Files" }).waitFor({ timeout: 10000 }).catch(() => {});
+  const newKey = /dvy_[A-Za-z0-9_-]{43}/.exec(await dialog.innerText())?.[0];
+  check("a new key can be shared from the sheet", await dialog.getByRole("button", { name: "Save to Notes or Files" }).isVisible());
+  await dialog.getByRole("button", { name: "Save to Notes or Files" }).click();
+  await p.waitForFunction(() => window.__sharedText, null, { timeout: 5000 }).catch(() => {});
+  const sharedText = await p.evaluate(() => window.__sharedText ?? "");
+  check("and it's the new key that goes", Boolean(newKey) && newKey !== key && sharedText.includes(newKey), sharedText.slice(0, 60));
   await ctx.close();
 }
 

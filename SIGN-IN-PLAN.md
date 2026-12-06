@@ -322,4 +322,9 @@ None. No new services, no new packages, no fees.
   were already set to the live address (checked on 5 December by comparing,
   without printing them).
 - **Phase 1 done:** the rules are in `RULES.md` as G1 to G10.
-- **Next:** Phase 2.1, the share menu for the key.
+- **Phase 2.1 (#231):** "Save to Notes or Files" on the setup key screen and in
+  You's Recovery key sheet sends `divvy-recovery-key.txt` to the phone's share
+  menu; the words where files can't be shared, and the download where nothing
+  can. Hidden without a share menu. Setup's warning says "don't give it to
+  anyone". The three buttons stack under 360 pixels wide.
+- **Next:** Phase 2.2, signing in by picking the saved file.

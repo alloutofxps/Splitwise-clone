@@ -597,6 +597,11 @@ console.log("\nUndoing from the activity feed");
 console.log("\nSign-up shows the recovery key");
 {
   const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  // A browser with no share menu (Firefox on a computer, Chrome on Linux).
+  await fresh.addInitScript(() => {
+    delete Navigator.prototype.share;
+    delete Navigator.prototype.canShare;
+  });
   const signup = await fresh.newPage();
   signup.on("pageerror", (e) => errors.push(String(e)));
 
@@ -622,6 +627,12 @@ console.log("\nSign-up shows the recovery key");
 
     const body = await signup.locator("body").innerText();
     check("the key itself is on screen", /dvy_[\w-]{20,}/.test(body));
+    check(
+      "with no share menu, Copy key and Save as file, and no Save to Notes or Files",
+      (await signup.getByRole("button", { name: "Copy key" }).isVisible()) &&
+        (await signup.getByRole("button", { name: "Save as file" }).isVisible()) &&
+        (await signup.getByRole("button", { name: "Save to Notes or Files" }).count()) === 0,
+    );
 
     const go = signup.getByRole("button", { name: "Start using Divvy" });
     check("entering the app is gated on acknowledging it", await go.isDisabled());
