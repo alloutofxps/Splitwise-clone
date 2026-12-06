@@ -16,7 +16,7 @@ const passkey = (backedUp: boolean | null): WayBackCredential => ({
 });
 const day = new Date("2026-12-01T12:00:00Z");
 
-describe("wayBack (SIGN-IN-PLAN A1)", () => {
+describe("wayBack (RULES G1)", () => {
   it("asks about a key nobody has shown works", () => {
     expect(wayBack([key()])).toBe("check-key");
   });

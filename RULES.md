@@ -63,6 +63,25 @@ people can prove it; how the app tells us is written down).
 | P7 | Secrets never appear in logs, error messages, the page source or the repository. | Log and source scan |
 | P8 | The privacy page says truthfully what is stored, where, for how long, and how to delete it; deleting your account deletes it. | Reading against the database design; end-to-end delete test |
 
+### Getting back in
+
+Added on 6 December 2026 from `SIGN-IN-PLAN.md` (Divvy has no email, so
+these replace "reset by email"). The plan calls them A1 to A10; here they
+are G1 to G10, because A is accessibility. Each says where it stands.
+
+| Id | Rule | Check |
+|---|---|---|
+| G1 | Divvy knows, for every account, whether it has a way back in that survives losing the phone: Face ID saved to the person's Apple or Google account, or a recovery key that has been shown to work. | **Passes.** `server/__tests__/way-back.test.ts`; `smoke.mjs` reads the answer for a checked and an unchecked account |
+| G2 | Anyone without one sees "Back up your account" on Home, on every device, until they have one. It is kept on the server, so it never goes because a browser cleared its storage. | **Passes.** `situations.mjs` (a second phone, a wiped phone, checked on one phone clears the other); `ui-features.mjs` (Home and You, before and after) |
+| G3 | Saving the key takes one tap into the phone's share menu (Notes, Files, iCloud Drive, Google Drive, Mail, WhatsApp). Copying it and saving it as a file still work. | **Open.** Plan phase 2.1; browser test when it lands |
+| G4 | Signing in with the key works by picking the saved file or by pasting, from setup and from You. | **Open.** Checking a key by file or paste passes (`ui-features.mjs`); signing in by file is plan phase 2.2 |
+| G5 | On a phone that holds a Divvy passkey, Divvy offers it before the person can make a second account. | **Open.** Plan phase 3.1 |
+| G6 | After signing in on a new phone any other way, Divvy offers to set up Face ID there, once. | **Open.** Plan phase 3.2 |
+| G7 | No update signs anyone out, or changes money, groups or history. | **Watch.** Read in each sign-in PR: none so far (#225 to #228) touched sessions, money, groups or history. Real phones tell us through "Something wrong? Tell us" |
+| G8 | Every way in that works today keeps working: a passkey, the recovery key, and the QR code from a phone that's already signed in. | **Passes.** `situations.mjs` (a new phone with the key, a new phone with the old one's QR code, the app removed and added back); `ui-features.mjs` (signing back in with a passkey from an invite) |
+| G9 | Any sign-in made for someone else (by the owner, or later by friends) tells the person's other devices, and leaves a record. | **Open.** Plan phases 6 and 7 |
+| G10 | Nothing new is stored about anyone beyond what's needed for this. No email, no phone number. | **Passes.** Reading `prisma/schema.prisma`: the only additions are whether a passkey is backed up (and whether the phone allows it to be), and when a key was last shown to work |
+
 ## 4. Real phones
 
 | Id | Rule | Check |

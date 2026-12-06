@@ -13,9 +13,11 @@ export const dynamic = "force-dynamic";
  * it, under the headings a privacy policy is expected to have.
  *
  * Every line is true of this codebase rather than borrowed boilerplate:
- * - Sign-in: lib/identity.ts (a SHA-256 of the recovery key, the devices by
- *   browser and phone type, signed out after SESSION_IDLE_DAYS), the
- *   `divvy_id` and `divvy_webauthn` cookies.
+ * - Sign-in: lib/identity.ts (a SHA-256 of the recovery key and when it last
+ *   worked, `Credential.checkedAt`; whether each passkey is backed up,
+ *   `backedUp` and `deviceType`; the devices by browser and phone type,
+ *   signed out after SESSION_IDLE_DAYS), the `divvy_id` and
+ *   `divvy_webauthn` cookies.
  * - IP addresses: only server/rate-limit.ts, in memory.
  * - Error reports: api/client-errors. Notifications: server/push.ts.
  * - Something wrong? reports: api/reports and server/reports.ts (deleted after
@@ -37,7 +39,7 @@ export default function PrivacyPage() {
   const contact = process.env.DIVVY_CONTACT || process.env["NEXT_PUBLIC_DIVVY_CONTACT"];
 
   return (
-    <LegalPage title="Privacy Policy" updated="8 November 2026">
+    <LegalPage title="Privacy Policy" updated="6 December 2026">
       <LegalText>
         This policy explains what information Divvy collects, how it is used and shared, how
         long it is kept, and the choices you have. In this policy, &ldquo;we&rdquo; and
@@ -50,7 +52,7 @@ export default function PrivacyPage() {
           <li><strong>Content you add.</strong> Your groups, and the expenses, payments, comments and receipt photos that you and other members add.</li>
           <li><strong>Payment details.</strong> Any you choose to add, such as a UPI ID or bank account.</li>
           <li><strong>Budgets.</strong> Any budgets you set.</li>
-          <li><strong>Sign-in information.</strong> A hashed copy of your recovery key, which cannot be turned back into the key; the public key of any passkey; and a list of the devices you are signed in on, described by browser and device type only.</li>
+          <li><strong>Sign-in information.</strong> A hashed copy of your recovery key, which cannot be turned back into the key, and when it last worked; the public key of any passkey, and whether your phone says it is backed up to your Apple, Google or password manager account; and a list of the devices you are signed in on, described by browser and device type only. We use these to sign you in and to remind you to back up your account.</li>
           <li><strong>Notification settings.</strong> If you turn on notifications, the delivery address your phone or browser provides for each device.</li>
           <li><strong>Reports you send.</strong> If you use <strong>Something wrong?</strong>, what you write, the screen you were on, the version of Divvy, your type of phone or browser, and your name in Divvy if you are signed in. Only the people who run Divvy see them.</li>
           <li><strong>Error reports.</strong> If Divvy fails on your device, the error message, the screen it happened on and the version of Divvy. Error reports do not include your name or anything you have added.</li>

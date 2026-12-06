@@ -153,7 +153,7 @@ console.log("\nA phone that forgot its sign-in, and nothing else");
 }
 
 // ---------------------------------------------------------------------------
-// SIGN-IN-PLAN A2: the reminder is kept on the server, so a browser clearing
+// RULES G2: the reminder is kept on the server, so a browser clearing
 // its storage can't lose it, and every phone says the same.
 console.log("\nThe reminder to back up, on every phone");
 {
