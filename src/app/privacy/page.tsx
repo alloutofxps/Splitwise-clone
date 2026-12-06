@@ -111,7 +111,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Your choices and rights">
         <LegalList>
-          <li><strong>Access.</strong> Download a copy of everything you can see from <strong>You → Download a backup</strong>.</li>
+          <li><strong>Access.</strong> Download a copy of everything you can see from <strong>You → Download my data</strong>.</li>
           <li><strong>Correction.</strong> Change your name, colour, emoji and payment details from <strong>You</strong> at any time.</li>
           <li><strong>Deletion.</strong> Once you are settled up with everyone, you can delete your account from <strong>You → Delete my account</strong>. This removes your name, emoji, payment details, budgets, comments, friends list and sign-in information. Expenses and payments you shared stay visible to the other people in them, under the name &ldquo;Deleted user&rdquo;, because they are part of those people&rsquo;s records too.</li>
           <li><strong>Notifications.</strong> Turn them off from <strong>You</strong> at any time.</li>

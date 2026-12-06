@@ -81,8 +81,8 @@ happened while you were away · a built-in amount keypad, so the split preview i
 never hidden behind the system keyboard · light and dark themes · no ads, no
 tracking, no analytics.
 
-**Your data** — ★ CSV export per group, for a spreadsheet · a whole-account JSON
-backup, with every amount as text so nothing is rounded · a privacy curtain that
+**Your data** — ★ CSV export per group, for a spreadsheet · "Download my data", a
+whole-account JSON copy with every amount as text so nothing is rounded · a privacy curtain that
 covers the screen when you switch apps, so balances stay out of the app
 switcher.
 
