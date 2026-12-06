@@ -79,6 +79,30 @@ const signInWithKey = async (page, key) => {
 
 const groupsOf = (page) => page.evaluate(async () => (await (await fetch("/api/dashboard")).json()).groups.length);
 
+/** The file "Save as file" and the share menu save (lib/client/recovery.ts). */
+const keyFile = (key, name = "divvy-recovery-key.txt") => ({
+  name,
+  mimeType: "text/plain",
+  buffer: Buffer.from(
+    `Divvy recovery key\n\n${key}\n\nAnyone with this key can open your Divvy account. Keep it private.\nTo use it: open Divvy, tap "I already use Divvy", then "Sign in with a recovery key".\n`,
+  ),
+});
+
+/** Taps "Choose the saved file" (or its label) as a person would, and picks `file`. */
+const chooseFile = async (page, scope, file, name = "Choose the saved file") => {
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser", { timeout: 5000 }),
+    scope.getByRole("button", { name }).click(),
+  ]);
+  await chooser.setFiles(file);
+};
+
+/** Waits for something that happens after the file is read, or gives up quietly. */
+const until = async (test, ms = 5000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end && !(await test())) await new Promise((r) => setTimeout(r, 100));
+};
+
 // ---------------------------------------------------------------------------
 console.log("\nA new phone, with the recovery key");
 {
@@ -96,6 +120,70 @@ console.log("\nA new phone, with the recovery key");
   check("without asking to back up again", !(await text(page)).includes("Back up your account"));
   await ctx.close();
   await owner.ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+// RULES G4: the key saved as a file is picked, not copied out of it.
+console.log("\nA new phone, with the key saved as a file");
+{
+  const owner = await account("Fay");
+  const { ctx, page } = await fresh();
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await button(page, "I already use Divvy").click();
+  await button(page, "Sign in with a recovery key").click({ timeout: 8000 });
+  const box = page.getByLabel("Your recovery key");
+  await box.waitFor({ timeout: 8000 }).catch(() => {});
+  check("the key box has a name a screen reader can say", await box.isVisible());
+
+  await chooseFile(page, page, { name: "shopping.txt", mimeType: "text/plain", buffer: Buffer.from("milk, eggs, bread") });
+  const wrongFile = page.getByText(/no Divvy recovery key in that file/);
+  await wrongFile.waitFor({ timeout: 5000 }).catch(() => {});
+  check("a file with no key in it says so", await wrongFile.isVisible());
+
+  await chooseFile(page, page, keyFile(owner.key));
+  await until(async () => (await box.inputValue()) === owner.key);
+  check("choosing the saved file puts just the key in the box", (await box.inputValue()) === owner.key);
+  check("and the message about the wrong file goes", (await wrongFile.count()) === 0);
+  await button(page, "Get my account back").click();
+  await page.getByPlaceholder("dvy_…").waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  check("the file brings the account back", (await whoAmI(page)) === owner.id);
+  check("with its group", (await groupsOf(page)) === 1);
+  await ctx.close();
+
+  // Copied out of Notes, words and all, and sent with Enter.
+  const notes = await fresh();
+  await notes.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(notes.page, "I already use Divvy").click();
+  await button(notes.page, "Sign in with a recovery key").click({ timeout: 8000 });
+  await notes.page.getByPlaceholder("dvy_…").fill(keyFile(owner.key).buffer.toString());
+  await notes.page.getByPlaceholder("dvy_…").press("Enter");
+  await notes.page.getByPlaceholder("dvy_…").waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  check("the whole note pasted, words and all, signs in with Enter", (await whoAmI(notes.page)) === owner.id);
+  await notes.ctx.close();
+  await owner.ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nDeleting an account, confirmed with the key file");
+{
+  const { ctx, page } = await fresh();
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  const made = await post(page, "/api/identity", { displayName: "Dee Parting", defaultCurrency: "EUR" });
+  await page.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+  await button(page, "Delete my account").click({ timeout: 8000 });
+  const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+  await dialog.getByRole("button", { name: "Choose the saved file" }).waitFor({ timeout: 8000 }).catch(() => {});
+  await chooseFile(page, dialog, keyFile(made.recoveryKey));
+  const box = dialog.getByLabel(/Paste your recovery key/);
+  await until(async () => (await box.inputValue()) === made.recoveryKey);
+  check("with no passkey here, the saved file fills in the key", (await box.inputValue()) === made.recoveryKey);
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  await until(async () => (await whoAmI(page).catch(() => "?")) === null, 10000);
+  const gone = await whoAmI(page).catch((error) => `couldn't ask: ${error.message}`);
+  check("and the account is deleted", gone === null, String(gone));
+  const again = await post(page, "/api/identity/restore", { recoveryKey: made.recoveryKey });
+  check("its key no longer opens anything", !again.me, JSON.stringify(again).slice(0, 120));
+  await ctx.close();
 }
 
 // ---------------------------------------------------------------------------

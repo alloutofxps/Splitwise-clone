@@ -47,6 +47,8 @@ import { guessCurrency } from "@/lib/guess-currency";
 import type { MeDto } from "@/lib/types";
 import { FlowMap } from "./flow/flow-map";
 import { ShareKeyButton } from "./identity/share-key-button";
+import { KeyInput } from "./identity/key-input";
+import { findRecoveryKey } from "@/lib/recovery-key";
 import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page";
 
 /**
@@ -839,7 +841,8 @@ function RestoreStep({ onBack, onFinished }: { onBack: () => void; onFinished: (
     if (!key.trim() || busy) return;
     setBusy(true);
     try {
-      await api.post("/api/identity/restore", { recoveryKey: key.trim() });
+      // Pasted from a note, the key may have words around it.
+      await api.post("/api/identity/restore", { recoveryKey: findRecoveryKey(key) ?? key.trim() });
       await client.invalidateQueries();
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Welcome back" });
@@ -869,21 +872,21 @@ function RestoreStep({ onBack, onFinished }: { onBack: () => void; onFinished: (
         Enter your recovery key
       </h1>
       <p className="mt-2 text-subhead leading-relaxed text-muted">
-        Paste the key you saved when you first used Divvy. All your groups and
+        Paste the key you saved, or choose the saved file. All your groups and
         expenses will come back.
       </p>
 
-      <textarea
-        value={key}
-        onChange={(event) => setKey(event.target.value)}
-        placeholder="dvy_…"
-        rows={3}
-        autoFocus
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        className="mt-7 w-full resize-none rounded-[var(--radius-md)] border border-field-edge bg-surface-2 p-4 font-mono text-input text-text outline-none transition placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
-      />
+      {/* The saved file can be picked as well as pasted (RULES G4). */}
+      <div className="mt-7">
+        <KeyInput
+          value={key}
+          onChange={setKey}
+          onSubmit={() => void submit()}
+          label="Your recovery key"
+          hideLabel
+          autoFocus
+        />
+      </div>
       <p className="mt-2 text-caption leading-relaxed text-subtle">{LOST_KEY_HELP}</p>
 
       <KeyboardPageFooter className="mt-auto pt-8">

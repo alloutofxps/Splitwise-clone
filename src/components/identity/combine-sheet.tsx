@@ -8,7 +8,9 @@ import { Button, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
 import { api, ApiError } from "@/lib/client/api";
+import { findRecoveryKey } from "@/lib/recovery-key";
 import type { MeDto, PersonDto } from "@/lib/types";
+import { KeyFileButton } from "./key-input";
 
 interface Preview {
   other: PersonDto;
@@ -31,18 +33,24 @@ export function CombineSheet({ open, onClose, me }: { open: boolean; onClose: ()
   const [proof, setProof] = React.useState("");
   const [preview, setPreview] = React.useState<Preview | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [fileProblem, setFileProblem] = React.useState<string | null>(null);
 
   useResetOnOpen(open, () => {
     setProof("");
     setPreview(null);
     setBusy(false);
+    setFileProblem(null);
   });
+
+  // A recovery key pasted from a note may have words around it. A sign-in
+  // code has no `dvy_` in it, so it goes as typed.
+  const sent = findRecoveryKey(proof) ?? proof;
 
   const check = async () => {
     if (!proof.trim() || busy) return;
     setBusy(true);
     try {
-      setPreview(await api.post<Preview>("/api/identity/combine", { proof }));
+      setPreview(await api.post<Preview>("/api/identity/combine", { proof: sent }));
     } catch (error) {
       toast({
         tone: "error",
@@ -58,7 +66,7 @@ export function CombineSheet({ open, onClose, me }: { open: boolean; onClose: ()
     if (busy) return;
     setBusy(true);
     try {
-      await api.post("/api/identity/combine", { proof, confirm: true });
+      await api.post("/api/identity/combine", { proof: sent, confirm: true });
       await client.invalidateQueries();
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Accounts combined" });
@@ -134,7 +142,10 @@ export function CombineSheet({ open, onClose, me }: { open: boolean; onClose: ()
             </span>
             <input
               value={proof}
-              onChange={(event) => setProof(event.target.value)}
+              onChange={(event) => {
+                setFileProblem(null);
+                setProof(event.target.value);
+              }}
               onKeyDown={(event) => void (event.key === "Enter" && check())}
               placeholder="k7fq-m2xp"
               autoCapitalize="none"
@@ -144,6 +155,13 @@ export function CombineSheet({ open, onClose, me }: { open: boolean; onClose: ()
               className="h-12 w-full rounded-[var(--radius-md)] border border-field-edge bg-surface-2 px-4 font-mono text-input font-medium text-text outline-none transition placeholder:font-medium placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
             />
           </label>
+          {/* The other account's key file, picked rather than copied out (RULES G4). */}
+          <KeyFileButton
+            onKey={setProof}
+            label="Choose its saved key file"
+            problem={fileProblem}
+            onProblem={setFileProblem}
+          />
           <p className="mt-2 text-caption leading-relaxed text-subtle">
             For a code, open the other account and go to You, Your devices, Add another device.
           </p>

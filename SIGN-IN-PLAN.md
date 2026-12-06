@@ -327,4 +327,9 @@ None. No new services, no new packages, no fees.
   menu; the words where files can't be shared, and the download where nothing
   can. Hidden without a share menu. Setup's warning says "don't give it to
   anyone". The three buttons stack under 360 pixels wide.
-- **Next:** Phase 2.2, signing in by picking the saved file.
+- **Phase 2.2:** every box that asks for the recovery key also takes the saved
+  file, through "Choose the saved file": signing in from setup and from an
+  invite, Combine two accounts ("Choose its saved key file") and confirming
+  it's you before deleting the account. A key pasted with words around it, as
+  copied from a note, works everywhere, and Enter signs in.
+- **Next:** Phase 2.3, "Download a backup" renamed "Download my data".
