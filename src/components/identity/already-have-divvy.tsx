@@ -8,7 +8,9 @@ import { KeyboardPageFooter } from "@/components/ui/keyboard-page";
 import { api, ApiError } from "@/lib/client/api";
 import { openedFromHomeScreen } from "@/lib/client/home-screen";
 import { LOST_KEY_HELP, SIGN_IN_CODE_HELP, claimSignInCode } from "@/lib/client/sign-in-code";
+import { findRecoveryKey } from "@/lib/recovery-key";
 import type { MeDto } from "@/lib/types";
+import { KeyInput } from "./key-input";
 
 /**
  * The invite page, for someone who already has Divvy.
@@ -104,7 +106,10 @@ export function AlreadyHaveDivvy({
     if (!key.trim() || signingIn) return;
     setSigningIn(true);
     try {
-      const { me } = await api.post<{ me: MeDto }>("/api/identity/restore", { recoveryKey: key.trim() });
+      // Pasted from a note, the key may have words around it.
+      const { me } = await api.post<{ me: MeDto }>("/api/identity/restore", {
+        recoveryKey: findRecoveryKey(key) ?? key.trim(),
+      });
       signedIn(me);
     } catch (caught) {
       toast({
@@ -177,20 +182,16 @@ export function AlreadyHaveDivvy({
       <>
         <div className="flex flex-1 flex-col">
           {children}
-          <label className="mt-7 block">
-            <span className="mb-1.5 block text-body font-semibold text-muted">Your recovery key</span>
-            <textarea
+          {/* The saved file can be picked as well as pasted (RULES G4). */}
+          <div className="mt-7">
+            <KeyInput
               value={key}
-              onChange={(event) => setKey(event.target.value)}
-              placeholder="dvy_…"
-              rows={3}
+              onChange={setKey}
+              onSubmit={() => void withKey()}
+              label="Paste your recovery key, or choose the saved file"
               autoFocus
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              className="w-full resize-none rounded-[var(--radius-md)] border border-field-edge bg-surface-2 p-4 font-mono text-input text-text outline-none transition placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
             />
-          </label>
+          </div>
           <p className="mt-2 text-caption leading-relaxed text-subtle">{LOST_KEY_HELP}</p>
         </div>
         <KeyboardPageFooter className="pt-5" pinned>

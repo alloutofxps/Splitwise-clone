@@ -9,7 +9,9 @@ import { useDashboard } from "@/lib/client/queries";
 import { formatMoney } from "@/lib/money";
 import { Sheet, WhileOpen } from "../ui/sheet";
 import { cn } from "../ui/primitives";
+import { findRecoveryKey } from "@/lib/recovery-key";
 import { PasskeyCancelled, passkeysSupported, provePasskey } from "./passkey";
+import { KeyInput } from "./key-input";
 
 /**
  * Deleting your account, after confirming it's you (OWASP ASVS 3.6; the
@@ -113,24 +115,19 @@ export function ConfirmDeleteSheet({
               <p className="text-subhead font-semibold text-text">Confirm it&rsquo;s you</p>
               {showKey ? (
                 <>
-                  <label className="mt-1 block text-body text-muted" htmlFor="delete-recovery-key">
-                    Type your recovery key.
-                  </label>
-                  <textarea
-                    id="delete-recovery-key"
-                    value={key}
-                    onChange={(event) => setKey(event.target.value)}
-                    placeholder="dvy_…"
-                    rows={2}
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    className="mt-3 w-full resize-none rounded-[var(--radius-md)] border border-field-edge bg-surface-2 p-3 font-mono text-input text-text outline-none transition placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
-                  />
+                  {/* No Enter to submit here: this deletes the account. */}
+                  <div className="mt-3">
+                    <KeyInput
+                      value={key}
+                      onChange={setKey}
+                      label="Paste your recovery key, or choose the saved file"
+                    />
+                  </div>
                   <button
                     className={cn(danger, "mt-3")}
                     disabled={working || key.trim() === ""}
-                    onClick={() => void remove({ recoveryKey: key })}
+                    // Pasted from a note, the key may have words around it.
+                    onClick={() => void remove({ recoveryKey: findRecoveryKey(key) ?? key })}
                   >
                     {working ? "Working…" : "Delete my account"}
                   </button>

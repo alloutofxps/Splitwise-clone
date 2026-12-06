@@ -564,7 +564,15 @@ console.log("\nAn invite, for someone who already has Divvy");
   await b.getByRole("button", { name: "Sign in", exact: true }).click();
   await b.waitForTimeout(800);
   check("a wrong key stays here, signed out", (await b.getByRole("textbox").count()) === 1);
-  await b.getByRole("textbox").fill(account.recoveryKey);
+  // The saved file, picked rather than pasted (RULES G4). Pasting is in
+  // situations.mjs, from WhatsApp's browser.
+  const [keyChooser] = await Promise.all([
+    b.waitForEvent("filechooser", { timeout: 5000 }),
+    b.getByRole("button", { name: "Choose the saved file" }).click(),
+  ]);
+  await keyChooser.setFiles({ name: "divvy-recovery-key.txt", mimeType: "text/plain", buffer: Buffer.from(`Divvy recovery key\n\n${account.recoveryKey}\n\nKeep it private.\n`) });
+  await b.waitForFunction((k) => document.querySelector("textarea")?.value === k, account.recoveryKey, { timeout: 5000 }).catch(() => {});
+  check("choosing the saved file fills in the key", (await b.getByLabel(/Paste your recovery key/).inputValue()) === account.recoveryKey);
   await b.getByRole("button", { name: "Sign in", exact: true }).click();
   await b.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
   check("the right key signs in on the page", /Joining as\s+Sana Existing/.test(await b.locator("body").innerText()));
@@ -669,6 +677,55 @@ console.log("\nAn invite, for someone who already has Divvy");
     check("and the group came across", groups === 1, String(groups));
     await keepCtx.close();
     await otherCtx.close();
+  }
+
+  // The other account's saved key file works as well as a code (RULES G4).
+  {
+    const keepCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const otherCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const keep = await keepCtx.newPage();
+    const old = await otherCtx.newPage();
+    keep.on("pageerror", (error) => errors.push(error.message));
+    const make = (p, displayName) => p.evaluate(async (name) => (await (await fetch("/api/identity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ displayName: name, defaultCurrency: "EUR" }) })).json()), displayName);
+    await keep.goto(BASE, { waitUntil: "networkidle" });
+    await old.goto(BASE, { waitUntil: "networkidle" });
+    const keepId = (await make(keep, "Kai New")).me.id;
+    const oldKey = (await make(old, "Kai Old")).recoveryKey;
+    await old.evaluate((invite) => fetch(`/api/invite/${invite}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }), code);
+    await otherCtx.close();
+
+    await keep.goto(`${BASE}/account`, { waitUntil: "networkidle" });
+    await keep.getByRole("button", { name: /Combine two accounts/ }).click({ timeout: 8000 });
+    const sheet = keep.getByRole("dialog", { name: "Combine two accounts" });
+    const pickFile = async (file) => {
+      const [chooser] = await Promise.all([
+        keep.waitForEvent("filechooser", { timeout: 5000 }),
+        sheet.getByRole("button", { name: "Choose its saved key file" }).click(),
+      ]);
+      await chooser.setFiles({ mimeType: "text/plain", ...file });
+    };
+    await pickFile({ name: "photo-notes.txt", buffer: Buffer.from("Kai's holiday list") });
+    await sheet.getByText(/no Divvy recovery key in that file/).waitFor({ timeout: 5000 }).catch(() => {});
+    check("in Combine two accounts, a file with no key in it says so", await sheet.getByText(/no Divvy recovery key in that file/).isVisible());
+    await pickFile({ name: "divvy-recovery-key.txt", buffer: Buffer.from(`Divvy recovery key\n\n${oldKey}\n\nKeep it private.\n`) });
+    await keep.waitForFunction((k) => document.querySelector('[role="dialog"] input:not([type="file"])')?.value === k, oldKey, { timeout: 5000 }).catch(() => {});
+    check("choosing the other account's key file fills in its key", (await sheet.getByPlaceholder("k7fq-m2xp").inputValue()) === oldKey);
+    check("and the message about the wrong file goes", (await sheet.getByText(/no Divvy recovery key in that file/).count()) === 0);
+    await keep.getByRole("button", { name: "Continue" }).click();
+    await keep.getByText("This can").waitFor({ timeout: 8000 }).catch(() => {});
+    check("its key file shows what will move", /Move\s+Kai Old\s+into\s+Kai New/.test(await keep.locator("body").innerText()));
+    await keep.getByRole("button", { name: "Combine accounts" }).click();
+    await keep.getByText("This can").waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+    check("and combines them, with the group", (await keep.evaluate(async () => (await (await fetch("/api/dashboard")).json()).groups.length)) === 1);
+
+    // "Its recovery key and passkeys will open this account too."
+    const laterCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const later = await laterCtx.newPage();
+    await later.goto(BASE, { waitUntil: "networkidle" });
+    const back = await later.evaluate(async (k) => (await (await fetch("/api/identity/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recoveryKey: k }) })).json()).me?.id, oldKey);
+    check("and the old key now opens the account that stayed", back === keepId, String(back));
+    await laterCtx.close();
+    await keepCtx.close();
   }
 
   // Changing your mind, and nothing about a home-screen app to copy into.

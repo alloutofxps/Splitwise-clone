@@ -14,41 +14,37 @@ import { findRecoveryKey } from "@/lib/recovery-key";
  * again than to copy from. The key is pulled out of the file here, in the
  * browser, so the box shows what will be sent and nothing else in the file
  * leaves the phone.
+ *
+ * Used wherever the key is asked for (RULES G4): signing in from setup and
+ * from an invite, checking it in You, and confirming it's you before deleting
+ * the account. Combine two accounts has a one-line box that also takes a
+ * sign-in code, so it uses `KeyFileButton` on its own.
  */
 export function KeyInput({
   value,
   onChange,
   onSubmit,
   label,
+  hideLabel = false,
+  autoFocus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSubmit?: () => void;
   label: string;
+  /** For a screen whose heading already says what the box is for. */
+  hideLabel?: boolean;
+  autoFocus?: boolean;
 }) {
-  const fileRef = React.useRef<HTMLInputElement>(null);
   const [fileProblem, setFileProblem] = React.useState<string | null>(null);
   const id = React.useId();
 
-  const pick = async (file: File) => {
-    // A key file is under 300 bytes. Anything far bigger isn't one, and
-    // reading it whole would be a waste on a phone.
-    if (file.size > 64 * 1024) {
-      setFileProblem("That file is too big to be a Divvy key. Choose the one Divvy saved.");
-      return;
-    }
-    const key = findRecoveryKey(await file.text());
-    if (!key) {
-      setFileProblem("There’s no Divvy recovery key in that file.");
-      return;
-    }
-    setFileProblem(null);
-    onChange(key);
-  };
-
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-body font-semibold text-muted">
+      <label
+        htmlFor={id}
+        className={hideLabel ? "sr-only" : "mb-1.5 block text-body font-semibold text-muted"}
+      >
         {label}
       </label>
       <textarea
@@ -66,6 +62,7 @@ export function KeyInput({
         }}
         rows={3}
         placeholder="dvy_…"
+        autoFocus={autoFocus}
         autoCapitalize="none"
         autoCorrect="off"
         autoComplete="off"
@@ -73,6 +70,53 @@ export function KeyInput({
         enterKeyHint="go"
         className="w-full resize-none rounded-[var(--radius-md)] border border-field-edge bg-surface-2 p-3.5 font-mono text-input text-text outline-none transition placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
       />
+      <KeyFileButton onKey={onChange} problem={fileProblem} onProblem={setFileProblem} />
+    </div>
+  );
+}
+
+/**
+ * "Choose the saved file": opens the phone's file picker, finds the key in the
+ * file that's picked, and hands back just the key. Says so, under the button,
+ * when the file isn't one.
+ *
+ * The problem is held by whoever shows the box, so typing in the box can clear
+ * it; `KeyInput` does. Left alone, it keeps its own.
+ */
+export function KeyFileButton({
+  onKey,
+  label = "Choose the saved file",
+  problem,
+  onProblem,
+}: {
+  onKey: (key: string) => void;
+  label?: string;
+  problem?: string | null;
+  onProblem?: (problem: string | null) => void;
+}) {
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const [ownProblem, setOwnProblem] = React.useState<string | null>(null);
+  const shown = onProblem ? problem : ownProblem;
+  const say = onProblem ?? setOwnProblem;
+
+  const pick = async (file: File) => {
+    // A key file is under 300 bytes. Anything far bigger isn't one, and
+    // reading it whole would be a waste on a phone.
+    if (file.size > 64 * 1024) {
+      say("That file is too big to be a Divvy key. Choose the one Divvy saved.");
+      return;
+    }
+    const key = findRecoveryKey(await file.text());
+    if (!key) {
+      say("There’s no Divvy recovery key in that file.");
+      return;
+    }
+    say(null);
+    onKey(key);
+  };
+
+  return (
+    <>
       <Button
         variant="secondary"
         size="md"
@@ -81,7 +125,7 @@ export function KeyInput({
         icon={<FileText className="size-[17px]" strokeWidth={1.75} />}
         onClick={() => fileRef.current?.click()}
       >
-        Choose the saved file
+        {label}
       </Button>
       {/* The real picker, opened by the button above. Its value is cleared after
           each pick, so choosing the same file again still does something. */}
@@ -99,8 +143,8 @@ export function KeyInput({
         }}
       />
       <p role="alert" className="mt-2 text-body leading-relaxed text-danger empty:hidden">
-        {fileProblem}
+        {shown}
       </p>
-    </div>
+    </>
   );
 }
