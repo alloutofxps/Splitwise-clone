@@ -406,6 +406,50 @@ console.log("\nA new phone, with the old one to hand");
 }
 
 // ---------------------------------------------------------------------------
+// Copying the key out of Notes means leaving Divvy and coming back, which
+// asks the server again. Setup must still be where it was.
+console.log("\nAway to Notes and back, halfway through");
+{
+  /** Leaves the app and comes back, as switching to Notes does. */
+  const awayAndBack = async (page) => {
+    const asked = page.waitForResponse((response) => response.url().includes("/api/dashboard"), { timeout: 5000 }).catch(() => null);
+    await page.evaluate(() => {
+      for (const state of ["hidden", "visible"]) {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+        document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+      }
+    });
+    const answer = await asked;
+    await page.waitForTimeout(600);
+    return answer !== null;
+  };
+  /** What's in the box after coming back, or null if the screen has gone. */
+  const kept = async (box) => ((await box.count()) === 1 ? box.inputValue() : null);
+
+  const { ctx, page } = await fresh();
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await button(page, "I already use Divvy").click();
+  await button(page, "Sign in with a recovery key").click({ timeout: 8000 });
+  await page.getByPlaceholder("dvy_…").fill("dvy_half");
+  check("coming back asks the server again", await awayAndBack(page));
+  check("and the key screen is still there, with what was typed", (await kept(page.getByPlaceholder("dvy_…"))) === "dvy_half");
+
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await button(page, "I already use Divvy").click();
+  await button(page, "Sign in with a code").click({ timeout: 8000 });
+  await page.getByLabel("Your sign-in code").fill("k7fq");
+  await awayAndBack(page);
+  check("so is the code screen, with its code", (await kept(page.getByLabel("Your sign-in code"))) === "k7fq");
+
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await button(page, "Get started").click();
+  await page.getByLabel("Your name").fill("Hana Half");
+  await awayAndBack(page);
+  check("and the name screen, with the name", (await kept(page.getByLabel("Your name"))) === "Hana Half");
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------------------
 console.log("\nThe app removed and added back");
 {
   const owner = await account("Pia");

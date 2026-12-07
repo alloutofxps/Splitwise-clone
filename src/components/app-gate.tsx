@@ -202,7 +202,12 @@ export function AppGate({
 
   // Still the opening's outline while sign-up arrives: the same element in the
   // same place, so its drawing carries on rather than starting again.
-  if ((isLoading && !retrying) || (needsSetup && !setup.Screen && !setup.failed)) {
+  //
+  // Never in place of setup once it's up. Asked again with nothing loaded yet
+  // (coming back from Notes with the key copied, or just signed in), the
+  // dashboard counts as loading again, and swapping the outline in threw setup
+  // away: back to its first screen, with whatever had been typed.
+  if ((isLoading && !retrying && !needsSetup) || (needsSetup && !setup.Screen && !setup.failed)) {
     return signedIn ? <BootSkeleton pathname={pathname} standing={opening?.dashboard} /> : <WelcomeSkeleton />;
   }
 
