@@ -48,6 +48,7 @@ import type { MeDto } from "@/lib/types";
 import { FlowMap } from "./flow/flow-map";
 import { ShareKeyButton } from "./identity/share-key-button";
 import { KeyInput } from "./identity/key-input";
+import { PASSKEY_AUTOFILL, usePasskeyAutofill } from "./identity/passkey-autofill";
 import { findRecoveryKey } from "@/lib/recovery-key";
 import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page";
 
@@ -106,6 +107,7 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
                 setStep("protect");
               }}
               onBack={() => setStep("welcome")}
+              onFinished={onFinished}
             />
           </StepShell>
         ) : null}
@@ -377,11 +379,31 @@ function Feature({ icon, children }: { icon: React.ReactNode; children: React.Re
 function ProfileStep({
   onDone,
   onBack,
+  onFinished,
 }: {
   onDone: (recoveryKey: string) => void;
   onBack: () => void;
+  onFinished: () => void;
 }) {
   const toast = useToast();
+  const router = useRouter();
+  const client = useQueryClient();
+
+  /*
+   * Someone with Divvy on another phone, whose Face ID came across with
+   * iCloud or Google, is offered it above the keyboard as they start typing
+   * a name (RULES G5). Picking it signs them in, as "I already use Divvy"
+   * would have, instead of making a second account.
+   */
+  const autofill = usePasskeyAutofill(true, () => {
+    void (async () => {
+      await client.invalidateQueries();
+      haptic([10, 40, 10]);
+      toast({ tone: "success", title: "Welcome back" });
+      router.refresh();
+      onFinished();
+    })();
+  });
 
   const [name, setName] = React.useState("");
   const [emoji, setEmoji] = React.useState<string | null>(null);
@@ -393,10 +415,13 @@ function ProfileStep({
   const [chosenColor, setChosenColor] = React.useState<string | null>(null);
 
   const color = chosenColor ?? colorForName(name || "divvy");
-  const canSubmit = name.trim().length > 0 && !saving;
+  const canSubmit = name.trim().length > 0 && !saving && !autofill.signingIn;
 
   const submit = async () => {
     if (!canSubmit) return;
+    // A new account from here on, so a passkey picked now would sign in to
+    // a different one.
+    autofill.stop();
     setSaving(true);
     try {
       const result = await api.post<{ me: MeDto; recoveryKey: string }>("/api/identity", {
@@ -457,7 +482,9 @@ function ProfileStep({
           aria-label="Your name"
           aria-describedby={name.trim() ? undefined : "name-needed"}
           autoFocus
-          autoComplete="given-name"
+          // Not "given-name": this is what has the phone offer a Divvy passkey
+          // above the keyboard (usePasskeyAutofill).
+          autoComplete={PASSKEY_AUTOFILL}
           enterKeyHint="done"
           className="h-12 min-w-0 flex-1 rounded-[var(--radius-md)] border border-field-edge bg-surface-2 px-4 text-input font-medium text-text outline-none transition placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
         />
@@ -509,16 +536,17 @@ function ProfileStep({
       />
 
       <KeyboardPageFooter className="mt-auto pt-8">
-        {name.trim() ? null : (
+        {name.trim() || autofill.signingIn ? null : (
           <p id="name-needed" className="mb-2 text-center text-caption font-semibold text-muted">
             Type your name to continue
           </p>
         )}
+        {/* Busy, too, while a passkey picked above the keyboard is checked. */}
         <Button
           variant="primary"
           size="lg"
           fullWidth
-          loading={saving}
+          loading={saving || autofill.signingIn}
           disabled={!canSubmit}
           onClick={() => void submit()}
         >

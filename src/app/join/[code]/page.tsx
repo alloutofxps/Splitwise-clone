@@ -16,6 +16,7 @@ import type { MeDto, PersonDto } from "@/lib/types";
 import { isolate } from "@/lib/bidi";
 import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page";
 import { AlreadyHaveDivvy } from "@/components/identity/already-have-divvy";
+import { PASSKEY_AUTOFILL, usePasskeyAutofill } from "@/components/identity/passkey-autofill";
 import { InAppBrowserNotice } from "@/components/in-app-browser-notice";
 
 interface GroupPreview {
@@ -119,6 +120,19 @@ export default function JoinPage() {
     if (signedInHere) joinButton.current?.focus({ preventScroll: true });
   }, [signedInHere]);
 
+  /*
+   * Someone who said they're new, but whose phone holds a Divvy passkey (Face
+   * ID that came across with iCloud or Google), is offered it above the
+   * keyboard in the name box (RULES G5). Picking it signs them in, as "I
+   * already have Divvy" would have, and they join as themselves.
+   */
+  const autofill = usePasskeyAutofill(Boolean(preview) && me === null && arrival === "new", (signedIn) => {
+    haptic([10, 40, 10]);
+    toast({ tone: "success", title: "Welcome back" });
+    setMe(signedIn);
+    setSignedInHere(true);
+  });
+
   const join = async (claim?: string | null) => {
     setJoining(true);
     try {
@@ -145,7 +159,10 @@ export default function JoinPage() {
 
   /** New arrival: create the identity, then redeem the code in one go. */
   const createAndJoin = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || autofill.signingIn) return;
+    // A new account from here on, so a passkey picked now would sign in to
+    // a different one.
+    autofill.stop();
     setJoining(true);
     try {
       const created = await api.post<{ me: MeDto; recoveryKey: string }>("/api/identity", {
@@ -357,6 +374,9 @@ export default function JoinPage() {
                   onKeyDown={(event) => void (event.key === "Enter" && createAndJoin())}
                   ref={nameField}
                   placeholder="Priya"
+                  // Has the phone offer a Divvy passkey above the keyboard
+                  // (usePasskeyAutofill).
+                  autoComplete={PASSKEY_AUTOFILL}
                   enterKeyHint="go"
                   className="h-12 min-w-0 flex-1 rounded-[var(--radius-md)] border border-field-edge bg-surface-2 px-4 text-input font-medium text-text outline-none transition placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
                 />
@@ -392,7 +412,8 @@ export default function JoinPage() {
           variant="primary"
           size="lg"
           fullWidth
-          loading={joining}
+          // Busy, too, while a passkey picked above the keyboard is checked.
+          loading={joining || autofill.signingIn}
           disabled={!me && !name.trim()}
           onClick={() => void (me ? join(claimId) : createAndJoin())}
         >

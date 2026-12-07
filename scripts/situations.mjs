@@ -164,6 +164,212 @@ console.log("\nA new phone, with the key saved as a file");
 }
 
 // ---------------------------------------------------------------------------
+// RULES G5: on a new phone, Face ID that came across with iCloud or Google is
+// offered above the keyboard, in the name box, before a second account can be
+// made. The browser's pretend Face ID stands in for the phone's: it picks the
+// passkey the moment it's offered, as someone tapping it would.
+console.log("\nA new phone, with Face ID that came across with iCloud or Google");
+{
+  // The whole browser, as for the screen pictures: the offer is part of its
+  // autofill.
+  const full = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: "chromium" });
+  /**
+   * A phone. With `faceId`, it has the pretend Face ID, holding `passkey` if
+   * given. Without, it's a phone with no Divvy passkey: the browser keeps the
+   * offer open and shows nothing, as a real one does. With `slowConnection`,
+   * the challenge for the offer takes 2 seconds to arrive, and making an
+   * account 4. Notes each
+   * time the page asks for a passkey, and whether that was taken back, and
+   * each account the phone makes.
+   */
+  const aPhone = async ({ faceId = false, passkey, slowConnection = false } = {}) => {
+    // Slowing it needs the offline helper out of the way: it answers before
+    // the test can hold the answer back.
+    const ctx = await full.newContext(slowConnection ? { ...phone, serviceWorkers: "block" } : phone);
+    await ctx.addInitScript(() => {
+      const ask = navigator.credentials.get.bind(navigator.credentials);
+      window.__asked = [];
+      navigator.credentials.get = (options) => {
+        const request = { aboveKeyboard: options?.mediation === "conditional", stopped: false };
+        options?.signal?.addEventListener("abort", () => (request.stopped = true));
+        window.__asked.push(request);
+        return ask(options);
+      };
+    });
+    const page = await ctx.newPage();
+    page.on("pageerror", (error) => errors.push(error.message));
+    const made = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/api/identity") made.push(request.url());
+    });
+    const held = { ctx, page, made };
+    if (slowConnection) {
+      const slow = (ms) => async (route) => {
+        if (route.request().method() === "POST" || route.request().url().includes("/passkeys/")) await new Promise((resolve) => setTimeout(resolve, ms));
+        return route.continue();
+      };
+      await page.route("**/api/identity/passkeys/auth", slow(2000));
+      await page.route("**/api/identity", slow(4000));
+    }
+    if (faceId) {
+      held.cdp = await ctx.newCDPSession(page);
+      await held.cdp.send("WebAuthn.enable");
+      held.authenticatorId = (
+        await held.cdp.send("WebAuthn.addVirtualAuthenticator", {
+          options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+        })
+      ).authenticatorId;
+      if (passkey) await held.cdp.send("WebAuthn.addCredential", { authenticatorId: held.authenticatorId, credential: passkey });
+    }
+    return held;
+  };
+  /**
+   * The passkey as it is on this phone, to carry to the next, as iCloud or
+   * Google would. With its count of uses: the server refuses a passkey whose
+   * count goes back, as a copied one's would.
+   */
+  const passkeyOn = async (held) => (await held.cdp.send("WebAuthn.getCredentials", { authenticatorId: held.authenticatorId })).credentials[0];
+  const asked = (page) => page.evaluate(() => window.__asked ?? []);
+  const nameBox = (page) => page.getByLabel("Your name");
+
+  // The old phone: someone new sets Divvy up, with Face ID. Nothing on it yet
+  // for the name box to offer.
+  const old = await aPhone({ faceId: true });
+  await old.page.goto(BASE, { waitUntil: "networkidle" });
+  check(
+    "this browser can offer a passkey above the keyboard",
+    await old.page.evaluate(async () => (await PublicKeyCredential.isConditionalMediationAvailable?.()) === true),
+  );
+  await button(old.page, "Get started").click();
+  await nameBox(old.page).waitFor({ timeout: 8000 });
+  await until(async () => (await asked(old.page)).length > 0);
+  const firstAsk = await asked(old.page);
+  check("the name box asks the phone for a Divvy passkey to offer", firstAsk.length === 1 && firstAsk[0].aboveKeyboard, JSON.stringify(firstAsk));
+  check("and is marked for one", (await nameBox(old.page).getAttribute("autocomplete")) === "username webauthn");
+  await old.page.waitForTimeout(1000);
+  check("with none on the phone, nothing happens: still the name, signed out", (await nameBox(old.page).isVisible()) && (await whoAmI(old.page)) === null);
+  await nameBox(old.page).fill("Oona Old");
+  await button(old.page, "Continue").click();
+  await button(old.page, "Use Face ID or fingerprint").click({ timeout: 15000 });
+  await until(async () => Boolean(await passkeyOn(old)), 10000);
+  await old.page.waitForLoadState("networkidle");
+  const oona = await whoAmI(old.page);
+  check("Continue makes the account, and Face ID is set up for it", oona !== null && old.made.length === 1 && Boolean(await passkeyOn(old)));
+  await post(old.page, "/api/groups", { name: "Oona's flat", currency: "EUR" });
+  let passkey = await passkeyOn(old);
+  await old.ctx.close();
+
+  // The new phone: the same passkey, come across with iCloud or Google. Oona
+  // taps Get started, as she did on the old one.
+  const next = await aPhone({ faceId: true, passkey });
+  await next.page.goto(BASE, { waitUntil: "networkidle" });
+  const welcomed = next.page.getByText("Welcome back").first().waitFor({ timeout: 10000 }).then(() => true, () => false);
+  await button(next.page, "Get started").click();
+  await next.page.getByText("Oona's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("picking it above the keyboard signs in as the same person", (await whoAmI(next.page)) === oona);
+  check("the first time, making no second account", (await asked(next.page)).length === 1 && next.made.length === 0);
+  check("and says Welcome back", await welcomed);
+  check("Home shows their group", (await groupsOf(next.page)) === 1 && (await text(next.page)).includes("Oona's flat"), (await text(next.page)).slice(0, 160));
+  passkey = await passkeyOn(next);
+  await next.ctx.close();
+
+  // An invite opened on the new phone, where Oona taps "I'm new to Divvy".
+  const host = await account("Hal");
+  const code = await host.page.evaluate(async (id) => (await (await fetch(`/api/groups/${id}`)).json()).group.inviteCode, host.groupId);
+  const invited = await aPhone({ faceId: true, passkey });
+  await invited.page.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
+  await button(invited.page, /new to Divvy/).click();
+  await invited.page.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
+  check("the invite's name box offers it too, and picking it signs in", /Joining as\s+Oona Old/.test(await text(invited.page)), (await text(invited.page)).slice(0, 160));
+  check("the first time", (await asked(invited.page)).length === 1);
+  await button(invited.page, /^Join /).click();
+  await invited.page.waitForURL(/\/groups\//, { timeout: 10000 }).catch(() => {});
+  check("Join then joins as the same person", /\/groups\//.test(invited.page.url()) && (await whoAmI(invited.page)) === oona, invited.page.url());
+  check("who now has both groups, and still one account", (await groupsOf(invited.page)) === 2 && invited.made.length === 0);
+  passkey = await passkeyOn(invited);
+  await invited.ctx.close();
+
+  // Someone new, with no Divvy passkey on their phone: the offer waits,
+  // unseen, until they go back or carry on.
+  const newcomer = await aPhone();
+  await newcomer.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(newcomer.page, "Get started").click();
+  await nameBox(newcomer.page).waitFor({ timeout: 8000 });
+  await until(async () => (await asked(newcomer.page)).length > 0);
+  await newcomer.page.waitForTimeout(1000);
+  check("with no passkey, the offer waits unseen", (await asked(newcomer.page)).length === 1 && !(await asked(newcomer.page))[0].stopped);
+  await button(newcomer.page, "Back").click();
+  await until(async () => (await asked(newcomer.page))[0]?.stopped === true);
+  check("Back takes it away", (await asked(newcomer.page))[0]?.stopped === true);
+  await button(newcomer.page, "Get started").click();
+  await nameBox(newcomer.page).waitFor({ timeout: 8000 });
+  await until(async () => (await asked(newcomer.page)).length > 1);
+  check("coming back offers it again", (await asked(newcomer.page)).length === 2 && !(await asked(newcomer.page))[1].stopped);
+  await nameBox(newcomer.page).fill("Nell New");
+  await button(newcomer.page, "Continue").click();
+  await until(async () => (await whoAmI(newcomer.page)) !== null, 10000);
+  const nell = await whoAmI(newcomer.page);
+  check("Continue takes it away and makes the new account", (await asked(newcomer.page))[1]?.stopped === true && nell !== null && nell !== oona && newcomer.made.length === 1);
+  await newcomer.ctx.close();
+
+  // Someone quick, on a slow connection: Continue tapped while the offer's
+  // challenge is still on its way, and it arrives while the account is still
+  // being made, under a name box still on screen. It mustn't start then, or a
+  // pick could sign in to another account over the one being made.
+  const quick = await aPhone({ slowConnection: true });
+  await quick.page.goto(BASE, { waitUntil: "networkidle" });
+  const challenge = quick.page.waitForRequest((request) => request.url().includes("/api/identity/passkeys/auth"), { timeout: 8000 });
+  await button(quick.page, "Get started").click();
+  await challenge;
+  await nameBox(quick.page).fill("Quinn Quick");
+  await button(quick.page, "Continue").click();
+  await until(async () => (await whoAmI(quick.page)) !== null, 15000);
+  await quick.page.waitForTimeout(1000);
+  check("Continue before the offer is ready: it never starts", (await asked(quick.page)).length === 0 && quick.made.length === 1, JSON.stringify(await asked(quick.page)));
+  await quick.ctx.close();
+
+  const joiner = await aPhone();
+  await joiner.page.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
+  await button(joiner.page, /new to Divvy/).click();
+  const priya = joiner.page.getByPlaceholder("Priya");
+  await priya.waitFor({ timeout: 8000 });
+  await until(async () => (await asked(joiner.page)).length > 0);
+  check(
+    "the invite's name box is marked for a passkey, and offers one",
+    (await priya.getAttribute("autocomplete")) === "username webauthn" && (await asked(joiner.page))[0]?.aboveKeyboard === true,
+  );
+  await priya.fill("Jo Joiner");
+  await button(joiner.page, /^Join /).click();
+  await until(async () => (await whoAmI(joiner.page)) !== null, 10000);
+  const jo = await whoAmI(joiner.page);
+  check("Join takes it away and makes the new account", (await asked(joiner.page))[0]?.stopped === true && jo !== null && jo !== oona && joiner.made.length === 1);
+  await joiner.ctx.close();
+
+  // A pick that fails, as when the name step was left open longer than the 5
+  // minutes the server gives a passkey to answer in. The server's answer is
+  // made up here, in its own words; the second pick reaches it as usual.
+  const late = await aPhone({ faceId: true, passkey });
+  let failOnce = true;
+  await late.page.route("**/api/identity/passkeys/auth", (route) => {
+    if (route.request().method() !== "POST" || !failOnce) return route.continue();
+    failOnce = false;
+    return route.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ error: "That took too long. Please try again." }) });
+  });
+  await late.page.goto(BASE, { waitUntil: "networkidle" });
+  const toldWhy = late.page.getByText("That took too long. Please try again.").first().waitFor({ timeout: 10000 }).then(() => true, () => false);
+  await button(late.page, "Get started").click();
+  check("a pick that fails says why", await toldWhy);
+  await late.page.getByText("Oona's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  const lateAsks = await asked(late.page);
+  check("and it's offered again, with a fresh request", lateAsks.length === 2 && lateAsks.every((a) => a.aboveKeyboard), JSON.stringify(lateAsks));
+  check("which then signs in, still with no second account", (await whoAmI(late.page)) === oona && late.made.length === 0);
+  await late.ctx.close();
+
+  await host.ctx.close();
+  await full.close();
+}
+
+// ---------------------------------------------------------------------------
 console.log("\nDeleting an account, confirmed with the key file");
 {
   const { ctx, page } = await fresh();
