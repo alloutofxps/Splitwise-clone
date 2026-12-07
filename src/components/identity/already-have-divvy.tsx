@@ -11,6 +11,7 @@ import { LOST_KEY_HELP, SIGN_IN_CODE_HELP, claimSignInCode } from "@/lib/client/
 import { findRecoveryKey } from "@/lib/recovery-key";
 import type { MeDto } from "@/lib/types";
 import { KeyInput } from "./key-input";
+import { FaceIdOffer, type SignedInWith } from "./face-id-offer";
 
 /**
  * The invite page, for someone who already has Divvy.
@@ -44,6 +45,8 @@ export function AlreadyHaveDivvy({
   const [key, setKey] = React.useState("");
   const [signInCode, setSignInCode] = React.useState("");
   const title = React.useRef<HTMLParagraphElement>(null);
+  // Signed in with the key or a code, and asked about Face ID before joining.
+  const [offer, setOffer] = React.useState<{ me: MeDto; via: SignedInWith } | null>(null);
 
   // The button that was tapped has gone, so keyboard and screen reader users
   // carry on from here.
@@ -66,10 +69,15 @@ export function AlreadyHaveDivvy({
     };
   }, []);
 
-  const signedIn = (me: MeDto) => {
+  /**
+   * Signed in. With the key or a code, on a phone that has Face ID or a
+   * fingerprint, it's offered once before they join (RULES G6).
+   */
+  const signedIn = (me: MeDto, via?: SignedInWith) => {
     haptic([10, 40, 10]);
     toast({ tone: "success", title: "Welcome back" });
-    onSignedIn(me);
+    if (via && passkeyReady) setOffer({ me, via });
+    else onSignedIn(me);
   };
 
   const copy = async () => {
@@ -110,7 +118,7 @@ export function AlreadyHaveDivvy({
       const { me } = await api.post<{ me: MeDto }>("/api/identity/restore", {
         recoveryKey: findRecoveryKey(key) ?? key.trim(),
       });
-      signedIn(me);
+      signedIn(me, "key");
     } catch (caught) {
       toast({
         tone: "error",
@@ -125,7 +133,7 @@ export function AlreadyHaveDivvy({
     if (!signInCode.trim() || signingIn) return;
     setSigningIn(true);
     try {
-      signedIn(await claimSignInCode(signInCode));
+      signedIn(await claimSignInCode(signInCode), "code");
     } catch (caught) {
       toast({
         tone: "error",
@@ -135,6 +143,14 @@ export function AlreadyHaveDivvy({
       setSigningIn(false);
     }
   };
+
+  if (offer) {
+    return (
+      <FaceIdOffer via={offer.via} onDone={() => onSignedIn(offer.me)}>
+        {children}
+      </FaceIdOffer>
+    );
+  }
 
   if (typing === "code") {
     return (

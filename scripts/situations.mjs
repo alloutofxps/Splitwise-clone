@@ -365,6 +365,120 @@ console.log("\nA new phone, with Face ID that came across with iCloud or Google"
   check("which then signs in, still with no second account", (await whoAmI(late.page)) === oona && late.made.length === 0);
   await late.ctx.close();
 
+  // -------------------------------------------------------------------------
+  // RULES G6: signed in on a new phone with the key or a code, Divvy offers
+  // Face ID there, once.
+  console.log("\nA new phone, signed in with the key or a code, then offered Face ID");
+  const kai = await account("Kai");
+  const devicesOf = (page) => page.evaluate(async () => (await (await fetch("/api/identity/devices")).json()).passkeys ?? []);
+  const offered = async (page, what) => {
+    const title = page.getByRole("heading", { name: `Skip the ${what} next time` });
+    await title.waitFor({ timeout: 10000 }).catch(() => {});
+    return title.isVisible();
+  };
+
+  // With the key, on a phone with Face ID and nothing on it for Divvy.
+  const withKey = await aPhone({ faceId: true });
+  await withKey.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(withKey.page, "I already use Divvy").click();
+  await signInWithKey(withKey.page, kai.key);
+  check("signing in with the key offers Face ID next", await offered(withKey.page, "key"));
+  check("already signed in behind it", (await whoAmI(withKey.page)) === kai.id);
+  check(
+    "the offer takes keyboard focus, for a screen reader",
+    await withKey.page.evaluate(() => document.activeElement?.textContent === "Skip the key next time"),
+  );
+  await button(withKey.page, "Use Face ID or fingerprint").click();
+  await until(async () => Boolean(await passkeyOn(withKey)), 10000);
+  await withKey.page.getByText("Kai's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("Use Face ID sets it up and goes on to Home", Boolean(await passkeyOn(withKey)) && (await text(withKey.page)).includes("Kai's flat"), (await text(withKey.page)).slice(0, 160));
+  check("Divvy has the passkey for this account", (await devicesOf(withKey.page)).length === 1);
+  await withKey.page.reload({ waitUntil: "networkidle" });
+  await withKey.page.waitForTimeout(800);
+  check("and doesn't ask again", !(await text(withKey.page)).includes("Skip the"));
+  let kaiPasskey = await passkeyOn(withKey);
+  await withKey.ctx.close();
+
+  // Next time, on another phone with it, Face ID is the way in, with no offer.
+  const nextTime = await aPhone({ faceId: true, passkey: kaiPasskey });
+  await nextTime.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(nextTime.page, "Get started").click();
+  await nextTime.page.getByText("Kai's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("next time, Face ID signs in", (await whoAmI(nextTime.page)) === kai.id && nextTime.made.length === 0);
+  check("and signing in with Face ID never offers it", !(await text(nextTime.page)).includes("Skip the"));
+  kaiPasskey = await passkeyOn(nextTime);
+  await nextTime.ctx.close();
+
+  // Not now.
+  const notNow = await aPhone({ faceId: true });
+  await notNow.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(notNow.page, "I already use Divvy").click();
+  await signInWithKey(notNow.page, kai.key);
+  await offered(notNow.page, "key");
+  await button(notNow.page, "Not now").click();
+  await notNow.page.getByText("Kai's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("Not now goes on to Home", (await text(notNow.page)).includes("Kai's flat"));
+  check("without making a passkey", !(await passkeyOn(notNow)) && (await devicesOf(notNow.page)).length === 1);
+  await notNow.page.reload({ waitUntil: "networkidle" });
+  await notNow.page.waitForTimeout(800);
+  check("and it isn't asked again", !(await text(notNow.page)).includes("Skip the") && (await text(notNow.page)).includes("Kai's flat"));
+  await notNow.ctx.close();
+
+  // With a sign-in code from a phone that's signed in.
+  const link = await post(kai.page, "/api/identity/link", {});
+  const withCode = await aPhone({ faceId: true });
+  await withCode.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(withCode.page, "I already use Divvy").click();
+  await button(withCode.page, "Sign in with a code").click({ timeout: 8000 });
+  await withCode.page.getByLabel("Your sign-in code").fill(link.code);
+  await withCode.page.getByRole("button", { name: "Sign in", exact: true }).click();
+  check("signing in with a code offers it too, in its own words", await offered(withCode.page, "code"));
+  await button(withCode.page, "Not now").click();
+  await withCode.page.getByText("Kai's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("as the same person", (await whoAmI(withCode.page)) === kai.id);
+  await withCode.ctx.close();
+
+  // A phone without Face ID or a fingerprint goes straight on.
+  const noFaceId = await aPhone();
+  await noFaceId.ctx.addInitScript(() => {
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => false;
+  });
+  await noFaceId.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(noFaceId.page, "I already use Divvy").click();
+  await signInWithKey(noFaceId.page, kai.key);
+  await noFaceId.page.getByText("Kai's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("with no Face ID or fingerprint, the key goes straight to Home", (await text(noFaceId.page)).includes("Kai's flat") && !(await text(noFaceId.page)).includes("Skip the"));
+  await noFaceId.ctx.close();
+
+  // A phone that already holds Kai's passkey, signed in with the key anyway.
+  const hasIt = await aPhone({ faceId: true, passkey: kaiPasskey });
+  await hasIt.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(hasIt.page, "I already use Divvy").click();
+  await signInWithKey(hasIt.page, kai.key);
+  await offered(hasIt.page, "key");
+  const already = hasIt.page.getByText("Face ID or fingerprint is already set up here").first().waitFor({ timeout: 10000 }).then(() => true, () => false);
+  await button(hasIt.page, "Use Face ID or fingerprint").click();
+  check("where it's already set up, it says so", await already);
+  await hasIt.page.getByText("Kai's flat").first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("and goes on, with no second passkey", (await text(hasIt.page)).includes("Kai's flat") && (await devicesOf(hasIt.page)).length === 1);
+  await hasIt.ctx.close();
+
+  // An invite, opened on a new phone by someone who already uses Divvy.
+  const joining = await aPhone({ faceId: true });
+  await joining.page.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
+  await button(joining.page, "I already use Divvy").click();
+  await button(joining.page, "Sign in with a recovery key").click({ timeout: 8000 });
+  await joining.page.getByPlaceholder("dvy_…").fill(kai.key);
+  await joining.page.getByRole("button", { name: "Sign in", exact: true }).click();
+  check("on an invite, the key offers Face ID before joining", await offered(joining.page, "key"));
+  check("with the group still shown above it", (await text(joining.page)).includes("Hal's flat"), (await text(joining.page)).slice(0, 160));
+  await button(joining.page, "Not now").click();
+  await button(joining.page, /^Join /).click({ timeout: 10000 });
+  await joining.page.waitForURL(/\/groups\//, { timeout: 10000 }).catch(() => {});
+  check("then Join joins as the same person", /\/groups\//.test(joining.page.url()) && (await whoAmI(joining.page)) === kai.id, joining.page.url());
+  await joining.ctx.close();
+  await kai.ctx.close();
+
   await host.ctx.close();
   await full.close();
 }

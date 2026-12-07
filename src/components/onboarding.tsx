@@ -48,6 +48,7 @@ import type { MeDto } from "@/lib/types";
 import { FlowMap } from "./flow/flow-map";
 import { ShareKeyButton } from "./identity/share-key-button";
 import { KeyInput } from "./identity/key-input";
+import { FaceIdOffer, type SignedInWith } from "./identity/face-id-offer";
 import { PASSKEY_AUTOFILL, usePasskeyAutofill } from "./identity/passkey-autofill";
 import { findRecoveryKey } from "@/lib/recovery-key";
 import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page";
@@ -66,7 +67,7 @@ import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page"
  * too late.
  */
 
-type Step = "welcome" | "profile" | "protect" | "recovery" | "restore" | "code";
+type Step = "welcome" | "profile" | "protect" | "recovery" | "restore" | "code" | "face-id";
 
 
 export function Onboarding({ onFinished }: { onFinished: () => void }) {
@@ -88,6 +89,30 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
     !resumed ? "welcome" : shouldAskHowToProtectFirst() ? "protect" : "recovery",
   );
   const [recoveryKey, setRecoveryKey] = React.useState<string | null>(resumed);
+  const [signedInWith, setSignedInWith] = React.useState<SignedInWith>("key");
+
+  const router = useRouter();
+
+  /*
+   * Signed in on this phone with the key or a code: Face ID is offered here
+   * once, where the phone has it (RULES G6). Setup stays on screen until
+   * `onFinished` (app-gate.tsx), so the offer can come after signing in.
+   *
+   * The page is refreshed for the new sign-in once, on the way out, as the
+   * app takes over from setup.
+   */
+  const backIn = () => {
+    router.refresh();
+    onFinished();
+  };
+  const signedIn = async (via: SignedInWith) => {
+    if (await hasPlatformAuthenticator()) {
+      setSignedInWith(via);
+      setStep("face-id");
+    } else {
+      backIn();
+    }
+  };
 
   return (
     <KeyboardPage className="relative mx-auto flex min-h-[100dvh] w-full max-w-[440px] flex-col px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,var(--top-safe))]">
@@ -132,13 +157,19 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
 
         {step === "restore" ? (
           <StepShell key="restore">
-            <RestoreStep onBack={() => setStep("welcome")} onFinished={onFinished} />
+            <RestoreStep onBack={() => setStep("welcome")} onSignedIn={() => signedIn("key")} />
           </StepShell>
         ) : null}
 
         {step === "code" ? (
           <StepShell key="code">
-            <CodeStep onBack={() => setStep("welcome")} onFinished={onFinished} />
+            <CodeStep onBack={() => setStep("welcome")} onSignedIn={() => signedIn("code")} />
+          </StepShell>
+        ) : null}
+
+        {step === "face-id" ? (
+          <StepShell key="face-id">
+            <FaceIdOffer via={signedInWith} onDone={backIn} />
           </StepShell>
         ) : null}
       </AnimatePresence>
@@ -787,8 +818,7 @@ function RecoveryStep({
 
 // ---------------------------------------------------------------------------
 
-function CodeStep({ onBack, onFinished }: { onBack: () => void; onFinished: () => void }) {
-  const router = useRouter();
+function CodeStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: () => Promise<void> }) {
   const toast = useToast();
   const client = useQueryClient();
   const [code, setCode] = React.useState("");
@@ -802,8 +832,7 @@ function CodeStep({ onBack, onFinished }: { onBack: () => void; onFinished: () =
       await client.invalidateQueries();
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Welcome back" });
-      router.refresh();
-      onFinished();
+      await onSignedIn();
     } catch (error) {
       toast({
         tone: "error",
@@ -858,8 +887,7 @@ function CodeStep({ onBack, onFinished }: { onBack: () => void; onFinished: () =
   );
 }
 
-function RestoreStep({ onBack, onFinished }: { onBack: () => void; onFinished: () => void }) {
-  const router = useRouter();
+function RestoreStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: () => Promise<void> }) {
   const toast = useToast();
   const client = useQueryClient();
   const [key, setKey] = React.useState("");
@@ -874,8 +902,7 @@ function RestoreStep({ onBack, onFinished }: { onBack: () => void; onFinished: (
       await client.invalidateQueries();
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Welcome back" });
-      router.refresh();
-      onFinished();
+      await onSignedIn();
     } catch (error) {
       toast({
         tone: "error",
