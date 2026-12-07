@@ -405,4 +405,15 @@ None. No new services, no new packages, no fees.
   Face ID again said "That didn't work", because the phone already held the
   passkey. Setup now asks the server whether that passkey is saved to Apple
   or Google, and carries on from there.
-- **Next:** Phase 6.1, "I can't get in" on the sign-in screen.
+- **Phase 6.1:** every sign-in screen has "I can't get in": the welcome
+  screen once the ways to sign in show (it replaces "Something wrong? Tell
+  us" there), the key and code screens, and the invite page's three views.
+  It opens the "Something wrong?" form as "Can't get in?", which works
+  signed out. It first says how to get a code from another device, then
+  asks for a name and how to reach them. Your phone says "Someone can't
+  get in". The key screen no longer says an account can't be got back.
+- **Found in 6.1, not fixed yet:** going Back from the key or code screen
+  folds the welcome screen's sign-in choices away again, so someone has to
+  tap "I already use Divvy" a second time.
+- **Next:** Phase 6.2, the written way to make a one-time sign-in code from
+  the server.
