@@ -677,6 +677,18 @@ function ProtectStep({
       toast({ tone: "success", title: "You can get back in with your face or fingerprint" });
       finish();
     } catch (error) {
+      // The phone already holds this account's passkey: made a moment ago,
+      // before the page was reloaded. Carry on from where that left off.
+      const saved = (error as { name?: string })?.name === "InvalidStateError" ? await passkeySaved().catch(() => undefined) : undefined;
+      if (saved === false) {
+        onOnlyHere();
+        return;
+      }
+      if (saved !== undefined) {
+        toast({ tone: "success", title: "Face ID or fingerprint is already set up here" });
+        finish();
+        return;
+      }
       if (!(error instanceof PasskeyCancelled)) {
         toast({
           tone: "error",
@@ -724,6 +736,18 @@ function ProtectStep({
       </div>
     </div>
   );
+}
+
+/**
+ * Whether this account's passkey reaches a new phone, as the server recorded
+ * it: true when one is saved to an Apple or Google account, false when the
+ * only ones are on their own phone, null when the phone never said.
+ */
+async function passkeySaved(): Promise<boolean | null> {
+  const { passkeys } = await api.get<{ passkeys: { backedUp: boolean | null }[] }>("/api/identity/devices");
+  if (passkeys.some((passkey) => passkey.backedUp === true)) return true;
+  if (passkeys.some((passkey) => passkey.backedUp === false)) return false;
+  return null;
 }
 
 /**
