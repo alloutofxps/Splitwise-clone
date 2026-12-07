@@ -97,6 +97,9 @@ async function seed(browser) {
     sessionStorage.removeItem("divvy-recovery-key");
     // Its key shown to work, so Home has no "Back up your account" (server/way-back.ts).
     await call("/api/identity/recovery/check", "POST", { recoveryKey: made.recoveryKey });
+    // What's new read, so nothing opens over Home by itself and You has no dot:
+    // the pictures stay the same as news is added (lib/whats-new.ts).
+    await call("/api/whats-new/read", "POST", {});
     const day = (n) => new Date(now - n * 86400000).toISOString();
     const even = (total, ids) => ids.map((p, i) => ({ personId: p, amount: String(Math.floor(total / ids.length) + (i < total % ids.length ? 1 : 0)) }));
     const add = (groupId, members, amount, payer, description, categoryId, n) =>

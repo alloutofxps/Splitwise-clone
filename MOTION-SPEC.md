@@ -153,6 +153,11 @@ A panel's rise and drop are run by the browser itself, not by the app's
 scripts, so they stay smooth while the app is busy saving
 (`components/ui/sheet.tsx`). A panel exists only while it's open or leaving.
 
+One panel opens without a tap: important news in What's new
+(`components/news-on-open.tsx`), once, on Home, 700ms after Home appears so
+its own arrival has finished. It rises as any panel does, for the same
+reason, and never over another panel.
+
 ### Money
 Changes made inside a panel wait for it to leave (`components/ui/stage.ts`),
 then play in order: the panel leaves, the change lands, the money rolls.

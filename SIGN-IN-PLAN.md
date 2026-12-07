@@ -302,7 +302,9 @@ None. No new services, no new packages, no fees.
   person's OK each time) that makes a `DeviceLink` for a chosen person, prints
   only the code, records it and calls `notifyNewDevice`.
 - **What's new:** a list in code (`src/lib/whats-new.ts`) plus
-  `Person.whatsNewSeenAt`, set to "now" when an account is made.
+  `Person.whatsNewSeenAt`, when they last opened it. An item older than the
+  account isn't shown, so new accounts need nothing set. An item marked
+  `important` also opens by itself on Home (`components/news-on-open.tsx`).
 - **Before each PR,** run CLAUDE.md's checks: browser suites,
   keyboard-check, a11y-tree, long-text, sizes, and the approved pictures in
   Day and Night.
@@ -389,4 +391,13 @@ None. No new services, no new packages, no fees.
   see it, so new people start with "Nothing new yet". The first item is
   "Never lose your account", with "Back up now" for anyone not backed up.
   The privacy page now lists what you've read (Activity and What's new).
-- **Next:** Phase 5.2, the one-time sheet.
+- **Phase 5.2:** an item marked important opens by itself, once, the next
+  time Divvy opens on Home, a moment after Home has settled. It shows what's
+  unread, says "You can find this again under You, What’s new.", and counts as
+  read on every phone the moment it opens. It waits for the next visit when
+  this one began with setup or signing in, or with adding an expense, and it
+  never opens over another panel. "Back up now" there, and "Back up your
+  account" on Home, now open the recovery key or Your devices in You
+  directly, instead of leaving people to find the row further down.
+- **Phase 5 done.**
+- **Next:** Phase 6.1, "I can't get in" on the sign-in screen.

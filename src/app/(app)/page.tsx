@@ -303,7 +303,7 @@ function NeedsYou({ data }: { data: DashboardPayload }) {
       id: "backup",
       node: (
         <LinkRow
-          href="/account"
+          href="/account?back-up"
           icon={<ShieldCheck className="size-5" strokeWidth={1.75} />}
           title="Back up your account"
           caption="So you can get back in on a new phone · 1 minute"
@@ -433,7 +433,7 @@ function BackupNotice({ wayBack }: { wayBack: WayBack | undefined }) {
     <Section title="Needs you">
       <Rows>
         <LinkRow
-          href="/account"
+          href="/account?back-up"
           icon={<ShieldCheck className="size-5" strokeWidth={1.75} />}
           title="Back up your account"
           caption="So you can get back in on a new phone · 1 minute"

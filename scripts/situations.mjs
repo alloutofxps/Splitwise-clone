@@ -787,6 +787,122 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
 }
 
 // ---------------------------------------------------------------------------
+// SIGN-IN-PLAN section 6: something important opens by itself, once, the next
+// time Divvy opens on Home, and never on the visit where someone has just
+// signed in. "Back up now" there, and "Back up your account" on Home, open
+// what settles it rather than leaving them to find it.
+console.log("\nImportant news, shown once when Divvy opens");
+if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
+  const require = createRequire(path.join(process.cwd(), "package.json"));
+  const Database = require("better-sqlite3");
+  let file = process.env.DATABASE_URL.replace(/^file:/, "").split("?")[0];
+  if (!file.startsWith("/") && !/^[A-Za-z]:/.test(file)) file = path.join("prisma", file);
+  const db = new Database(file);
+
+  // Here since October, before the first item went out.
+  const backdate = (id) => db.prepare('UPDATE "Person" SET "createdAt" = ? WHERE "id" = ?').run(Date.parse("2026-10-01T09:00:00Z"), id);
+  const news = (page) => page.getByRole("dialog", { name: /What.s new/ });
+  const recoveryKey = (page) => page.getByRole("dialog", { name: "Recovery key" });
+  const openHome = (page) => page.goto(BASE, { waitUntil: "networkidle" });
+  const appears = (page) => news(page).waitFor({ timeout: 8000 }).then(() => true, () => false);
+  // Well past the moment it would have risen.
+  const staysAway = async (page) => {
+    await page.waitForTimeout(2500);
+    return (await news(page).count()) === 0;
+  };
+  // No Face ID offer after signing in, so the visit goes straight to Home.
+  const noFaceId = () => {
+    if (window.PublicKeyCredential) window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = () => Promise.resolve(false);
+  };
+
+  const yan = await account("Yan");
+  backdate(yan.id);
+  await openHome(yan.page);
+  check("someone here before it went out sees it by itself on Home", await appears(yan.page));
+  const shown = await news(yan.page).innerText().catch(() => "");
+  check(
+    "with the item, Back up now, and where to find it again",
+    /Never lose your account/.test(shown) && /Back up now/.test(shown) && /You can find this again under You, What’s new\./.test(shown),
+    shown.slice(0, 300),
+  );
+  await yan.page.keyboard.press("Escape");
+  await news(yan.page).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await openHome(yan.page);
+  check("it shows once, not the next time Divvy opens", await staysAway(yan.page));
+  await yan.page.goto(BASE + "/account", { waitUntil: "networkidle" });
+  check(
+    "and You shows it as read",
+    (await yan.page.getByRole("button", { name: /^What.s new/ }).locator('[aria-label="Unread"]').count()) === 0,
+  );
+  const other = await fresh({}, noFaceId);
+  await other.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(other.page, "I already use Divvy").click();
+  await signInWithKey(other.page, yan.key);
+  await openHome(other.page);
+  check("seen on one phone, it doesn't open on the next", (await whoAmI(other.page)) === yan.id && (await staysAway(other.page)));
+  await other.ctx.close();
+  await yan.ctx.close();
+
+  const zed = await account("Zed");
+  backdate(zed.id);
+  await openHome(zed.page);
+  await appears(zed.page);
+  await news(zed.page).getByRole("button", { name: "Back up now" }).click();
+  await recoveryKey(zed.page).waitFor({ timeout: 8000 }).catch(() => {});
+  check(
+    "Back up now goes to You with the recovery key open",
+    new URL(zed.page.url()).pathname === "/account" && (await recoveryKey(zed.page).isVisible()),
+    zed.page.url(),
+  );
+  await until(async () => !zed.page.url().includes("back-up"));
+  check("and the address goes back to plain You", !zed.page.url().includes("back-up"), zed.page.url());
+  await zed.ctx.close();
+
+  const ama = await account("Ama");
+  await openHome(ama.page);
+  check("someone new has nothing open by itself", await staysAway(ama.page));
+  await ama.page.getByRole("link", { name: /Back up your account/ }).first().click();
+  await recoveryKey(ama.page).waitFor({ timeout: 8000 }).catch(() => {});
+  check("Home's Back up your account opens the recovery key too", await recoveryKey(ama.page).isVisible());
+  await ama.ctx.close();
+
+  const bo = await account("Bo");
+  backdate(bo.id);
+  await bo.page.goto(BASE + "/account", { waitUntil: "networkidle" });
+  await bo.page.getByRole("button", { name: /^What.s new/ }).click();
+  await appears(bo.page);
+  await bo.page.keyboard.press("Escape");
+  await news(bo.page).waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await openHome(bo.page);
+  check("read in You first, it doesn't open on Home", await staysAway(bo.page));
+  await bo.ctx.close();
+
+  const cy = await account("Cy");
+  backdate(cy.id);
+  const newPhone = await fresh({}, noFaceId);
+  await newPhone.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(newPhone.page, "I already use Divvy").click();
+  await signInWithKey(newPhone.page, cy.key);
+  await newPhone.page.getByRole("heading", { name: "Home" }).first().waitFor({ timeout: 10000 }).catch(() => {});
+  check(
+    "signing in on a new phone, it waits: not over that visit",
+    (await whoAmI(newPhone.page)) === cy.id && (await staysAway(newPhone.page)),
+    (await text(newPhone.page)).slice(0, 200),
+  );
+  await newPhone.page.reload({ waitUntil: "networkidle" });
+  check("but opens the next time Divvy does", await appears(newPhone.page));
+  check(
+    "without Back up now, since signing in with the key showed it works",
+    (await news(newPhone.page).getByRole("button", { name: "Back up now" }).count()) === 0,
+  );
+  await newPhone.ctx.close();
+  await cy.ctx.close();
+  db.close();
+} else {
+  console.log("    skipped: needs a local server and DATABASE_URL");
+}
+
+// ---------------------------------------------------------------------------
 console.log("\nA browser inside another app");
 {
   const owner = await account("Uma");

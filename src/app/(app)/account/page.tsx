@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, ChevronRight, Coins, Copy, Database, Download, EyeOff, FileText, GitMerge, Heart, KeyRound, LifeBuoy, LogOut, MessageCircleWarning, Monitor, MonitorSmartphone, Moon, Plus, Sparkles, Sun, Target, Trash2, TriangleAlert, Wallet, X } from "lucide-react";
 import { Sheet, ConfirmSheet } from "@/components/ui/sheet";
@@ -15,7 +15,7 @@ import { DevicesSheet } from "@/components/identity/devices-sheet";
 import { CombineSheet } from "@/components/identity/combine-sheet";
 import { ReportSheet } from "@/components/report-sheet";
 import { WhatsNewSheet } from "@/components/whats-new-sheet";
-import { unreadWhatsNew } from "@/lib/whats-new";
+import { unreadWhatsNew, whatsNewFor } from "@/lib/whats-new";
 import { ConfirmDeleteSheet } from "@/components/identity/confirm-delete";
 import { KeyInput } from "@/components/identity/key-input";
 import { findRecoveryKey } from "@/lib/recovery-key";
@@ -64,6 +64,21 @@ export default function AccountPage() {
   // it (server/way-back.ts), and if not, the quickest way to settle it.
   const wayBack = data?.wayBack;
   const [emojiOpen, setEmojiOpen] = React.useState(false);
+
+  // "Back up your account" on Home and "Back up now" in What's new arrive as
+  // /account?back-up, and open what settles it, as the row in Security and
+  // backup does, rather than leave them to find that row further down.
+  // Once the account is in; the address then goes back to plain /account.
+  const backUpAsked = useSearchParams().has("back-up");
+  const [backUpOpened, setBackUpOpened] = React.useState(false);
+  if (backUpAsked !== backUpOpened && (!backUpAsked || wayBack !== undefined)) {
+    setBackUpOpened(backUpAsked);
+    if (backUpAsked && wayBack === "check-face-id") setDevices(true);
+    else if (backUpAsked && wayBack === "check-key") setRecovery(true);
+  }
+  React.useEffect(() => {
+    if (backUpOpened) router.replace("/account", { scroll: false });
+  }, [backUpOpened, router]);
 
 
   if (isLoading || !data) {
@@ -405,7 +420,7 @@ export default function AccountPage() {
       <WhatsNewSheet
         open={whatsNew}
         onClose={() => setWhatsNew(false)}
-        createdAt={me.createdAt}
+        items={whatsNewFor(me.createdAt)}
         canDo={(action) => action === "back-up" && (wayBack === "check-face-id" || wayBack === "check-key")}
         onAction={() => {
           // The same as "Back up your account" in Security and backup.
