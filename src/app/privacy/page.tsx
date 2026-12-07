@@ -106,7 +106,7 @@ export default function PrivacyPage() {
           <li>The server&rsquo;s daily copies: within about a week, as it keeps the newest seven.</li>
           <li>The copy the server takes each time it starts, which happens with every update to Divvy: it keeps the newest five, so these are replaced as updates come out.</li>
         </LegalList>
-        <LegalText>A device that has not been used for six months is signed out automatically. Reports sent with Something wrong? are deleted after 90 days, or sooner if you delete your account.</LegalText>
+        <LegalText>A device that has not been used for 400 days is signed out automatically. Reports sent with Something wrong? are deleted after 90 days, or sooner if you delete your account.</LegalText>
       </LegalSection>
 
       <LegalSection title="Your choices and rights">

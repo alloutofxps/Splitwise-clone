@@ -238,7 +238,7 @@ jobs:
       - name: Feature checks
         run: node scripts/ui-features.mjs http://localhost:3000
 
-      # New phone, app removed, a lost key, 180 days unused, an in-app browser.
+      # New phone, app removed, a lost key, 400 days unused, an in-app browser.
       - name: Real situations
         run: node scripts/situations.mjs http://localhost:3000
 

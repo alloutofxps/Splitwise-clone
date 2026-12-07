@@ -2,13 +2,13 @@
  * The real situations people get into with signing in, walked through the real
  * screens (findings items 59 and 60).
  *
- * New phone, app removed and added back, a lost key, a phone unused for 180 days,
+ * New phone, app removed and added back, a lost key, a phone unused for 400 days,
  * and a browser inside another app. What can only be told on a real phone is
  * listed on the findings page, not pretended here.
  *
  *   node scripts/situations.mjs http://localhost:3000
  *
- * One section changes the test database directly, to make a sign-in look 180 days
+ * One section changes the test database directly, to make a sign-in look 400 days
  * old, so it only runs against this machine (DATABASE_URL, as for db-check.mjs).
  */
 import { createRequire } from "node:module";
@@ -684,7 +684,7 @@ console.log("\nA lost recovery key, signed in nowhere");
 }
 
 // ---------------------------------------------------------------------------
-console.log("\nA phone unused for 180 days");
+console.log("\nA phone unused for 400 days");
 if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
   const require = createRequire(path.join(process.cwd(), "package.json"));
   const Database = require("better-sqlite3");
@@ -697,16 +697,19 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
   await owner.page.goto(BASE, { waitUntil: "networkidle" });
   await owner.page.waitForTimeout(600);
 
-  age(owner.id, 179);
-  check("179 days on, still signed in", (await whoAmI(owner.page)) === owner.id);
+  // It was 180 days until December 2026 (SIGN-IN-PLAN decision 2).
+  age(owner.id, 200);
+  check("200 days on, still signed in", (await whoAmI(owner.page)) === owner.id);
+  age(owner.id, 399);
+  check("399 days on, still signed in", (await whoAmI(owner.page)) === owner.id);
   const touched = db.prepare('SELECT MAX("lastSeenAt") AS at FROM "Session" WHERE "personId" = ?').get(owner.id).at;
   check("and the clock starts again", Date.now() - Number(touched) < 3_600_000, String(touched));
 
-  age(owner.id, 181);
+  age(owner.id, 401);
   await owner.page.goto(BASE, { waitUntil: "networkidle" });
   await owner.page.waitForTimeout(800);
   const shown = await text(owner.page);
-  check("181 days on, signed out", (await whoAmI(owner.page)) === null);
+  check("401 days on, signed out", (await whoAmI(owner.page)) === null);
   check("and offered signing back in, not a new account first", /Already use Divvy\? Sign back in/.test(shown), shown.slice(0, 200));
   await signInWithKey(owner.page, owner.key);
   check("the key still works", (await whoAmI(owner.page)) === owner.id);

@@ -57,7 +57,7 @@ people can prove it; how the app tells us is written down).
 | P1 | Every action is allowed or refused correctly for each kind of person: owner, member, someone who left, a stranger, signed out. | Automated table of every route against every kind of person |
 | P2 | Nobody can read any amount, name or note from a group or friendship they are not in, by any route, id guessing or search. | Same table, plus id-guessing tests |
 | P3 | Someone who loses their phone can get back in: by a synced passkey, by another device, or by the recovery key. The app makes sure each person has at least one of these before they have anything to lose. | Browser walk-through of each path; reading the prompts |
-| P4 | A lost phone can be signed out from another device, and an unused device stops working after 180 days. | End-to-end test |
+| P4 | A lost phone can be signed out from another device, and an unused device stops working after 400 days (180 until December 2026, SIGN-IN-PLAN decision 2). | End-to-end test |
 | P5 | Invite links can be switched off and replaced, and a replaced link stops working at once. | End-to-end test |
 | P6 | The OWASP ASVS level 2 checklist is met, point by point, with evidence for each line. | `ASVS.md` |
 | P7 | Secrets never appear in logs, error messages, the page source or the repository. | Log and source scan |
