@@ -36,6 +36,11 @@ describe("the notification", () => {
     expect(messageForReport({ id: "r2", text: "Hi", signedIn: false }).title).toBe("Someone not signed in sent a report");
   });
 
+  it("says when someone can't get in, so it isn't read as a fault report", () => {
+    const message = messageForReport({ id: "r4", text: "I'm Sam, text me", signedIn: false, cantGetIn: true });
+    expect(message).toMatchObject({ title: "Someone can’t get in", body: "I'm Sam, text me", url: "/reports" });
+  });
+
   it("keeps a long report short, on one line", () => {
     const body = messageForReport({ id: "r3", text: `${"word ".repeat(60)}\n\nmore`, signedIn: true }).body;
     expect(body.length).toBe(120);

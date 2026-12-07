@@ -26,6 +26,7 @@ import { LOST_KEY_HELP, SIGN_IN_CODE_HELP, claimSignInCode } from "@/lib/client/
 import { wasSignedInHere } from "@/lib/client/returning";
 import { InAppBrowserNotice } from "./in-app-browser-notice";
 import { ReportSheet } from "./report-sheet";
+import { CantGetIn } from "./identity/cant-get-in";
 import {
   clearAskHowToProtectFirst,
   clearStashedRecoveryKey,
@@ -344,15 +345,22 @@ function Welcome({ onStart, onRestore, onCode }: { onStart: () => void; onRestor
         )}
       </div>
       )}
-      {/* Not being able to get in is often what's wrong, so it's here too. */}
-      <button
-        type="button"
-        onClick={() => setReporting(true)}
-        className="tap-44 relative mx-auto mt-3 py-1 text-body font-medium text-muted underline-offset-2 hover:underline"
-      >
-        Something wrong? Tell us
-      </button>
-      <ReportSheet open={reporting} onClose={() => setReporting(false)} />
+      {/* Not being able to get in is often what's wrong, so it's here too.
+          With the ways to sign in showing, it says so (SIGN-IN-PLAN 6.1). */}
+      {signInFirst || returning ? (
+        <CantGetIn className="mx-auto mt-3" />
+      ) : (
+        <>
+          <button
+            type="button"
+            onClick={() => setReporting(true)}
+            className="tap-44 relative mx-auto mt-3 py-1 text-body font-medium text-muted underline-offset-2 hover:underline"
+          >
+            Something wrong? Tell us
+          </button>
+          <ReportSheet open={reporting} onClose={() => setReporting(false)} />
+        </>
+      )}
     </div>
   );
 }
@@ -991,6 +999,7 @@ function CodeStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: () =
         enterKeyHint="go"
         className="mt-7 h-14 w-full rounded-[var(--radius-md)] border border-field-edge bg-surface-2 px-4 text-center font-mono text-title-lg font-medium text-text outline-none transition placeholder:font-medium placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
       />
+      <CantGetIn className="mt-2 self-start" />
 
       <KeyboardPageFooter className="mt-auto pt-8">
         <Button
@@ -1064,6 +1073,7 @@ function RestoreStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: (
         />
       </div>
       <p className="mt-2 text-caption leading-relaxed text-subtle">{LOST_KEY_HELP}</p>
+      <CantGetIn className="mt-1 self-start" />
 
       <KeyboardPageFooter className="mt-auto pt-8">
         <Button
