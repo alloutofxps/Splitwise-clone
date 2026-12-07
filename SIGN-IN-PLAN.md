@@ -382,5 +382,11 @@ None. No new services, no new packages, no fees.
   unused, up from 180, matching the cookie. The privacy page says 400 days
   instead of six months; RULES P4 and the ASVS checklist (3.3.2) say why.
 - **Phase 4 done.**
-- **Next:** Phase 5, telling the people already using Divvy ("What's new"
-  and the one-time sheet).
+- **Phase 5.1:** "What's new" is the first row in You's About, with a dot
+  while something in it is unread. Opening it marks it read on the server
+  (`Person.whatsNewSeenAt`), so the dot goes on every phone. The items are in
+  `lib/whats-new.ts`; someone whose account is newer than an item doesn't
+  see it, so new people start with "Nothing new yet". The first item is
+  "Never lose your account", with "Back up now" for anyone not backed up.
+  The privacy page now lists what you've read (Activity and What's new).
+- **Next:** Phase 5.2, the one-time sheet.

@@ -25,6 +25,8 @@ export interface MeDto extends PersonDto {
   defaultCurrency: string;
   inviteCode: string;
   createdAt: string;
+  /** When they last opened "What's new" in You, on any device (lib/whats-new.ts). */
+  whatsNewSeenAt: string | null;
   paymentMethods: PaymentMethodDto[];
   /** Whoever runs Divvy, who reads what's sent with "Something wrong?". */
   readsReports?: boolean;

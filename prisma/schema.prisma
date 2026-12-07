@@ -55,6 +55,10 @@ model Person {
   /// read, wherever they happened. Null until the first visit.
   activitySeenAt DateTime?
 
+  /// When this person last opened "What's new" in You. Items from before it,
+  /// and from before the account was made, are read. Null until the first visit.
+  whatsNewSeenAt DateTime?
+
   /// Set when the owner deleted their account. The row stays so other
   /// people's ledgers keep a name to render; everything personal is wiped.
   deletedAt DateTime?

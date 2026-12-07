@@ -20,6 +20,8 @@ export const dynamic = "force-dynamic";
  *   `divvy_webauthn` cookies.
  * - IP addresses: only server/rate-limit.ts, in memory.
  * - Error reports: api/client-errors. Notifications: server/push.ts.
+ * - What's been read: `Person.activitySeenAt` and `whatsNewSeenAt`, one time
+ *   each, set when Activity or What's new is opened.
  * - Something wrong? reports: api/reports and server/reports.ts (deleted after
  *   REPORT_KEEP_DAYS, and with the sender's account).
  * - On the device: lib/client/storage.ts, outbox.ts and the service worker's
@@ -53,6 +55,7 @@ export default function PrivacyPage() {
           <li><strong>Payment details.</strong> Any you choose to add, such as a UPI ID or bank account.</li>
           <li><strong>Budgets.</strong> Any budgets you set.</li>
           <li><strong>Sign-in information.</strong> A hashed copy of your recovery key, which cannot be turned back into the key, and when it last worked. For each passkey, its public key and whether your phone says it is backed up to your Apple, Google or password manager account. A list of the devices you are signed in on, described by browser and device type only. We use these to sign you in and to remind you to back up your account.</li>
+          <li><strong>What you&rsquo;ve read.</strong> When you last opened Activity and What&rsquo;s new, so nothing shows as new twice, on any of your devices.</li>
           <li><strong>Notification settings.</strong> If you turn on notifications, the delivery address your phone or browser provides for each device.</li>
           <li><strong>Reports you send.</strong> If you use <strong>Something wrong?</strong>, what you write, the screen you were on, the version of Divvy, your type of phone or browser, and your name in Divvy if you are signed in. Only the people who run Divvy see them.</li>
           <li><strong>Error reports.</strong> If Divvy fails on your device, the error message, the screen it happened on and the version of Divvy. Error reports do not include your name or anything you have added.</li>

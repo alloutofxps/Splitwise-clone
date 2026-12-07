@@ -80,7 +80,7 @@ are G1 to G10, because A is accessibility. Each says where it stands.
 | G7 | No update signs anyone out, or changes money, groups or history. | **Watch.** Read in each sign-in PR: none so far (#225 onwards) touched sessions, money, groups or history. Real phones tell us through "Something wrong? Tell us" |
 | G8 | Every way in that works today keeps working: a passkey, the recovery key, and the QR code from a phone that's already signed in. | **Passes.** `situations.mjs` (a new phone with the key, a new phone with the old one's QR code, the app removed and added back); `ui-features.mjs` (signing back in with a passkey from an invite) |
 | G9 | Any sign-in made for someone else (by the owner, or later by friends) tells the person's other devices, and leaves a record. | **Open.** Plan phases 6 and 7 |
-| G10 | Nothing new is stored about anyone beyond what's needed for this. No email, no phone number. | **Passes.** Reading `prisma/schema.prisma`: the only additions are whether a passkey is backed up (and whether the phone allows it to be), and when a key was last shown to work |
+| G10 | Nothing new is stored about anyone beyond what's needed for this. No email, no phone number. | **Passes.** Reading `prisma/schema.prisma`: the only additions are whether a passkey is backed up (and whether the phone allows it to be), when a key was last shown to work, and when What's new was last opened (phase 5, so it isn't new twice) |
 
 ## 4. Real phones
 

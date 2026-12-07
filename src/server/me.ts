@@ -35,6 +35,7 @@ export async function meDto(person: Person): Promise<MeDto> {
     defaultCurrency: person.defaultCurrency,
     inviteCode: person.inviteCode,
     createdAt: person.createdAt.toISOString(),
+    whatsNewSeenAt: person.whatsNewSeenAt?.toISOString() ?? null,
     paymentMethods: paymentMethods.map((m) => ({
       id: m.id,
       kind: m.kind,
