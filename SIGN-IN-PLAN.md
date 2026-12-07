@@ -370,5 +370,11 @@ None. No new services, no new packages, no fees.
   Where the phone already holds the account's passkey, it says so and makes
   no second one.
 - **Phase 3 done.**
-- **Next:** Phase 4, setup without "Not now", and staying signed in for
-  400 days.
+- **Phase 4.1:** signing up has no "Not now": "Protect your account" offers
+  Face ID or the key, and the key screen has no way past it but saving.
+  Without Face ID on the phone, it only talks about the key ("Save a
+  recovery key", not "instead"). Face ID that the phone didn't save to an
+  Apple or Google account gets "Save a recovery key too", which says why
+  and leads to the key screen. Someone who has just joined from an invite
+  sees the same screens with "Not now" still there, and Home keeps asking.
+- **Next:** Phase 4.2, staying signed in for 400 days.

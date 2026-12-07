@@ -197,7 +197,9 @@ opens a short explanation), and no exclamation marks.
     as "Your currency: EUR · Change".
 - **Protect your account (replaces the recovery-key wall):**
   - "Use Face ID / fingerprint to get back in on a new phone" creates a
-    passkey. "Not now" is allowed.
+    passkey. Since December 2026 there's no "Not now" when signing up
+    (SIGN-IN-PLAN decision 1); someone who joined from an invite still has
+    it. A passkey that stays on the phone asks for the key too.
   - The recovery key moves to **Account → Backup**.
   - Until a passkey or saved key exists, Home shows a quiet card: "Back up
     your account · 1 minute".

@@ -611,7 +611,7 @@ console.log("\nSign-up shows the recovery key");
   await signup.locator("input").first().fill("Keyholder");
   await signup.getByRole("button", { name: "Continue" }).click();
   // Sign-up now asks how to protect the account; take the recovery key.
-  await signup.getByRole("button", { name: "Save a recovery key instead" }).click({ timeout: 15000 });
+  await signup.getByRole("button", { name: "Save a recovery key" }).click({ timeout: 15000 });
 
   const step = signup.getByText("Save your recovery key");
   const shown = await step
@@ -965,7 +965,7 @@ console.log("\nThings that only show up on a phone");
   check("and stops saying it once there is one", (await p2.getByText("Type your name to continue").count()) === 0);
   await p2.getByRole("button", { name: /Continue|Next|Done/i }).first().click();
   // Sign-up now asks how to protect the account; take the recovery key.
-  await p2.getByRole("button", { name: "Save a recovery key instead" }).click({ timeout: 15000 });
+  await p2.getByRole("button", { name: "Save a recovery key" }).click({ timeout: 15000 });
   await p2.waitForTimeout(2500);
 
   // -- The recovery key did not survive going to a password manager --------

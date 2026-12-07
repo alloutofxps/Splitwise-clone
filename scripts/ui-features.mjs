@@ -328,25 +328,99 @@ console.log("\nPasting an invite into Join with a code");
 await page.keyboard.press("Escape");
 await page.waitForTimeout(500);
 
+// Signing up asks for a way back in, Face ID or the key, with no way past it
+// (SIGN-IN-PLAN decision 1). Joining from an invite still allows "Not now",
+// below.
 console.log("\nProtecting a new account");
 {
-  const fresh = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const p = await fresh.newPage();
-  await p.goto(BASE, { waitUntil: "networkidle" });
-  await p.getByRole("button", { name: "Get started" }).click();
-  await p.getByLabel("Your name").fill("Later Person");
-  await p.getByRole("button", { name: "Continue" }).click();
-  await p.getByText("Protect your account").waitFor({ timeout: 15000 });
-  check("sign-up asks how to protect the account", true);
-  check("with a recovery key as the other way", (await p.getByRole("button", { name: "Save a recovery key instead" }).count()) > 0);
-  await p.getByRole("button", { name: "Not now" }).click();
-  await p.waitForTimeout(2500);
-  const home = await p.locator("body").innerText();
-  check("Not now still gets you in", /Nothing owed yet|Get started/.test(home), home.slice(0, 100).replace(/\n/g, " | "));
-  check("and Home asks you to back up later", /Back up your account/.test(home));
-  const stash = await p.evaluate(() => sessionStorage.getItem("divvy-recovery-key"));
-  check("the unseen key isn't kept on the phone", stash === null, String(stash));
-  await fresh.close();
+  /**
+   * A phone at setup's "Protect your account". `faceId`: none, "saved" (to an
+   * Apple or Google account) or "this phone" (iCloud Keychain off).
+   */
+  const signUp = async (name, faceId) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    if (!faceId) {
+      await ctx.addInitScript(() => {
+        PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => false;
+      });
+    }
+    const p = await ctx.newPage();
+    p.on("pageerror", (error) => errors.push(error.message));
+    if (faceId) {
+      const cdp = await ctx.newCDPSession(p);
+      await cdp.send("WebAuthn.enable");
+      const saved = faceId === "saved";
+      await cdp.send("WebAuthn.addVirtualAuthenticator", {
+        options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, defaultBackupEligibility: saved, defaultBackupState: saved },
+      });
+    }
+    await p.goto(BASE, { waitUntil: "networkidle" });
+    await p.getByRole("button", { name: "Get started" }).click();
+    await p.getByLabel("Your name").fill(name);
+    await p.getByRole("button", { name: "Continue" }).click();
+    await p.getByRole("heading", { name: "Protect your account" }).waitFor({ timeout: 15000 });
+    return { ctx, p };
+  };
+  const homeSays = async (p) => {
+    await p.goto(BASE, { waitUntil: "networkidle" });
+    await p.waitForTimeout(1500);
+    return p.locator("body").innerText();
+  };
+
+  // No Face ID or fingerprint on this phone: the key is the one way.
+  {
+    const { ctx, p } = await signUp("Kim Key");
+    check("sign-up asks how to protect the account", await p.getByRole("heading", { name: "Protect your account" }).isVisible());
+    check("there's no Not now", (await p.getByRole("button", { name: "Not now" }).count()) === 0);
+    const words = await p.locator("body").innerText();
+    check("without Face ID, it only talks about the key", /To get back in on a new phone, save a recovery key\./.test(words) && !/face or fingerprint/.test(words), words.slice(0, 200).replace(/\n/g, " | "));
+    check("and the key button isn't \"instead\" of anything", (await p.getByRole("button", { name: "Save a recovery key", exact: true }).count()) === 1);
+    await p.getByRole("button", { name: "Save a recovery key", exact: true }).click();
+    await p.getByRole("heading", { name: "Save your recovery key" }).waitFor({ timeout: 5000 }).catch(() => {});
+    check("the key screen comes next", await p.getByRole("heading", { name: "Save your recovery key" }).isVisible());
+    check("with no way past it but saving", (await p.getByRole("button", { name: "Start using Divvy" }).isDisabled()) && (await p.getByRole("button", { name: "Not now" }).count()) === 0);
+    await p.locator("input[type=checkbox]").check();
+    await p.getByRole("button", { name: "Start using Divvy" }).click();
+    await p.waitForTimeout(1500);
+    check("saving it gets you in", /Nothing owed yet|Get started/.test(await p.locator("body").innerText()));
+    check("and the key isn't kept on the phone", (await p.evaluate(() => sessionStorage.getItem("divvy-recovery-key"))) === null);
+    await ctx.close();
+  }
+
+  // Face ID, saved to an Apple or Google account: done in one tap.
+  {
+    const { ctx, p } = await signUp("Sol Saved", "saved");
+    check("with Face ID, both ways are offered", (await p.getByRole("button", { name: "Use Face ID or fingerprint" }).isVisible()) && (await p.getByRole("button", { name: "Save a recovery key instead" }).isVisible()));
+    check("and still no Not now", (await p.getByRole("button", { name: "Not now" }).count()) === 0);
+    await p.getByRole("button", { name: "Use Face ID or fingerprint" }).click();
+    await p.getByText("You can get back in with your face or fingerprint").first().waitFor({ timeout: 10000 }).catch(() => {});
+    check("Face ID saved to the account says you can get back in", await p.getByText("You can get back in with your face or fingerprint").first().isVisible());
+    const home = await homeSays(p);
+    check("and Home doesn't ask for a backup", !/Back up your account/.test(home) && /Nothing owed yet|Get started/.test(home), home.slice(0, 160).replace(/\n/g, " | "));
+    await ctx.close();
+  }
+
+  // Face ID only on this phone: said plainly, and the key asked for too.
+  {
+    const { ctx, p } = await signUp("Tam Thisphone", "this phone");
+    await p.getByRole("button", { name: "Use Face ID or fingerprint" }).click();
+    const tooHeading = p.getByRole("heading", { name: "Save a recovery key too" });
+    await tooHeading.waitFor({ timeout: 10000 }).catch(() => {});
+    check("Face ID only on this phone asks for the key too", await tooHeading.isVisible());
+    check("and says why", /only works on this phone, because it wasn.t saved to your Apple or Google account/.test(await p.locator("body").innerText()));
+    check("it takes the focus, for a screen reader", await p.evaluate(() => document.activeElement?.textContent === "Save a recovery key too"));
+    check("with no Not now here either", (await p.getByRole("button", { name: "Not now" }).count()) === 0);
+    const passkeys = await p.evaluate(async () => (await (await fetch("/api/identity/devices")).json()).passkeys);
+    check("the passkey is kept, marked as only on this phone", passkeys.length === 1 && passkeys[0].backedUp === false);
+    await p.getByRole("button", { name: "Save a recovery key", exact: true }).click();
+    await p.getByRole("heading", { name: "Save your recovery key" }).waitFor({ timeout: 5000 }).catch(() => {});
+    check("then the key screen", await p.getByRole("heading", { name: "Save your recovery key" }).isVisible());
+    await p.locator("input[type=checkbox]").check();
+    await p.getByRole("button", { name: "Start using Divvy" }).click();
+    await p.waitForTimeout(1500);
+    check("and saving it gets you in", /Nothing owed yet|Get started/.test(await p.locator("body").innerText()));
+    await ctx.close();
+  }
 }
 
 // Joining from an invite link is how most people arrive. Their account needs a
@@ -379,7 +453,7 @@ console.log("\nJoining from an invite link");
   await heading(p, "Protect your account").waitFor({ timeout: 15000 }).catch(() => {});
   check("you're asked how to get back in", await heading(p, "Protect your account").isVisible());
   check("in the group you joined", /\/groups\//.test(p.url()), p.url());
-  await p.getByRole("button", { name: "Save a recovery key instead" }).click();
+  await p.getByRole("button", { name: "Save a recovery key" }).click();
   await heading(p, "Save your recovery key").waitFor({ timeout: 5000 }).catch(() => {});
   check("the key is there to save", await heading(p, "Save your recovery key").isVisible());
 
@@ -459,8 +533,11 @@ console.log("\nJoining from an invite link");
   await r.getByPlaceholder("Priya").fill("Pia Passkey");
   await r.getByRole("button", { name: /^Join / }).click();
   await r.getByRole("button", { name: "Use Face ID or fingerprint" }).click({ timeout: 15000 });
+  await r.getByRole("heading", { name: "Save a recovery key too" }).waitFor({ timeout: 10000 }).catch(() => {});
+  check("only on this phone, joining asks for the key too", await r.getByRole("heading", { name: "Save a recovery key too" }).isVisible());
+  await r.getByRole("button", { name: "Not now" }).click();
   await r.getByRole("tab", { name: "Expenses" }).waitFor({ timeout: 10000 }).catch(() => {});
-  check("a passkey can be made straight after joining", await r.getByRole("tab", { name: "Expenses" }).isVisible());
+  check("a passkey can be made straight after joining, and Not now still allowed", await r.getByRole("tab", { name: "Expenses" }).isVisible());
   const made = await passkeysNow();
   check("the phone's answer is kept: this passkey isn't backed up", made.length === 1 && made[0].backedUp === false);
   const pia = await r.evaluate(async () => (await (await fetch("/api/identity")).json()).me.id);
