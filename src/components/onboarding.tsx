@@ -227,7 +227,7 @@ function Welcome({ onStart, onRestore, onCode }: { onStart: () => void; onRestor
   // "Get started" then made them a second, empty account. So signing back in
   // comes first there (findings item 34).
   // The same goes for a device that has been signed in before, wherever it's
-  // opened: 180 days unused signs a phone out.
+  // opened: 400 days unused signs a phone out.
   const fromHomeScreen = React.useSyncExternalStore(noChanges, openedFromHomeScreen, () => false);
   const signedInBefore = React.useSyncExternalStore(noChanges, wasSignedInHere, () => false);
   const signInFirst = fromHomeScreen || signedInBefore;

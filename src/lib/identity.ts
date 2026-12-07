@@ -54,12 +54,13 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 400;
 /**
  * A signed-in device that has not been used for this long stops working.
  *
- * Long enough that nobody who opens the app occasionally is ever affected;
- * short enough that a lost, sold or forgotten phone does not keep access to
- * someone's finances indefinitely. Signing back in takes a passkey or the
- * recovery key, both of which survive this.
+ * 400 days, the longest Chrome keeps a cookie (SIGN-IN-PLAN decision 2; it
+ * was 180). Divvy is used in bursts, a trip and then nothing for months, and
+ * with no email, being signed out is serious: getting back in takes a passkey
+ * or the recovery key. The cost is that a lost, sold or forgotten phone stays
+ * signed in for longer, so any device can be signed out from Your devices.
  */
-export const SESSION_IDLE_DAYS = 180;
+export const SESSION_IDLE_DAYS = 400;
 
 /**
  * How stale `lastSeenAt` may get before a request bothers to update it, and

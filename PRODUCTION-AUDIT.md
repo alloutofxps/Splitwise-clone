@@ -783,7 +783,7 @@ Every finding above was worked through. A second bug-hunting pass over the scree
 | M1 | Unlimited sign-ups | ✅ | 10 per address per hour. |
 | M2 | Members can forge payments | ✅ / ⏸ | Fixed: someone else can only record up to what is actually owed. Kept: any member can still edit any expense, as in Splitwise, with every edit in the activity feed. |
 | M3 | Placeholder debts pushed onto a non-member | ✅ | Only into yourself, or into someone already in every group the placeholder is in. |
-| M4 | Sessions never expire | ✅ | 180-day idle expiry, rolling 400-day cookie, legacy key-in-cookie upgraded to a session on first use. |
+| M4 | Sessions never expire | ✅ | 180-day idle expiry (400 days since December 2026, SIGN-IN-PLAN decision 2), rolling 400-day cookie, legacy key-in-cookie upgraded to a session on first use. |
 | M5 | Data left on the device after sign-out | ✅ | Every app cache, the rejected-changes store and the stashed key are wiped. Browser-tested. |
 | M6 | Offline queue can freeze for good | ✅ | After 6 failures a change is set aside with a Retry button; sign-out allowed after a "these will be lost" warning. |
 | M7 | A temporary error switches a recurrence off | ✅ | Only permanent problems pause one, with the reason shown; races can no longer roll the schedule back. |

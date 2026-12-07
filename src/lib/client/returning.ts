@@ -3,7 +3,7 @@ import { readStored, removeStored, writeStored } from "./storage";
 /**
  * This device has been signed in before.
  *
- * Someone signed out without meaning to be (180 days unused, or a phone that
+ * Someone signed out without meaning to be (400 days unused, or a phone that
  * dropped its cookies) sees the welcome screen. Leading with "Get started" there
  * is how a second account gets made, so the screen leads with signing back in.
  *

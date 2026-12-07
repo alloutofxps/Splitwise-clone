@@ -295,8 +295,9 @@ None. No new services, no new packages, no fees.
   back to the download that exists now.
 - **Picking the file:** `<input type="file" accept=".txt,text/plain">`, read
   as text, and find the `dvy_` key with a pattern. Paste stays.
-- **Staying signed in:** `SESSION_IDLE_DAYS` in `lib/identity.ts`. The cookie
-  is already 400 days and rolls forward.
+- **Staying signed in:** `SESSION_IDLE_DAYS` in `lib/identity.ts`, 400 since
+  Phase 4.2, like the cookie, which rolls forward on use. The housekeeping
+  job (`server/jobs.ts`) deletes sessions past it.
 - **Emergency help:** a script run on the server through Railway (with the
   person's OK each time) that makes a `DeviceLink` for a chosen person, prints
   only the code, records it and calls `notifyNewDevice`.
@@ -377,4 +378,9 @@ None. No new services, no new packages, no fees.
   Apple or Google account gets "Save a recovery key too", which says why
   and leads to the key screen. Someone who has just joined from an invite
   sees the same screens with "Not now" still there, and Home keeps asking.
-- **Next:** Phase 4.2, staying signed in for 400 days.
+- **Phase 4.2:** a device now stays signed in until it has gone 400 days
+  unused, up from 180, matching the cookie. The privacy page says 400 days
+  instead of six months; RULES P4 and the ASVS checklist (3.3.2) say why.
+- **Phase 4 done.**
+- **Next:** Phase 5, telling the people already using Divvy ("What's new"
+  and the one-time sheet).
