@@ -82,6 +82,7 @@ model Person {
   friendshipsB       Friendship[]       @relation("FriendB")
   credentials        Credential[]
   deviceLinks        DeviceLink[]
+  letIns             LetIn[]
   sessions           Session[]
   pushSubscriptions  PushSubscription[]
   reports            Report[]
@@ -247,6 +248,29 @@ model DeviceLink {
 
   @@index([personId])
   @@index([expiresAt])
+}
+
+/// A sign-in code made on the server by whoever runs Divvy, for someone who
+/// had lost every way back in, once they'd checked it was them
+/// (SIGN-IN-PLAN decision 3; LET-IN.md says how). The code itself is an
+/// ordinary DeviceLink, which goes a day after it runs out; this is the
+/// lasting record of who was let in, when, why and whether the code was used.
+/// Made only by scripts/let-in.mjs. Goes when the account is deleted.
+model LetIn {
+  id       String @id @default(cuid())
+  personId String
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  /// Why, in the words of whoever ran it: who asked and how they were checked.
+  reason       String
+  /// The DeviceLink holding the code. No foreign key: that row is deleted
+  /// later, and this one stays.
+  deviceLinkId String    @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([personId])
 }
 
 /// A direct (non-group) connection between two people. Ordered so that

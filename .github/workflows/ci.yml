@@ -457,6 +457,35 @@ jobs:
       - name: End-to-end smoke test
         run: node scripts/smoke.mjs http://localhost:3000
 
+      # The way back in for someone locked out (LET-IN.md) runs inside this
+      # image on the live server, as the app's own user. Here it finds an
+      # account the smoke test made and makes a code for it. The code signs a
+      # new device in to that account once, never twice, and its record then
+      # says it was used. Run as root instead, it must refuse.
+      - name: Let someone back in, from inside the container
+        run: |
+          docker exec divvy gosu node node scripts/let-in.mjs find priya | tee find.txt
+          id="$(sed -n 's/^  id: //p' find.txt | head -1)"
+          [ -n "$id" ] || { echo "find showed no account"; exit 1; }
+          docker exec divvy gosu node node scripts/let-in.mjs make "$id" "CI: checking it works in the image" | tee make.txt
+          code="$(grep -E '^    [a-z0-9]{4}-[a-z0-9]{4}$' make.txt | tr -d ' ')"
+          [ -n "$code" ] || { echo "make printed no code"; exit 1; }
+          status="$(curl -s -o claim.json -w '%{http_code}' -X POST "http://localhost:3000/api/identity/link/$code/claim")"
+          [ "$status" = 200 ] || { echo "the code didn't sign in: $status"; cat claim.json; exit 1; }
+          grep -q '"displayName":"Priya"' claim.json || { echo "it signed in to the wrong account"; cat claim.json; exit 1; }
+          again="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://localhost:3000/api/identity/link/$code/claim")"
+          [ "$again" != 200 ] || { echo "the code worked twice"; exit 1; }
+          docker exec divvy gosu node node -e '
+            const db = new (require("better-sqlite3"))("/data/divvy.db", { readonly: true });
+            const rows = db.prepare("SELECT personId, reason, usedAt FROM LetIn").all();
+            console.log(rows);
+            if (rows.length !== 1 || rows[0].personId !== process.argv[1] || rows[0].usedAt === null) process.exit(1);' "$id"
+          if docker exec divvy node scripts/let-in.mjs find priya; then
+            echo "it ran as root beside the app's own user; it must not"
+            exit 1
+          fi
+          echo "refused to run as root, as it should"
+
       - name: Refuse to start without a secret
         run: |
           if docker run --rm -v divvy-ci-data:/data divvy:ci; then

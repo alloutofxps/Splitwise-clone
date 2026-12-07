@@ -140,6 +140,7 @@ export async function combineAccounts(
         data: { usedAt: new Date() },
       });
       if (spent.count === 0) throw new ConflictError("That code has already been used. Ask for a new one.");
+      await tx.letIn.updateMany({ where: { deviceLinkId: linkId, usedAt: null }, data: { usedAt: new Date() } });
     }
 
     await assertCanCombine(tx, keepId, otherId);
@@ -157,6 +158,8 @@ export async function combineAccounts(
     await tx.pushSubscription.updateMany({ where: { personId: otherId }, data: { personId: keepId } });
     await tx.report.updateMany({ where: { personId: otherId }, data: { personId: keepId } });
     await tx.deviceLink.deleteMany({ where: { personId: otherId } });
+    // The record of being let back in stays with the person, now one account.
+    await tx.letIn.updateMany({ where: { personId: otherId }, data: { personId: keepId } });
     await tx.expense.updateMany({ where: { lastEditedById: otherId }, data: { lastEditedById: keepId } });
     await tx.person.updateMany({ where: { createdByPersonId: otherId }, data: { createdByPersonId: keepId } });
 

@@ -33,6 +33,8 @@ export const POST = route(async (request: Request, { params }: Params) => {
   if (claimed.count === 0) {
     throw new ValidationError("That code has already been used. Ask for a new one.");
   }
+  // A code made on the server for someone locked out: its record says it was used.
+  await prisma.letIn.updateMany({ where: { deviceLinkId: link.id, usedAt: null }, data: { usedAt: new Date() } });
 
   const label = describeDevice(request.headers.get("user-agent"));
   const sessionId = await startSession(link.personId, label);

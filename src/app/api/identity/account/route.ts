@@ -144,6 +144,7 @@ export const DELETE = route(async (request: Request) => {
     await tx.credential.deleteMany({ where: { personId: me } });
     await tx.session.deleteMany({ where: { personId: me } });
     await tx.deviceLink.deleteMany({ where: { personId: me } });
+    await tx.letIn.deleteMany({ where: { personId: me } });
     await tx.paymentMethod.deleteMany({ where: { personId: me } });
     await tx.budget.deleteMany({ where: { personId: me } });
     await tx.report.deleteMany({ where: { personId: me } });

@@ -415,5 +415,13 @@ None. No new services, no new packages, no fees.
 - **Fixed after 6.1:** going Back from the key or code screen folded the
   welcome screen's sign-in choices away again, so someone had to tap "I
   already use Divvy" a second time. They now stay open.
-- **Next:** Phase 6.2, the written way to make a one-time sign-in code from
-  the server.
+- **Phase 6.2:** `LET-IN.md` is the step by step for letting someone back
+  in: when it's allowed (you've checked it's them and said go ahead, each
+  time), what you do and what I run. `scripts/let-in.mjs`, inside the server's
+  container, finds the account and makes a one-time code for it, good for
+  5 minutes, typed into "Sign in with a code". It replaces any code not yet
+  used, tells the person's devices that have notifications on ("A sign-in
+  code was made for your account"), and keeps a record with the reason in a
+  new `LetIn` table, marked when the code is used. Deleting the account
+  deletes its records; combining accounts keeps them.
+- **Next:** Phase 6.3, the privacy page and the terms.

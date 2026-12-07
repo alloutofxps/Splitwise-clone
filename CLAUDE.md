@@ -64,6 +64,8 @@ fetches `public/unsupported.js` only when needed). Don't add a
 - Never sign in to the person's own accounts.
 - Never commit anything in `recordings/` (their screen recordings of other
   apps).
+- Letting someone who is locked out back in: follow `LET-IN.md`, and only
+  with the person's go-ahead in the chat, each time.
 
 ## Don'ts (already researched; don't spend time on them)
 
