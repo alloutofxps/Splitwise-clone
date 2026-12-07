@@ -424,4 +424,13 @@ None. No new services, no new packages, no fees.
   code was made for your account"), and keeps a record with the reason in a
   new `LetIn` table, marked when the code is used. Deleting the account
   deletes its records; combining accounts keeps them.
-- **Next:** Phase 6.3, the privacy page and the terms.
+- **Phase 6.3:** the privacy page has a new section, "If you can't get in":
+  we check it's you outside Divvy, make a code that works once for 5 minutes,
+  tell your devices, and keep a record of each code. It also says what "I
+  can't get in" collects (a name and how to reach you, used only to get in
+  touch) and that the records last as long as the account. The terms no
+  longer say only "we may not be able to restore your account": they say to
+  tap "I can't get in", and that a code can follow once we've confirmed it's
+  you. Both list a sign-in code from another device as a way in.
+- **Phase 6 done.**
+- **Next:** Phase 7.1, a design plan for friends confirming it's you.
