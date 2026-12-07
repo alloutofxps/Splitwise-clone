@@ -1039,6 +1039,25 @@ export function useMarkActivitySeen() {
   });
 }
 
+/**
+ * Marks "What's new" as read on the server, so the dot in You goes on every
+ * device. It goes here at once; if the request fails, the next refresh of
+ * the dashboard brings it back.
+ */
+export function useMarkWhatsNewRead() {
+  const client = useQueryClient();
+  const setSeen = (whatsNewSeenAt: string) =>
+    client.setQueryData<DashboardPayload>(keys.dashboard, (dashboard) =>
+      dashboard ? { ...dashboard, me: { ...dashboard.me, whatsNewSeenAt } } : dashboard,
+    );
+  return useMutation({
+    mutationFn: () => api.post<{ whatsNewSeenAt: string }>("/api/whats-new/read"),
+    onMutate: () => setSeen(new Date().toISOString()),
+    onSuccess: (answer) => setSeen(answer.whatsNewSeenAt),
+    onError: () => void client.invalidateQueries({ queryKey: keys.dashboard }),
+  });
+}
+
 export function useMarkGroupRead(groupId: string) {
   const client = useQueryClient();
   return useMutation({

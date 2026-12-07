@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Check, ChevronRight, Coins, Copy, Database, Download, EyeOff, FileText, GitMerge, Heart, KeyRound, LifeBuoy, LogOut, MessageCircleWarning, Monitor, MonitorSmartphone, Moon, Plus, Sun, Target, Trash2, TriangleAlert, Wallet, X } from "lucide-react";
+import { Bell, Check, ChevronRight, Coins, Copy, Database, Download, EyeOff, FileText, GitMerge, Heart, KeyRound, LifeBuoy, LogOut, MessageCircleWarning, Monitor, MonitorSmartphone, Moon, Plus, Sparkles, Sun, Target, Trash2, TriangleAlert, Wallet, X } from "lucide-react";
 import { Sheet, ConfirmSheet } from "@/components/ui/sheet";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, Segmented, Skeleton, Switch, cn, haptic } from "@/components/ui/primitives";
@@ -14,6 +14,8 @@ import { BudgetsSheet } from "@/components/budget/budgets-sheet";
 import { DevicesSheet } from "@/components/identity/devices-sheet";
 import { CombineSheet } from "@/components/identity/combine-sheet";
 import { ReportSheet } from "@/components/report-sheet";
+import { WhatsNewSheet } from "@/components/whats-new-sheet";
+import { unreadWhatsNew } from "@/lib/whats-new";
 import { ConfirmDeleteSheet } from "@/components/identity/confirm-delete";
 import { KeyInput } from "@/components/identity/key-input";
 import { findRecoveryKey } from "@/lib/recovery-key";
@@ -21,7 +23,7 @@ import { EmojiPicker } from "@/components/ui/emoji-picker";
 import { canShareRecoveryKey, saveRecoveryKeyFile } from "@/lib/client/recovery";
 import { ShareKeyButton } from "@/components/identity/share-key-button";
 import { useTheme } from "@/components/theme";
-import { useBudgets, useDashboard, useUpdateProfile, keys } from "@/lib/client/queries";
+import { useBudgets, useDashboard, useMarkWhatsNewRead, useUpdateProfile, keys } from "@/lib/client/queries";
 import { api, ApiError } from "@/lib/client/api";
 import { pending } from "@/lib/client/outbox";
 import { wipeLocalData } from "@/lib/client/wipe";
@@ -53,6 +55,8 @@ export default function AccountPage() {
   const [devicesOpen, setDevices] = React.useState(false);
   const [combining, setCombining] = React.useState(false);
   const [reporting, setReporting] = React.useState(false);
+  const [whatsNew, setWhatsNew] = React.useState(false);
+  const markWhatsNewRead = useMarkWhatsNewRead();
   const [confirmSignOut, setConfirmSignOut] = React.useState(false);
   const [discardCount, setDiscardCount] = React.useState(0);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -314,6 +318,15 @@ export default function AccountPage() {
       {/* About -------------------------------------------------------------- */}
       <Group title="About">
         <Row
+          icon={<Sparkles className="size-[18px]" strokeWidth={1.75} />}
+          label="What’s new"
+          dot={unreadWhatsNew(me.createdAt, me.whatsNewSeenAt ?? null) > 0}
+          onClick={() => {
+            setWhatsNew(true);
+            if (unreadWhatsNew(me.createdAt, me.whatsNewSeenAt ?? null) > 0) markWhatsNewRead.mutate();
+          }}
+        />
+        <Row
           icon={<LifeBuoy className="size-[18px]" strokeWidth={1.75} />}
           label="Something wrong?"
           value="Tell us"
@@ -389,6 +402,18 @@ export default function AccountPage() {
       <DevicesSheet open={devicesOpen} onClose={() => setDevices(false)} />
       {data ? <CombineSheet open={combining} onClose={() => setCombining(false)} me={data.me} /> : null}
       <ReportSheet open={reporting} onClose={() => setReporting(false)} />
+      <WhatsNewSheet
+        open={whatsNew}
+        onClose={() => setWhatsNew(false)}
+        createdAt={me.createdAt}
+        canDo={(action) => action === "back-up" && (wayBack === "check-face-id" || wayBack === "check-key")}
+        onAction={() => {
+          // The same as "Back up your account" in Security and backup.
+          setWhatsNew(false);
+          if (wayBack === "check-face-id") setDevices(true);
+          else setRecovery(true);
+        }}
+      />
 
       <RecoverySheet
         open={recovery}
@@ -500,12 +525,15 @@ function Row({
   icon,
   label,
   value,
+  dot = false,
   onClick,
   tone = "default",
 }: {
   icon: React.ReactNode;
   label: string;
   value?: string;
+  /** Something unread behind it, marked as Activity marks an unread entry. */
+  dot?: boolean;
   onClick: () => void;
   tone?: "default" | "danger";
 }) {
@@ -533,6 +561,7 @@ function Row({
       {value ? (
         <span className="max-w-[45%] shrink-0 truncate text-body text-subtle">{value}</span>
       ) : null}
+      {dot ? <span className="size-2 shrink-0 rounded-full bg-text" role="img" aria-label="Unread" /> : null}
     </button>
   );
 }

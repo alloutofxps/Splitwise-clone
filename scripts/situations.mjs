@@ -721,6 +721,72 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
 }
 
 // ---------------------------------------------------------------------------
+// SIGN-IN-PLAN section 6: someone who was here before an item went out sees
+// it once, read on one phone means read on all of them, and someone new
+// starts with an empty list.
+console.log("\nWhat's new, read once on every phone");
+if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
+  const require = createRequire(path.join(process.cwd(), "package.json"));
+  const Database = require("better-sqlite3");
+  let file = process.env.DATABASE_URL.replace(/^file:/, "").split("?")[0];
+  if (!file.startsWith("/") && !/^[A-Za-z]:/.test(file)) file = path.join("prisma", file);
+  const db = new Database(file);
+
+  const whatsNewRow = (page) => page.getByRole("button", { name: /^What.s new/ });
+  const hasDot = async (page) => (await whatsNewRow(page).locator('[aria-label="Unread"]').count()) > 0;
+  const openYou = async (page) => {
+    await page.goto(BASE + "/account", { waitUntil: "networkidle" });
+    await whatsNewRow(page).waitFor({ timeout: 10000 }).catch(() => {});
+  };
+  const sheet = (page) => page.getByRole("dialog", { name: /What.s new/ });
+
+  // Here since October, before the first item went out.
+  const wes = await account("Wes");
+  db.prepare('UPDATE "Person" SET "createdAt" = ? WHERE "id" = ?').run(Date.parse("2026-10-01T09:00:00Z"), wes.id);
+  await openYou(wes.page);
+  check("someone here before it went out sees a dot on What's new", await hasDot(wes.page));
+  await whatsNewRow(wes.page).click();
+  await sheet(wes.page).waitFor({ timeout: 8000 }).catch(() => {});
+  const listed = await sheet(wes.page).innerText().catch(() => "");
+  check("the list has the first item, with its date", /Never lose your account/.test(listed) && /7 December 2026/.test(listed), listed.slice(0, 200));
+  check("and Back up now, since this account isn't backed up yet", await sheet(wes.page).getByRole("button", { name: "Back up now" }).isVisible());
+  check("opening it takes the dot away", !(await hasDot(wes.page)));
+  await sheet(wes.page).getByRole("button", { name: "Back up now" }).click();
+  await wes.page.getByRole("dialog", { name: "Recovery key" }).waitFor({ timeout: 8000 }).catch(() => {});
+  check("Back up now opens the recovery key, as Back up your account does", await wes.page.getByRole("dialog", { name: "Recovery key" }).isVisible());
+  await wes.page.keyboard.press("Escape");
+  await openYou(wes.page);
+  check("and the dot stays gone", !(await hasDot(wes.page)));
+
+  // The same person on a second phone: already read.
+  const second = await fresh();
+  await second.page.goto(BASE, { waitUntil: "networkidle" });
+  await button(second.page, "I already use Divvy").click();
+  await signInWithKey(second.page, wes.key);
+  await openYou(second.page);
+  check("read on one phone, it's read on the next", (await whoAmI(second.page)) === wes.id && !(await hasDot(second.page)));
+  await whatsNewRow(second.page).click();
+  await sheet(second.page).waitFor({ timeout: 8000 }).catch(() => {});
+  check("the item is still there to read", /Never lose your account/.test(await sheet(second.page).innerText().catch(() => "")));
+  // Signing in with the key showed it works, so there's nothing to back up.
+  check("without Back up now once the account is backed up", (await sheet(second.page).getByRole("button", { name: "Back up now" }).count()) === 0);
+  await second.ctx.close();
+  await wes.ctx.close();
+
+  // Someone new: no backlog.
+  const xia = await account("Xia");
+  await openYou(xia.page);
+  check("someone new sees no dot", !(await hasDot(xia.page)));
+  await whatsNewRow(xia.page).click();
+  await sheet(xia.page).waitFor({ timeout: 8000 }).catch(() => {});
+  check("and an empty list, not a backlog", /Nothing new yet/.test(await sheet(xia.page).innerText().catch(() => "")));
+  await xia.ctx.close();
+  db.close();
+} else {
+  console.log("    skipped: needs a local server and DATABASE_URL");
+}
+
+// ---------------------------------------------------------------------------
 console.log("\nA browser inside another app");
 {
   const owner = await account("Uma");
