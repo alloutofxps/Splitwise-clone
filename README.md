@@ -149,6 +149,11 @@ There are three ways into an account, and they exist in that order on purpose:
 - **A recovery key** — a long string shown at sign-up. It works from anywhere
   and knows nothing about domains, which is what makes it the backstop.
 
+Someone who loses all three (no signed-in device, no synced passkey, no key)
+can be let back in by whoever runs the server, by hand, once they've checked
+who it is. `scripts/let-in.mjs` makes a one-time code of the device-link kind,
+tells the person's devices and keeps a record; `LET-IN.md` is the procedure.
+
 A passkey is bound to a domain. Change the app's address and every passkey
 stops being offered, and because cookies are domain-scoped too, every session
 ends with them. That is a property of WebAuthn, not something an app can opt
