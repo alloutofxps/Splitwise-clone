@@ -362,5 +362,13 @@ None. No new services, no new packages, no fees.
   ("don’t give it to anyone" is gone), the reminders in You say why, and the
   privacy page and the terms are dated 7 December 2026. From here on, new text
   gets the same check before its PR.
-- **Next:** Phase 3.2, offering Face ID once after signing in on a new phone
-  with a key or code.
+- **Phase 3.2:** signed in on a new phone with the key or a sign-in code,
+  in setup or on an invite page, a phone with Face ID or a fingerprint gets
+  one screen: "Skip the key next time" (or "the code"), with "Use Face ID
+  or fingerprint" and "Not now". On an invite it comes before Join, under
+  the group. It isn't asked again until the next sign-in with a key or code.
+  Where the phone already holds the account's passkey, it says so and makes
+  no second one.
+- **Phase 3 done.**
+- **Next:** Phase 4, setup without "Not now", and staying signed in for
+  400 days.

@@ -536,7 +536,13 @@ console.log("\nAn invite, for someone who already has Divvy");
     return response.json();
   });
 
+  // A phone with Face ID or a fingerprint, the same here and on CI, so
+  // signing in on the page always offers it first (RULES G6, situations.mjs).
+  const hasFaceId = () => {
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => true;
+  };
   const browserTab = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await browserTab.addInitScript(hasFaceId);
   await browserTab.grantPermissions(["clipboard-read", "clipboard-write"]);
   const b = await browserTab.newPage();
   b.on("pageerror", (error) => errors.push(error.message));
@@ -574,6 +580,9 @@ console.log("\nAn invite, for someone who already has Divvy");
   await b.waitForFunction((k) => document.querySelector("textarea")?.value === k, account.recoveryKey, { timeout: 5000 }).catch(() => {});
   check("choosing the saved file fills in the key", (await b.getByLabel(/Paste your recovery key/).inputValue()) === account.recoveryKey);
   await b.getByRole("button", { name: "Sign in", exact: true }).click();
+  await b.getByRole("heading", { name: "Skip the key next time" }).waitFor({ timeout: 10000 }).catch(() => {});
+  check("signed in with the key, Face ID is offered first", await b.getByRole("heading", { name: "Skip the key next time" }).isVisible());
+  await b.getByRole("button", { name: "Not now" }).click();
   await b.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
   check("the right key signs in on the page", /Joining as\s+Sana Existing/.test(await b.locator("body").innerText()));
   check("Join has the focus, one tap away", await b.getByRole("button", { name: /^Join / }).evaluate((el) => el === document.activeElement));
@@ -622,6 +631,7 @@ console.log("\nAn invite, for someone who already has Divvy");
   await homeApp.close();
 
   const again = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await again.addInitScript(hasFaceId);
   const a = await again.newPage();
   a.on("pageerror", (error) => errors.push(error.message));
   await a.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
@@ -633,6 +643,9 @@ console.log("\nAn invite, for someone who already has Divvy");
   check("the same code doesn't work twice", (await a.getByText("already been used").count()) > 0);
   await a.getByPlaceholder("k7fq-m2xp").fill(await makeCode());
   await a.getByRole("button", { name: "Sign in", exact: true }).click();
+  await a.getByRole("heading", { name: "Skip the code next time" }).waitFor({ timeout: 10000 }).catch(() => {});
+  check("signed in with a code, Face ID is offered first", await a.getByRole("heading", { name: "Skip the code next time" }).isVisible());
+  await a.getByRole("button", { name: "Not now" }).click();
   await a.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
   check("a new one signs in on an invite, ready to join", /Joining as\s+Cody Code/.test(await a.locator("body").innerText()));
   await again.close();
