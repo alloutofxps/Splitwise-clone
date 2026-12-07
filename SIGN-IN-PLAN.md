@@ -400,4 +400,9 @@ None. No new services, no new packages, no fees.
   account" on Home, now open the recovery key or Your devices in You
   directly, instead of leaving people to find the row further down.
 - **Phase 5 done.**
+- **Fixed after Phase 4.1:** someone joining from an invite who reloaded on
+  "Save a recovery key too" came back on the screen before it, and tapping
+  Face ID again said "That didn't work", because the phone already held the
+  passkey. Setup now asks the server whether that passkey is saved to Apple
+  or Google, and carries on from there.
 - **Next:** Phase 6.1, "I can't get in" on the sign-in screen.

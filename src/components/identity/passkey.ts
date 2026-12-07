@@ -86,7 +86,6 @@ export async function registerPasskey(label?: string): Promise<{ backedUp: boole
   return { backedUp: credential.backedUp };
 }
 
-/** Signs in with whatever passkey the device offers for this site. */
 /**
  * A passkey's signature for the server to check, without signing in: for
  * confirming it's you before deleting your account. The challenge comes from
@@ -162,6 +161,7 @@ export function stopPasskeyAutofill(): void {
   WebAuthnAbortService.cancelCeremony();
 }
 
+/** Signs in with whatever passkey the device offers for this site. */
 export async function signInWithPasskey(): Promise<MeDto> {
   const { options } = await api.get<{ options: Parameters<typeof startAuthentication>[0]["optionsJSON"] }>(
     "/api/identity/passkeys/auth",

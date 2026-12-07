@@ -535,6 +535,16 @@ console.log("\nJoining from an invite link");
   await r.getByRole("button", { name: "Use Face ID or fingerprint" }).click({ timeout: 15000 });
   await r.getByRole("heading", { name: "Save a recovery key too" }).waitFor({ timeout: 10000 }).catch(() => {});
   check("only on this phone, joining asks for the key too", await r.getByRole("heading", { name: "Save a recovery key too" }).isVisible());
+  // Reloaded there, setup comes back a step earlier. Face ID again picks up
+  // where it was, rather than failing on the passkey the phone already holds.
+  await r.reload({ waitUntil: "networkidle" });
+  await r.getByRole("button", { name: "Use Face ID or fingerprint" }).click({ timeout: 15000 });
+  await r.getByRole("heading", { name: "Save a recovery key too" }).waitFor({ timeout: 10000 }).catch(() => {});
+  check(
+    "reloaded, Face ID again goes back there, with no error",
+    (await r.getByRole("heading", { name: "Save a recovery key too" }).isVisible()) && (await r.getByText("That didn’t work").count()) === 0,
+  );
+  check("and still one passkey, not two", (await passkeysNow()).length === 1);
   await r.getByRole("button", { name: "Not now" }).click();
   await r.getByRole("tab", { name: "Expenses" }).waitFor({ timeout: 10000 }).catch(() => {});
   check("a passkey can be made straight after joining, and Not now still allowed", await r.getByRole("tab", { name: "Expenses" }).isVisible());
