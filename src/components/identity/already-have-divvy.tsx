@@ -188,7 +188,7 @@ export function AlreadyHaveDivvy({
               value={key}
               onChange={setKey}
               onSubmit={() => void withKey()}
-              label="Paste your recovery key, or choose the saved file"
+              label="Paste your recovery key"
               autoFocus
             />
           </div>

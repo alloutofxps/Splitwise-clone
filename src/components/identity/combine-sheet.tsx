@@ -158,7 +158,7 @@ export function CombineSheet({ open, onClose, me }: { open: boolean; onClose: ()
           {/* The other account's key file, picked rather than copied out (RULES G4). */}
           <KeyFileButton
             onKey={setProof}
-            label="Choose its saved key file"
+            label="Choose the other account’s key file"
             problem={fileProblem}
             onProblem={setFileProblem}
           />

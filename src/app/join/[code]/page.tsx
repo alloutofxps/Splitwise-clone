@@ -124,7 +124,7 @@ export default function JoinPage() {
    * Someone who said they're new, but whose phone holds a Divvy passkey (Face
    * ID that came across with iCloud or Google), is offered it above the
    * keyboard in the name box (RULES G5). Picking it signs them in, as "I
-   * already have Divvy" would have, and they join as themselves.
+   * already use Divvy" would have, and they join as themselves.
    */
   const autofill = usePasskeyAutofill(Boolean(preview) && me === null && arrival === "new", (signedIn) => {
     haptic([10, 40, 10]);
@@ -387,7 +387,7 @@ export default function JoinPage() {
               if you change phones.
             </p>
             <Button variant="ghost" size="md" fullWidth className="mt-2" onClick={() => setArrival("existing")}>
-              I already have Divvy
+              I already use Divvy
             </Button>
           </div>
         ) : null}
@@ -403,7 +403,7 @@ export default function JoinPage() {
               I&rsquo;m new to Divvy
             </Button>
             <Button variant="secondary" size="lg" fullWidth onClick={() => setArrival("existing")}>
-              I already have Divvy
+              I already use Divvy
             </Button>
           </div>
         ) : (

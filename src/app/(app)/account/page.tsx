@@ -263,8 +263,8 @@ export default function AccountPage() {
               <span className="block text-body-lg font-medium text-text">Back up your account</span>
               <span className="mt-0.5 block text-caption leading-snug text-muted">
                 {wayBack === "check-face-id"
-                  ? "Check your passkey is backed up to your Apple or Google account, in Your devices. Or check your recovery key works."
-                  : "Check the recovery key you saved still works, or make a new one. Without it, you can\u2019t get back in on a new phone."}
+                  ? "Check that your passkey is backed up to your Apple or Google account, so it works on a new phone."
+                  : "Check that the recovery key you saved still works, or make a new one. Without it, you can\u2019t get back in on a new phone."}
               </span>
             </span>
           </button>
@@ -290,14 +290,15 @@ export default function AccountPage() {
 
       {/* Your data ----------------------------------------------------------
           Called "Download a backup" until December 2026, which read like a way
-          back in. It's a copy to read; signing in is the passkey or the key. */}
+          back in, then briefly "Download my data". It's a copy to read;
+          signing in is the passkey or the key. */}
       <Group
         title="Your data"
-        caption="A copy of all your groups, expenses and payments, to keep. It can’t be used to sign in. Receipt photos aren’t included."
+        caption="A file with all your groups, expenses and payments. You can’t sign in with it, and receipt photos aren’t included."
       >
         <Row
           icon={<Download className="size-[18px]" strokeWidth={1.75} />}
-          label="Download my data"
+          label="Download your data"
           value="JSON"
           onClick={() => {
             // Absolute, and a full navigation rather than a router push:
@@ -565,7 +566,7 @@ function RecoverySheet({
   const [copied, setCopied] = React.useState(false);
   // The share menu is the easy way, so it's the dark button when there is one.
   const canShare = useClientValue(canShareRecoveryKey, false);
-  // "Check my key": what was pasted or picked, and what the server said.
+  // "Check key": what was pasted or picked, and what the server said.
   const [given, setGiven] = React.useState("");
   const [checking, setChecking] = React.useState(false);
   const [checkResult, setCheckResult] = React.useState<{ ok: boolean; message: string } | null>(null);
@@ -697,7 +698,7 @@ function RecoverySheet({
                   setCheckResult(null);
                 }}
                 onSubmit={() => void check()}
-                label="Paste your key, or choose the file you saved"
+                label="Paste your recovery key"
               />
             </div>
             <Button
@@ -708,7 +709,7 @@ function RecoverySheet({
               disabled={!given.trim()}
               onClick={() => void check()}
             >
-              Check my key
+              Check key
             </Button>
             <p
               role="status"

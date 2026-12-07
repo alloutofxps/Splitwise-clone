@@ -88,8 +88,8 @@ const keyFile = (key, name = "divvy-recovery-key.txt") => ({
   ),
 });
 
-/** Taps "Choose the saved file" (or its label) as a person would, and picks `file`. */
-const chooseFile = async (page, scope, file, name = "Choose the saved file") => {
+/** Taps "Choose the file you saved" (or its label) as a person would, and picks `file`. */
+const chooseFile = async (page, scope, file, name = "Choose the file you saved") => {
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser", { timeout: 5000 }),
     scope.getByRole("button", { name }).click(),
@@ -378,7 +378,7 @@ console.log("\nDeleting an account, confirmed with the key file");
   await page.goto(`${BASE}/account`, { waitUntil: "networkidle" });
   await button(page, "Delete my account").click({ timeout: 8000 });
   const dialog = page.getByRole("dialog", { name: "Delete your account?" });
-  await dialog.getByRole("button", { name: "Choose the saved file" }).waitFor({ timeout: 8000 }).catch(() => {});
+  await dialog.getByRole("button", { name: "Choose the file you saved" }).waitFor({ timeout: 8000 }).catch(() => {});
   await chooseFile(page, dialog, keyFile(made.recoveryKey));
   const box = dialog.getByLabel(/Paste your recovery key/);
   await until(async () => (await box.inputValue()) === made.recoveryKey);
@@ -577,7 +577,7 @@ console.log("\nA browser inside another app");
   const { ctx, page } = await fresh({ userAgent: whatsApp }, limited);
   await page.goto(`${BASE}/join/${invite}`, { waitUntil: "networkidle" });
   check("it says whose browser this is, and what to do", /You’re in WhatsApp’s browser.*Open in browser/.test(await text(page)), (await text(page)).slice(0, 200));
-  await button(page, "I already have Divvy").click();
+  await button(page, "I already use Divvy").click();
   await page.waitForTimeout(500);
   check("no passkey button that can't work", (await button(page, "Sign in with fingerprint or face").count()) === 0);
   check("the code is on screen", (await text(page)).includes(invite));
