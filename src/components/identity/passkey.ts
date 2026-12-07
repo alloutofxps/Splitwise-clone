@@ -62,8 +62,12 @@ function rethrow(error: unknown): never {
   throw error;
 }
 
-/** Registers a passkey for the signed-in person. */
-export async function registerPasskey(label?: string): Promise<void> {
+/**
+ * Registers a passkey for the signed-in person, and says whether the phone
+ * saved it to an Apple, Google or password-manager account (`null` when it
+ * didn't say). One that isn't saved there is lost with the phone.
+ */
+export async function registerPasskey(label?: string): Promise<{ backedUp: boolean | null }> {
   const { options } = await api.get<{ options: Parameters<typeof startRegistration>[0]["optionsJSON"] }>(
     "/api/identity/passkeys/register",
   );
@@ -75,7 +79,11 @@ export async function registerPasskey(label?: string): Promise<void> {
     rethrow(error);
   }
 
-  await api.post("/api/identity/passkeys/register", { response, label });
+  const { credential } = await api.post<{ credential: { backedUp: boolean | null } }>(
+    "/api/identity/passkeys/register",
+    { response, label },
+  );
+  return { backedUp: credential.backedUp };
 }
 
 /** Signs in with whatever passkey the device offers for this site. */

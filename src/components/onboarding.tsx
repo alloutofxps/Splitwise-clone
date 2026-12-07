@@ -67,7 +67,7 @@ import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page"
  * too late.
  */
 
-type Step = "welcome" | "profile" | "protect" | "recovery" | "restore" | "code" | "face-id";
+type Step = "welcome" | "profile" | "protect" | "key-too" | "recovery" | "restore" | "code" | "face-id";
 
 
 export function Onboarding({ onFinished }: { onFinished: () => void }) {
@@ -89,6 +89,9 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
     !resumed ? "welcome" : shouldAskHowToProtectFirst() ? "protect" : "recovery",
   );
   const [recoveryKey, setRecoveryKey] = React.useState<string | null>(resumed);
+  // Just joined from an invite, rather than signing up here: they may say
+  // "Not now" (SIGN-IN-PLAN decision 1).
+  const [invited] = React.useState(() => Boolean(resumed) && shouldAskHowToProtectFirst());
   const [signedInWith, setSignedInWith] = React.useState<SignedInWith>("key");
 
   const router = useRouter();
@@ -140,6 +143,21 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
         {step === "protect" ? (
           <StepShell key="protect">
             <ProtectStep
+              canSkip={invited}
+              onRecoveryKey={() => {
+                clearAskHowToProtectFirst();
+                setStep("recovery");
+              }}
+              onOnlyHere={() => setStep("key-too")}
+              onFinished={onFinished}
+            />
+          </StepShell>
+        ) : null}
+
+        {step === "key-too" ? (
+          <StepShell key="key-too">
+            <KeyTooStep
+              canSkip={invited}
               onRecoveryKey={() => {
                 clearAskHowToProtectFirst();
                 setStep("recovery");
@@ -592,23 +610,48 @@ function ProfileStep({
 // ---------------------------------------------------------------------------
 
 /**
+ * Leaves setup for the app, without the key screen. The key made at sign-up
+ * is not kept: it was never shown, and storing a live credential for no
+ * reason is how it leaks. A new one can be made from You whenever it's
+ * wanted.
+ */
+function useLeaveSetup(onFinished: () => void) {
+  const client = useQueryClient();
+  return () => {
+    clearStashedRecoveryKey();
+    // A passkey made just now may already have settled the reminder.
+    void client.invalidateQueries({ queryKey: keys.dashboard });
+    onFinished();
+  };
+}
+
+/**
  * Protect your account (DESIGN-PLAN 3.1), instead of a wall of recovery key.
  *
  * The easy way first: a passkey, so Face ID or a fingerprint gets you back in
- * on a new phone. The recovery key is the alternative, and "Not now" is
- * allowed: Home then shows a quiet "Back up your account" until the server
- * has seen a backed-up passkey or a checked key, and You → Recovery key makes
- * a key at any time.
+ * on a new phone. The recovery key is the other way. Someone signing up has
+ * to choose one: without email, an account with neither is lost with the
+ * phone (SIGN-IN-PLAN decision 1). Someone who has just joined from an invite
+ * came for the group, so they may say "Not now" (`canSkip`); Home then asks
+ * them to back up until the server sees a way back (`server/way-back.ts`).
+ *
+ * A passkey the phone didn't save to an Apple or Google account stays on this
+ * phone, so it's no way back on a new one. The phone says which as it's made,
+ * and `onOnlyHere` then asks for the key as well.
  */
 function ProtectStep({
+  canSkip,
   onRecoveryKey,
+  onOnlyHere,
   onFinished,
 }: {
+  canSkip: boolean;
   onRecoveryKey: () => void;
+  onOnlyHere: () => void;
   onFinished: () => void;
 }) {
   const toast = useToast();
-  const client = useQueryClient();
+  const finish = useLeaveSetup(onFinished);
   const [canPasskey, setCanPasskey] = React.useState<boolean | null>(null);
   const [busy, setBusy] = React.useState(false);
 
@@ -622,21 +665,15 @@ function ProtectStep({
     };
   }, []);
 
-  const finish = () => {
-    // The key made at sign-up is not kept: it was never shown, and storing a
-    // live credential for no reason is how it leaks. A new one can be made
-    // from You whenever it's wanted.
-    clearStashedRecoveryKey();
-    // A passkey made just now may already have settled the reminder.
-    void client.invalidateQueries({ queryKey: keys.dashboard });
-    onFinished();
-  };
-
   const withPasskey = async () => {
     setBusy(true);
     try {
-      await registerPasskey("This phone");
+      const { backedUp } = await registerPasskey("This phone");
       haptic([10, 40, 10]);
+      if (backedUp === false) {
+        onOnlyHere();
+        return;
+      }
       toast({ tone: "success", title: "You can get back in with your face or fingerprint" });
       finish();
     } catch (error) {
@@ -659,8 +696,9 @@ function ProtectStep({
         </span>
         <h1 className="mt-5 text-heading font-semibold tracking-[-0.02em] text-text">Protect your account</h1>
         <p className="mt-2 text-body-lg leading-relaxed text-muted">
-          Divvy has no email or password. To get back in on a new phone, use your face or
-          fingerprint, or save a recovery key.
+          {canPasskey === false
+            ? "Divvy has no email or password. To get back in on a new phone, save a recovery key."
+            : "Divvy has no email or password. To get back in on a new phone, use your face or fingerprint, or save a recovery key."}
         </p>
       </div>
 
@@ -676,11 +714,70 @@ function ProtectStep({
           fullWidth
           onClick={onRecoveryKey}
         >
-          Save a recovery key instead
+          {canPasskey === false ? "Save a recovery key" : "Save a recovery key instead"}
         </Button>
-        <Button variant="ghost" size="md" fullWidth onClick={() => finish()}>
-          Not now
+        {canSkip ? (
+          <Button variant="ghost" size="md" fullWidth onClick={() => finish()}>
+            Not now
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Face ID was set up, but the phone didn't save it to an Apple or Google
+ * account (iCloud Keychain off, say), so it only works on this phone. Said
+ * plainly, with the key as the way back on a new one. Someone signing up
+ * can't skip it; someone who joined from an invite still can.
+ */
+function KeyTooStep({
+  canSkip,
+  onRecoveryKey,
+  onFinished,
+}: {
+  canSkip: boolean;
+  onRecoveryKey: () => void;
+  onFinished: () => void;
+}) {
+  const finish = useLeaveSetup(onFinished);
+  const title = React.useRef<HTMLHeadingElement>(null);
+
+  // The button that was tapped has gone, so keyboard and screen reader users
+  // carry on from here.
+  React.useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col justify-center">
+        <span className="flex size-12 items-center justify-center rounded-full bg-surface-2 text-text">
+          <KeyRound className="size-6" strokeWidth={1.75} />
+        </span>
+        <h1
+          ref={title}
+          tabIndex={-1}
+          className="mt-5 text-heading font-semibold tracking-[-0.02em] text-text outline-none"
+        >
+          Save a recovery key too
+        </h1>
+        <p className="mt-2 text-body-lg leading-relaxed text-muted">
+          Face ID or fingerprint only works on this phone, because it wasn&rsquo;t saved to your
+          Apple or Google account. To get back in on a new phone, you&rsquo;ll need a recovery key.
+        </p>
+      </div>
+
+      <div className="space-y-2 pt-8">
+        <Button variant="primary" size="lg" fullWidth onClick={onRecoveryKey}>
+          Save a recovery key
         </Button>
+        {canSkip ? (
+          <Button variant="ghost" size="md" fullWidth onClick={() => finish()}>
+            Not now
+          </Button>
+        ) : null}
       </div>
     </div>
   );
