@@ -204,8 +204,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
               <p className="text-caption leading-relaxed text-warning-soft-text">
                 {deviceOnly.length === 1 ? "One passkey isn’t" : `${deviceOnly.length} passkeys aren’t`}{" "}
                 backed up to your Apple or Google account, so a new phone won&rsquo;t have{" "}
-                {deviceOnly.length === 1 ? "it" : "them"}. Keep a recovery key as well, so you can
-                always get back in.
+                {deviceOnly.length === 1 ? "it" : "them"}. Keep a recovery key too.
               </p>
             </div>
           ) : null}
@@ -251,7 +250,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
                 {checked === true
                   ? "Checked just now: it’s backed up, so it will work on a new phone."
                   : checked === false || checked === null
-                    ? "Checked just now: it’s only on this device. Keep a recovery key as well."
+                    ? "Checked just now: it’s only on this device. Keep a recovery key too."
                     : null}
               </p>
             </section>

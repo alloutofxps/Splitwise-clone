@@ -289,7 +289,7 @@ export async function recoveryKeyMatches(personId: string, input: string): Promi
 }
 
 /**
- * "Check my key": whether `input` is this person's current recovery key, and if
+ * "Check key": whether `input` is this person's current recovery key, and if
  * so, the moment it was shown to work, which is kept. A key someone only said
  * they saved proves nothing; one they've typed or picked back in does.
  */

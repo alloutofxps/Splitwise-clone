@@ -471,7 +471,7 @@ console.log("\nJoining from an invite link");
 
   await withReader.clearCookies();
   await r.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
-  await r.getByRole("button", { name: "I already have Divvy" }).click();
+  await r.getByRole("button", { name: "I already use Divvy" }).click();
   await r.getByRole("button", { name: "Sign in with fingerprint or face" }).click();
   await r.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
   check("a passkey signs back in from an invite", /Joining as\s+Pia Passkey/.test(await r.locator("body").innerText()));
@@ -509,7 +509,7 @@ console.log("\nJoining from an invite link");
   await backup(false);
   await withReader.clearCookies();
   await r.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
-  await r.getByRole("button", { name: "I already have Divvy" }).click();
+  await r.getByRole("button", { name: "I already use Divvy" }).click();
   await r.getByRole("button", { name: "Sign in with fingerprint or face" }).click();
   await r.getByText("Joining as").waitFor({ timeout: 10000 }).catch(() => {});
   const afterSignIn = await passkeysNow();
@@ -542,8 +542,8 @@ console.log("\nAn invite, for someone who already has Divvy");
   b.on("pageerror", (error) => errors.push(error.message));
   await b.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
   const first = await b.locator("body").innerText();
-  check("the page asks before asking for a name", /I already have Divvy/.test(first) && (await b.getByPlaceholder("Priya").count()) === 0);
-  await b.getByRole("button", { name: "I already have Divvy" }).click();
+  check("the page asks before asking for a name", /I already use Divvy/.test(first) && (await b.getByPlaceholder("Priya").count()) === 0);
+  await b.getByRole("button", { name: "I already use Divvy" }).click();
   check("the code is there to read", (await b.locator("body").innerText()).includes(code));
   await b.getByRole("button", { name: "Copy code" }).click();
   await b.getByRole("button", { name: "Copied" }).waitFor({ timeout: 3000 }).catch(() => {});
@@ -568,7 +568,7 @@ console.log("\nAn invite, for someone who already has Divvy");
   // situations.mjs, from WhatsApp's browser.
   const [keyChooser] = await Promise.all([
     b.waitForEvent("filechooser", { timeout: 5000 }),
-    b.getByRole("button", { name: "Choose the saved file" }).click(),
+    b.getByRole("button", { name: "Choose the file you saved" }).click(),
   ]);
   await keyChooser.setFiles({ name: "divvy-recovery-key.txt", mimeType: "text/plain", buffer: Buffer.from(`Divvy recovery key\n\n${account.recoveryKey}\n\nKeep it private.\n`) });
   await b.waitForFunction((k) => document.querySelector("textarea")?.value === k, account.recoveryKey, { timeout: 5000 }).catch(() => {});
@@ -625,7 +625,7 @@ console.log("\nAn invite, for someone who already has Divvy");
   const a = await again.newPage();
   a.on("pageerror", (error) => errors.push(error.message));
   await a.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
-  await a.getByRole("button", { name: "I already have Divvy" }).click();
+  await a.getByRole("button", { name: "I already use Divvy" }).click();
   await a.getByRole("button", { name: "Sign in with a code" }).click();
   await a.getByPlaceholder("k7fq-m2xp").fill(firstCode);
   await a.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -700,7 +700,7 @@ console.log("\nAn invite, for someone who already has Divvy");
     const pickFile = async (file) => {
       const [chooser] = await Promise.all([
         keep.waitForEvent("filechooser", { timeout: 5000 }),
-        sheet.getByRole("button", { name: "Choose its saved key file" }).click(),
+        sheet.getByRole("button", { name: "Choose the other account’s key file" }).click(),
       ]);
       await chooser.setFiles({ mimeType: "text/plain", ...file });
     };
@@ -732,10 +732,10 @@ console.log("\nAn invite, for someone who already has Divvy");
   const change = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const c = await change.newPage();
   await c.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
-  await c.getByRole("button", { name: "I already have Divvy" }).click();
+  await c.getByRole("button", { name: "I already use Divvy" }).click();
   await c.getByRole("button", { name: /new to Divvy/ }).click();
   check("you can change your mind", await c.getByPlaceholder("Priya").isVisible());
-  await c.getByRole("button", { name: "I already have Divvy" }).click();
+  await c.getByRole("button", { name: "I already use Divvy" }).click();
   check("either way", await c.getByRole("button", { name: "Copy code" }).isVisible());
   await change.close();
 
@@ -743,7 +743,7 @@ console.log("\nAn invite, for someone who already has Divvy");
   await installed.addInitScript(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
   const i = await installed.newPage();
   await i.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
-  await i.getByRole("button", { name: "I already have Divvy" }).click();
+  await i.getByRole("button", { name: "I already use Divvy" }).click();
   check("in the home-screen app, it doesn't send you to the app", (await i.getByRole("button", { name: "Copy code" }).count()) === 0 && (await i.getByRole("button", { name: "Sign in with a recovery key" }).isVisible()));
   await installed.close();
 }
@@ -1319,23 +1319,23 @@ console.log("\nThe add-expense mock test, from the start");
   await page.emulateMedia({ reducedMotion: null });
 }
 
-// "Download my data" (sign-in plan 2.3): called "Download a backup" until
+// "Download your data" (sign-in plan 2.3): called "Download a backup" until
 // December 2026, which read like a way back in.
-console.log("\nDownload my data");
+console.log("\nDownload your data");
 {
   await page.goto(`${BASE}/account`, { waitUntil: "networkidle" });
   const you = await page.locator("body").innerText();
-  check("You says Download my data, not Download a backup", /Download my data/.test(you) && !/Download a backup/.test(you));
-  check("and that it can't be used to sign in", /can.t be used to sign in/.test(you));
+  check("You says Download your data, not Download a backup", /Download your data/.test(you) && !/Download (a backup|my data)/.test(you));
+  check("and that you can't sign in with it", /can.t sign in with it/.test(you));
   const [file] = await Promise.all([
     page.waitForEvent("download", { timeout: 10000 }),
-    page.getByRole("button", { name: /Download my data/ }).click(),
+    page.getByRole("button", { name: /Download your data/ }).click(),
   ]);
-  check("the file is named the same way", /^divvy-my-data-\d{4}-\d{2}-\d{2}\.json$/.test(file.suggestedFilename()), file.suggestedFilename());
+  check("the file is named the same way", /^divvy-data-\d{4}-\d{2}-\d{2}\.json$/.test(file.suggestedFilename()), file.suggestedFilename());
   await file.delete();
 }
 
-// "Check my key" in You: the key someone saved is typed or picked back in, and
+// "Check key" in You: the key someone saved is typed or picked back in, and
 // Divvy says whether it still opens this account.
 console.log("\nChecking your recovery key");
 {
@@ -1359,16 +1359,16 @@ console.log("\nChecking your recovery key");
   const youBefore = await p.locator("body").innerText();
   check(
     "and You asks to check the key, without an \"I've already saved it\"",
-    /Check the recovery key you saved/.test(youBefore) && !/already saved it/.test(youBefore),
+    /Check that the recovery key you saved/.test(youBefore) && !/already saved it/.test(youBefore),
   );
   await p.getByRole("button", { name: /^Recovery key/ }).click();
   const dialog = p.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Check my key" }).waitFor();
+  await dialog.getByRole("button", { name: "Check key" }).waitFor();
   const words = await dialog.innerText();
   check("making a new key no longer says other phones are signed out", /stay signed in/.test(words) && !/will be signed out/.test(words));
 
-  await dialog.getByLabel(/Paste your key/).fill(`dvy_${"a".repeat(43)}`);
-  await dialog.getByRole("button", { name: "Check my key" }).click();
+  await dialog.getByLabel(/Paste your recovery key/).fill(`dvy_${"a".repeat(43)}`);
+  await dialog.getByRole("button", { name: "Check key" }).click();
   await dialog.getByText(/isn.t this account.s recovery key/).waitFor({ timeout: 10000 }).catch(() => {});
   check("a wrong key is refused, in the sheet", await dialog.getByText(/isn.t this account.s recovery key/).isVisible());
 
@@ -1382,23 +1382,23 @@ console.log("\nChecking your recovery key");
   // Through the button, as a person would: it must open the file picker.
   const [chooser] = await Promise.all([
     p.waitForEvent("filechooser", { timeout: 5000 }),
-    dialog.getByRole("button", { name: "Choose the saved file" }).click(),
+    dialog.getByRole("button", { name: "Choose the file you saved" }).click(),
   ]);
   await chooser.setFiles({ name: "divvy-recovery-key.txt", mimeType: "text/plain", buffer: Buffer.from(saved) });
   await p
     .waitForFunction((k) => document.querySelector('[role="dialog"] textarea')?.value === k, key, { timeout: 5000 })
     .catch(() => {});
-  check("choosing the saved file puts just the key in the box", (await dialog.getByLabel(/Paste your key/).inputValue()) === key);
-  await dialog.getByRole("button", { name: "Check my key" }).click();
+  check("choosing the saved file puts just the key in the box", (await dialog.getByLabel(/Paste your recovery key/).inputValue()) === key);
+  await dialog.getByRole("button", { name: "Check key" }).click();
   await dialog.getByText(/That.s your key, and it works/).waitFor({ timeout: 10000 }).catch(() => {});
   check("the right key is confirmed, in the sheet", await dialog.getByText(/That.s your key, and it works/).isVisible());
 
-  await dialog.getByLabel(/Paste your key/).fill(`Divvy key: ${key} (keep safe)`);
-  await dialog.getByRole("button", { name: "Check my key" }).click();
+  await dialog.getByLabel(/Paste your recovery key/).fill(`Divvy key: ${key} (keep safe)`);
+  await dialog.getByRole("button", { name: "Check key" }).click();
   await dialog.getByText(/That.s your key, and it works/).waitFor({ timeout: 10000 }).catch(() => {});
   check("a key pasted with words around it still works", await dialog.getByText(/That.s your key, and it works/).isVisible());
   const youAfter = await p.locator("body").innerText();
-  check("You stops asking once the key works", !/Check the recovery key you saved/.test(youAfter));
+  check("You stops asking once the key works", !/Check that the recovery key you saved/.test(youAfter));
   await p.goto(BASE, { waitUntil: "networkidle" });
   await p.waitForTimeout(1200);
   check("and so does Home", !/Back up your account/.test(await p.locator("body").innerText()));

@@ -39,7 +39,7 @@ export default function PrivacyPage() {
   const contact = process.env.DIVVY_CONTACT || process.env["NEXT_PUBLIC_DIVVY_CONTACT"];
 
   return (
-    <LegalPage title="Privacy Policy" updated="6 December 2026">
+    <LegalPage title="Privacy Policy" updated="7 December 2026">
       <LegalText>
         This policy explains what information Divvy collects, how it is used and shared, how
         long it is kept, and the choices you have. In this policy, &ldquo;we&rdquo; and
@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           <li><strong>Content you add.</strong> Your groups, and the expenses, payments, comments and receipt photos that you and other members add.</li>
           <li><strong>Payment details.</strong> Any you choose to add, such as a UPI ID or bank account.</li>
           <li><strong>Budgets.</strong> Any budgets you set.</li>
-          <li><strong>Sign-in information.</strong> A hashed copy of your recovery key, which cannot be turned back into the key, and when it last worked; the public key of any passkey, and whether your phone says it is backed up to your Apple, Google or password manager account; and a list of the devices you are signed in on, described by browser and device type only. We use these to sign you in and to remind you to back up your account.</li>
+          <li><strong>Sign-in information.</strong> A hashed copy of your recovery key, which cannot be turned back into the key, and when it last worked. For each passkey, its public key and whether your phone says it is backed up to your Apple, Google or password manager account. A list of the devices you are signed in on, described by browser and device type only. We use these to sign you in and to remind you to back up your account.</li>
           <li><strong>Notification settings.</strong> If you turn on notifications, the delivery address your phone or browser provides for each device.</li>
           <li><strong>Reports you send.</strong> If you use <strong>Something wrong?</strong>, what you write, the screen you were on, the version of Divvy, your type of phone or browser, and your name in Divvy if you are signed in. Only the people who run Divvy see them.</li>
           <li><strong>Error reports.</strong> If Divvy fails on your device, the error message, the screen it happened on and the version of Divvy. Error reports do not include your name or anything you have added.</li>
@@ -111,7 +111,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Your choices and rights">
         <LegalList>
-          <li><strong>Access.</strong> Download a copy of everything you can see from <strong>You → Download my data</strong>.</li>
+          <li><strong>Access.</strong> Download a copy of everything you can see from <strong>You → Download your data</strong>.</li>
           <li><strong>Correction.</strong> Change your name, colour, emoji and payment details from <strong>You</strong> at any time.</li>
           <li><strong>Deletion.</strong> Once you are settled up with everyone, you can delete your account from <strong>You → Delete my account</strong>. This removes your name, emoji, payment details, budgets, comments, friends list and sign-in information. Expenses and payments you shared stay visible to the other people in them, under the name &ldquo;Deleted user&rdquo;, because they are part of those people&rsquo;s records too.</li>
           <li><strong>Notifications.</strong> Turn them off from <strong>You</strong> at any time.</li>

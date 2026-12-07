@@ -342,7 +342,7 @@ None. No new services, no new packages, no fees.
   it can't be used to sign in. The file is `divvy-my-data-<date>.json`. The
   privacy page and the terms (dated 6 December 2026) say the new name.
 - **Phase 2 done.**
-- **Phase 3.1:** a Divvy passkey on the phone (Face ID come across with
+- **Phase 3.1 (#234):** a Divvy passkey on the phone (Face ID come across with
   iCloud or Google) is offered above the keyboard in setup's "What's your
   name?" box and the invite page's name box. Picking it signs in instead of
   making a second account; on the invite page they then join as themselves.
@@ -351,5 +351,16 @@ None. No new services, no new packages, no fees.
   nothing shows. Continue, Join and Back take the offer away, even before
   its challenge has arrived on a slow connection; a pick that fails says why
   and it's offered again.
+- **Wording pass (December 2026):** every line the plan added to the app was
+  read again for plain, normal app wording, and the ones that fell short were
+  rewritten. You says "Download your data" (it sat under "Your data" as
+  "Download my data"; the file is `divvy-data-<date>.json`) and "Check key".
+  Every key box is labelled "Paste your recovery key", with "Choose the file
+  you saved" under it ("Choose the other account’s key file" in Combine two
+  accounts). The invite page says "I already use Divvy", as the welcome
+  screen and the saved key file do. Setup no longer says the same thing twice
+  ("don’t give it to anyone" is gone), the reminders in You say why, and the
+  privacy page and the terms are dated 7 December 2026. From here on, new text
+  gets the same check before its PR.
 - **Next:** Phase 3.2, offering Face ID once after signing in on a new phone
   with a key or code.

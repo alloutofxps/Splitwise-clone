@@ -120,7 +120,7 @@ export function ConfirmDeleteSheet({
                     <KeyInput
                       value={key}
                       onChange={setKey}
-                      label="Paste your recovery key, or choose the saved file"
+                      label="Paste your recovery key"
                     />
                   </div>
                   <button

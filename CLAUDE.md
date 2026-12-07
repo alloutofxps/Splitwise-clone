@@ -47,6 +47,13 @@ fetches `public/unsupported.js` only when needed). Don't add a
   when CI (`verify` and `image`) is green, then confirm main's run on the
   merge commit.
 - Ask before installing any new package, skill or tool.
+- Every piece of text a change adds to the app (labels, buttons, messages,
+  hints, screen-reader labels, legal pages) goes through the humanizer skill
+  (`humanizer:humanizer`) and normal app-writing rules before its PR: short,
+  plain, specific, the same words for the same thing, never "my" beside
+  "your", and an error says what happened and what to do next.
+- While a PR's checks, a merge or main's run is pending, carry on with the
+  next item of the approved plan instead of waiting.
 
 ## Standing rules
 

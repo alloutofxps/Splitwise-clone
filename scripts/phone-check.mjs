@@ -147,7 +147,7 @@ const screensFor = (data, empty) => [
   ["welcome", "/", null],
   ["join-invite-fresh", `/join/${data.invite}`, null, null, ownAddress],
   ["join-invite-new", `/join/${data.invite}`, null, async (p) => { await p.getByRole("button", { name: /new to Divvy/ }).click(); }, ownAddress],
-  ["join-invite-existing", `/join/${data.invite}`, null, async (p) => { await p.getByRole("button", { name: "I already have Divvy" }).click(); }, ownAddress],
+  ["join-invite-existing", `/join/${data.invite}`, null, async (p) => { await p.getByRole("button", { name: "I already use Divvy" }).click(); }, ownAddress],
   ["privacy", "/privacy", null],
   ["terms", "/terms", null],
   ["home-empty", "/", empty],
@@ -400,7 +400,7 @@ const panels = (data) => {
 const forms = (data) => [
   ["welcome", "/", false, async (p) => { await p.getByRole("button", { name: /Get started/ }).first().click(); }],
   ["invite", `/join/${data.invite}`, false, async (p) => { await p.getByRole("button", { name: /new to Divvy/ }).click(); }, ownAddress],
-  ["invite, recovery key", `/join/${data.invite}`, false, async (p) => { await p.getByRole("button", { name: "I already have Divvy" }).click(); await p.getByRole("button", { name: "Sign in with a recovery key" }).click(); }, ownAddress],
+  ["invite, recovery key", `/join/${data.invite}`, false, async (p) => { await p.getByRole("button", { name: "I already use Divvy" }).click(); await p.getByRole("button", { name: "Sign in with a recovery key" }).click(); }, ownAddress],
   ["add an expense", `/groups/${data.tripId}`, true, async (p) => { await p.getByRole("button", { name: /Add an expense/ }).first().click(); }],
   ["settle up", `/groups/${data.tripId}`, true, async (p) => { await p.getByRole("button", { name: /Settle up/ }).first().click(); }],
   ["new group", "/", true, async (p) => { await p.getByRole("button", { name: /New group/ }).first().click(); }],

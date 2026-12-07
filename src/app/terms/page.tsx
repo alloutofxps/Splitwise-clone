@@ -21,7 +21,7 @@ export default function TermsPage() {
   const contact = process.env.DIVVY_CONTACT || process.env["NEXT_PUBLIC_DIVVY_CONTACT"];
 
   return (
-    <LegalPage title="Terms of Use" updated="6 December 2026">
+    <LegalPage title="Terms of Use" updated="7 December 2026">
       <LegalText>
         These terms apply to your use of Divvy. By using Divvy, you agree to them. If you do not
         agree, please do not use Divvy. In these terms, &ldquo;we&rdquo; and &ldquo;us&rdquo; mean
@@ -87,7 +87,7 @@ export default function TermsPage() {
         <LegalText>
           Divvy is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo;, without warranties
           of any kind. We do not promise that it will be free of errors or always available. Keep
-          your own copy of anything important with <strong>You → Download my data</strong>.
+          your own copy of anything important with <strong>You → Download your data</strong>.
         </LegalText>
       </LegalSection>
 

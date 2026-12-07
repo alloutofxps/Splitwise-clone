@@ -742,7 +742,7 @@ function RecoveryStep({
         <TriangleAlert className="mt-0.5 size-[18px] shrink-0 text-warning" />
         <p className="text-body leading-relaxed text-text">
           Anyone with this key can open your account. Keep it somewhere private,
-          like Notes or a password manager, and don&rsquo;t give it to anyone.
+          like Notes or a password manager.
         </p>
       </div>
 
@@ -900,7 +900,7 @@ function RestoreStep({ onBack, onFinished }: { onBack: () => void; onFinished: (
         Enter your recovery key
       </h1>
       <p className="mt-2 text-subhead leading-relaxed text-muted">
-        Paste the key you saved, or choose the saved file. All your groups and
+        Paste your key, or choose the file you saved it in. All your groups and
         expenses will come back.
       </p>
 

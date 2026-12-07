@@ -1571,7 +1571,7 @@ console.log("\nAn invite on a small phone");
     const box = await p.getByRole("button", { name }).boundingBox();
     return Boolean(box) && box.y >= 0 && box.y + box.height <= 667;
   };
-  check("both first choices are on the first screen", (await inView(/new to Divvy/)) && (await inView("I already have Divvy")));
+  check("both first choices are on the first screen", (await inView(/new to Divvy/)) && (await inView("I already use Divvy")));
   await p.getByRole("button", { name: /new to Divvy/ }).click();
   const join = p.getByRole("button", { name: /^Join / });
   await join.waitFor({ timeout: 10000 }).catch(() => {});

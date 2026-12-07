@@ -139,7 +139,7 @@ async function main() {
   });
   check("restores the same identity from a recovery key", restore.body.me.id === priyaId);
 
-  // "Check my key": only your own current key passes, and a pass is kept.
+  // "Check key": only your own current key passes, and a pass is kept.
   const keyChecked = await priya.call("/api/identity/recovery/check", {
     method: "POST",
     body: { recoveryKey: priyaKey },
@@ -1371,10 +1371,10 @@ async function main() {
     "JSON export is offered as a download",
     (backupResponse.headers.get("content-disposition") ?? "").includes("attachment"),
   );
-  // Named as You names it, "Download my data" (sign-in plan 2.3).
+  // Named as You names it, "Download your data" (sign-in plan 2.3).
   check(
     "and named as You names it",
-    /filename="divvy-my-data-\d{4}-\d{2}-\d{2}\.json"/.test(backupResponse.headers.get("content-disposition") ?? ""),
+    /filename="divvy-data-\d{4}-\d{2}-\d{2}\.json"/.test(backupResponse.headers.get("content-disposition") ?? ""),
     backupResponse.headers.get("content-disposition") ?? "no header",
   );
 

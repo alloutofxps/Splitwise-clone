@@ -76,7 +76,7 @@ export function KeyInput({
 }
 
 /**
- * "Choose the saved file": opens the phone's file picker, finds the key in the
+ * "Choose the file you saved": opens the phone's file picker, finds the key in the
  * file that's picked, and hands back just the key. Says so, under the button,
  * when the file isn't one.
  *
@@ -85,7 +85,7 @@ export function KeyInput({
  */
 export function KeyFileButton({
   onKey,
-  label = "Choose the saved file",
+  label = "Choose the file you saved",
   problem,
   onProblem,
 }: {
@@ -103,7 +103,7 @@ export function KeyFileButton({
     // A key file is under 300 bytes. Anything far bigger isn't one, and
     // reading it whole would be a waste on a phone.
     if (file.size > 64 * 1024) {
-      say("That file is too big to be a Divvy key. Choose the one Divvy saved.");
+      say("That file is too big to be a recovery key. Choose the file Divvy saved.");
       return;
     }
     const key = findRecoveryKey(await file.text());
