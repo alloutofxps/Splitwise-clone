@@ -14,6 +14,8 @@ const schema = z.object({
   text: z.string().trim().min(1, "Write what happened.").max(2000, "That's a bit long. Keep it under 2,000 letters."),
   path: z.string().max(200),
   build: z.string().max(40).optional(),
+  /** Sent from "I can't get in", so the reader's phone says so. */
+  cantGetIn: z.boolean().optional(),
 });
 
 /**
@@ -41,7 +43,7 @@ export const POST = route(async (request: Request) => {
   if (code) {
     after(async () => {
       const reader = await prisma.person.findUnique({ where: { inviteCode: code }, select: { id: true } });
-      if (reader) await notifyReport(reader.id, { id: report.id, text: report.text, signedIn: Boolean(session) }).catch(() => 0);
+      if (reader) await notifyReport(reader.id, { id: report.id, text: report.text, signedIn: Boolean(session), cantGetIn: input.cantGetIn === true }).catch(() => 0);
     });
   }
 

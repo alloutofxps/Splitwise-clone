@@ -11,6 +11,7 @@ import { LOST_KEY_HELP, SIGN_IN_CODE_HELP, claimSignInCode } from "@/lib/client/
 import { findRecoveryKey } from "@/lib/recovery-key";
 import type { MeDto } from "@/lib/types";
 import { KeyInput } from "./key-input";
+import { CantGetIn } from "./cant-get-in";
 import { FaceIdOffer, type SignedInWith } from "./face-id-offer";
 
 /**
@@ -173,6 +174,7 @@ export function AlreadyHaveDivvy({
             />
           </label>
           <p className="mt-2 text-caption leading-relaxed text-subtle">{SIGN_IN_CODE_HELP}</p>
+          <CantGetIn className="mt-1 self-start" />
         </div>
         <KeyboardPageFooter className="pt-5" pinned>
           <Button
@@ -209,6 +211,7 @@ export function AlreadyHaveDivvy({
             />
           </div>
           <p className="mt-2 text-caption leading-relaxed text-subtle">{LOST_KEY_HELP}</p>
+          <CantGetIn className="mt-1 self-start" />
         </div>
         <KeyboardPageFooter className="pt-5" pinned>
           <Button
@@ -278,6 +281,7 @@ export function AlreadyHaveDivvy({
             Sign in with a code
           </Button>
         </div>
+        <CantGetIn className="mx-auto mt-2" />
       </div>
 
       <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">

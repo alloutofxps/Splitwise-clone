@@ -679,7 +679,7 @@ console.log("\nA lost recovery key, signed in nowhere");
   await button(page, "Get my account back").click();
   await page.getByText("That key didn").first().waitFor({ timeout: 5000 }).catch(() => {});
   check("a wrong key says so", (await page.getByText("That key didn").count()) > 0);
-  check("and says plainly when an account can't be got back", (await text(page)).includes("can’t be got back"));
+  check("and offers \"I can't get in\" right there", await button(page, "I can’t get in").isVisible());
   await ctx.close();
 }
 
@@ -958,6 +958,72 @@ console.log("\nA browser inside another app");
   await installed.page.goto(BASE, { waitUntil: "networkidle" });
   check("nor in the home-screen app, which doesn't call itself Safari either", !/browser, and Divvy may not/.test(await text(installed.page)));
   await installed.ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nI can't get in (SIGN-IN-PLAN 6.1)");
+{
+  const { ctx, page } = await fresh();
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  const link = () => button(page, "I can’t get in");
+  check("a new visitor sees \"Something wrong?\", not \"I can't get in\"", (await button(page, "Something wrong? Tell us").isVisible()) && (await link().count()) === 0);
+  await button(page, "I already use Divvy").click();
+  check("with the ways to sign in showing, it says \"I can't get in\"", (await link().isVisible()) && (await button(page, "Something wrong? Tell us").count()) === 0);
+  await link().click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("heading", { name: "Can’t get in?" }).waitFor({ timeout: 5000 }).catch(() => {});
+  const words = await sheet.innerText().catch(() => "");
+  check("it opens \"Can't get in?\"", words.includes("Can’t get in?"), words.slice(0, 200));
+  check("which first says how to use another device", words.includes("You, Your devices, Add another device"));
+  check("then that whoever runs Divvy can let them back in", words.includes("can let you back in once they’ve checked it’s you"));
+  check("with no phone number or name of theirs", !/\+?\d[\d ]{6,}/.test(words) && !words.includes("Pratik"));
+  check("and the keyboard waits, so it doesn't cover the words", await page.evaluate(() => document.activeElement?.tagName !== "TEXTAREA"));
+  const box = page.getByPlaceholder("I’m Sam from the Lisbon trip. Text me on…");
+  check("it asks for a name and a way to reach them", (await sheet.getByText("Your name, and how to reach you").count()) > 0 && (await box.count()) === 1);
+  const sent = page.waitForRequest((request) => request.url().endsWith("/api/reports") && request.method() === "POST");
+  await box.fill("I'm Uma from the Lisbon trip, I lost my phone");
+  await button(page, "Send").click();
+  const body = JSON.parse((await sent).postData() ?? "{}");
+  check("it's sent marked as someone who can't get in", body.cantGetIn === true, JSON.stringify(body).slice(0, 160));
+  await page.getByText("Sent. They’ll be in touch.").first().waitFor({ timeout: 5000 }).catch(() => {});
+  check("and says they'll be in touch", (await page.getByText("Sent. They’ll be in touch.").count()) > 0);
+  const odd = await page.evaluate(async () => (await fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "hi", path: "/", cantGetIn: "yes" }) })).status);
+  check("the mark is only ever yes or no", odd === 422, String(odd));
+
+  await button(page, "Sign in with a recovery key").click();
+  check("the recovery key screen has it", await link().isVisible());
+  check("and no longer says an account can't be got back", !(await text(page)).includes("can’t be got back"));
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await button(page, "I already use Divvy").click();
+  await button(page, "Sign in with a code").click();
+  check("so does the sign-in code screen", await link().isVisible());
+  await ctx.close();
+
+  // Signed in here before: the welcome screen leads with signing in.
+  const back = await fresh({}, () => localStorage.setItem("divvy-signed-in-here", "1"));
+  await back.page.goto(BASE, { waitUntil: "networkidle" });
+  await back.page.getByText("Already use Divvy? Sign back in.").waitFor({ timeout: 8000 }).catch(() => {});
+  check("signed in here before, the welcome screen has it too", await button(back.page, "I can’t get in").isVisible());
+  await back.ctx.close();
+
+  // The invite page, for someone who already uses Divvy.
+  const host = await account("Vic");
+  const code = await host.page.evaluate(async (id) => (await (await fetch(`/api/groups/${id}`)).json()).group.inviteCode, host.groupId);
+  await host.ctx.close();
+  const invited = await fresh();
+  await invited.page.goto(`${BASE}/join/${code}`, { waitUntil: "networkidle" });
+  await button(invited.page, "I already use Divvy").click();
+  const there = () => button(invited.page, "I can’t get in");
+  check("the invite page's sign-in choices have it", await there().isVisible({ timeout: 8000 }).catch(() => false));
+  await button(invited.page, "Sign in with a recovery key").click();
+  check("so does its recovery key view", await there().isVisible());
+  await invited.page.getByRole("button", { name: "Back", exact: true }).click();
+  await button(invited.page, "Sign in with a code").click();
+  check("and its code view", await there().isVisible());
+  await there().click();
+  await invited.page.getByRole("heading", { name: "Can’t get in?" }).waitFor({ timeout: 5000 }).catch(() => {});
+  check("where it opens the same form", (await invited.page.getByRole("heading", { name: "Can’t get in?" }).count()) > 0);
+  await invited.ctx.close();
 }
 
 // ---------------------------------------------------------------------------
