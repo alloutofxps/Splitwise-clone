@@ -94,6 +94,10 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
   // "Not now" (SIGN-IN-PLAN decision 1).
   const [invited] = React.useState(() => Boolean(resumed) && shouldAskHowToProtectFirst());
   const [signedInWith, setSignedInWith] = React.useState<SignedInWith>("key");
+  // "I already use Divvy" was tapped. Kept here rather than in the welcome
+  // screen, so Back from the key or code screen returns to the ways to sign
+  // in, not to "Get started" with them folded away.
+  const [returning, setReturning] = React.useState(false);
 
   const router = useRouter();
 
@@ -123,7 +127,13 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
       <AnimatePresence mode="wait">
         {step === "welcome" ? (
           <StepShell key="welcome">
-            <Welcome onStart={() => setStep("profile")} onRestore={() => setStep("restore")} onCode={() => setStep("code")} />
+            <Welcome
+              returning={returning}
+              onReturning={() => setReturning(true)}
+              onStart={() => setStep("profile")}
+              onRestore={() => setStep("restore")}
+              onCode={() => setStep("code")}
+            />
           </StepShell>
         ) : null}
 
@@ -215,12 +225,23 @@ function StepShell({ children }: { children: React.ReactNode }) {
 /** How a page is opened doesn't change while it's open. */
 const noChanges = () => () => {};
 
-function Welcome({ onStart, onRestore, onCode }: { onStart: () => void; onRestore: () => void; onCode: () => void }) {
+function Welcome({
+  returning,
+  onReturning,
+  onStart,
+  onRestore,
+  onCode,
+}: {
+  returning: boolean;
+  onReturning: () => void;
+  onStart: () => void;
+  onRestore: () => void;
+  onCode: () => void;
+}) {
   const toast = useToast();
   const client = useQueryClient();
   const [passkeyReady, setPasskeyReady] = React.useState(false);
   const [signingIn, setSigningIn] = React.useState(false);
-  const [returning, setReturning] = React.useState(false);
   const [reporting, setReporting] = React.useState(false);
   // Opened from the home screen with nobody signed in: almost always someone
   // who already uses Divvy. iPhone copies Safari's sign-in to a home-screen
@@ -339,7 +360,7 @@ function Welcome({ onStart, onRestore, onCode }: { onStart: () => void; onRestor
             </Button>
           </>
         ) : (
-          <Button variant="ghost" size="md" fullWidth onClick={() => setReturning(true)}>
+          <Button variant="ghost" size="md" fullWidth onClick={onReturning}>
             I already use Divvy
           </Button>
         )}

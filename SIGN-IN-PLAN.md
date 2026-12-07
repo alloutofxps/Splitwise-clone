@@ -412,8 +412,8 @@ None. No new services, no new packages, no fees.
   signed out. It first says how to get a code from another device, then
   asks for a name and how to reach them. Your phone says "Someone can't
   get in". The key screen no longer says an account can't be got back.
-- **Found in 6.1, not fixed yet:** going Back from the key or code screen
-  folds the welcome screen's sign-in choices away again, so someone has to
-  tap "I already use Divvy" a second time.
+- **Fixed after 6.1:** going Back from the key or code screen folded the
+  welcome screen's sign-in choices away again, so someone had to tap "I
+  already use Divvy" a second time. They now stay open.
 - **Next:** Phase 6.2, the written way to make a one-time sign-in code from
   the server.

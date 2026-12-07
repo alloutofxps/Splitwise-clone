@@ -994,9 +994,11 @@ console.log("\nI can't get in (SIGN-IN-PLAN 6.1)");
   check("the recovery key screen has it", await link().isVisible());
   check("and no longer says an account can't be got back", !(await text(page)).includes("can’t be got back"));
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await button(page, "I already use Divvy").click();
+  check("Back keeps the ways to sign in open", await button(page, "Sign in with a code").waitFor({ timeout: 5000 }).then(() => true, () => false));
   await button(page, "Sign in with a code").click();
   check("so does the sign-in code screen", await link().isVisible());
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  check("and Back from there does too", await button(page, "Sign in with a recovery key").waitFor({ timeout: 5000 }).then(() => true, () => false));
   await ctx.close();
 
   // Signed in here before: the welcome screen leads with signing in.
