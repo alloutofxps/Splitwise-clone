@@ -102,6 +102,10 @@ COPY --from=build /app/public ./public
 COPY next.config.ts ./
 COPY docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh
+# The way back in for someone who has lost every way to sign in, run by hand
+# on the server (LET-IN.md). Plain JavaScript, because the image carries the
+# built app and not its source.
+COPY scripts/let-in.mjs ./scripts/let-in.mjs
 
 # The database directory. `/data` rather than over `prisma/`, which would hide
 # the migrations the entrypoint needs to read.

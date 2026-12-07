@@ -11,6 +11,7 @@
  * One section changes the test database directly, to make a sign-in look 400 days
  * old, so it only runs against this machine (DATABASE_URL, as for db-check.mjs).
  */
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -1026,6 +1027,98 @@ console.log("\nI can't get in (SIGN-IN-PLAN 6.1)");
   await invited.page.getByRole("heading", { name: "Can’t get in?" }).waitFor({ timeout: 5000 }).catch(() => {});
   check("where it opens the same form", (await invited.page.getByRole("heading", { name: "Can’t get in?" }).count()) > 0);
   await invited.ctx.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nLet back in from the server (SIGN-IN-PLAN 6.2, LET-IN.md)");
+if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
+  const require = createRequire(path.join(process.cwd(), "package.json"));
+  const Database = require("better-sqlite3");
+  let file = process.env.DATABASE_URL.replace(/^file:/, "").split("?")[0];
+  if (!file.startsWith("/") && !/^[A-Za-z]:/.test(file)) file = path.join("prisma", file);
+  // The script itself, as it's run on the server: find, then make.
+  const letIn = (...args) => execFileSync(process.execPath, ["scripts/let-in.mjs", ...args], { encoding: "utf8", env: process.env, stdio: ["ignore", "pipe", "pipe"] });
+  const codeIn = (printed) => printed.match(/^ {4}([a-z0-9]{4}-[a-z0-9]{4})$/m)?.[1] ?? null;
+  const claim = (page, code) =>
+    page.evaluate(async (c) => (await fetch(`/api/identity/link/${c}/claim`, { method: "POST" })).status, code);
+
+  const name = `Ines ${Date.now().toString(36)}`;
+  const owner = await account(name);
+  const found = letIn("find", name);
+  check("find shows the account, with its id", found.includes(`  id: ${owner.id}`), found.slice(0, 300));
+  check("and what tells it apart", found.includes(`groups: ${name}'s flat`) && found.includes("no passkey, a recovery key, signed in on 1 device"), found);
+  check("including that it was never let in this way", found.includes("let in this way before: never"));
+  check("find changes nothing", !(letIn("find", name).includes("before: 1")));
+
+  let refused = "";
+  try {
+    letIn("make", owner.id, "lost");
+  } catch (error) {
+    refused = String(error.stderr);
+  }
+  check("make won't run without a proper reason", refused.includes("Say why, in a few words"), refused);
+
+  const first = codeIn(letIn("make", owner.id, "Situations test: an older code, replaced"));
+  const made = letIn("make", owner.id, "Situations test: asked in the group chat, checked by voice");
+  const code = codeIn(made);
+  check("make prints a code", Boolean(first) && Boolean(code) && first !== code, made);
+  check("says it works once, for 5 minutes", made.includes("It works once, for the next 5 minutes"));
+  check("says what to tell them", made.includes('tap "Sign in with a code"') && made.includes('tap "I already use Divvy" first'));
+  check("and says it was recorded", /Recorded as c[0-9a-f]{24}\./.test(made));
+
+  const db = new Database(file);
+  const records = db.prepare('SELECT "reason", "deviceLinkId", "usedAt" FROM "LetIn" WHERE "personId" = ? ORDER BY "createdAt"').all(owner.id);
+  const stored = db.prepare('SELECT "codeHash" FROM "DeviceLink" WHERE "id" = ?').get(records.at(-1)?.deviceLinkId);
+  check("both codes are on record, with their reasons", records.length === 2 && records[1].reason.startsWith("Situations test: asked"), JSON.stringify(records));
+  check("and only a fingerprint of the code is kept", /^[0-9a-f]{64}$/.test(stored?.codeHash ?? "") && !stored.codeHash.includes(code.replace("-", "")));
+
+  const phone = await fresh({}, () => {
+    if (window.PublicKeyCredential) PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => false;
+  });
+  await phone.page.goto(BASE, { waitUntil: "networkidle" });
+  check("the replaced code no longer works", (await claim(phone.page, first)) !== 200);
+  await button(phone.page, "I already use Divvy").click();
+  await button(phone.page, "Sign in with a code").click({ timeout: 8000 });
+  await phone.page.getByLabel("Your sign-in code").fill(code);
+  await phone.page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await phone.page.getByText(`${name}'s flat`).first().waitFor({ timeout: 10000 }).catch(() => {});
+  check("typed into \"Sign in with a code\", it signs them in", (await whoAmI(phone.page)) === owner.id);
+  check("to everything they had", (await groupsOf(phone.page)) === 1);
+  check("their other phone stays signed in", (await whoAmI(owner.page)) === owner.id);
+  const used = db.prepare('SELECT "usedAt" FROM "LetIn" WHERE "personId" = ? ORDER BY "createdAt"').all(owner.id);
+  check("the record says the code was used, and the replaced one wasn't", used[0].usedAt === null && used[1].usedAt !== null, JSON.stringify(used));
+
+  const again = await fresh();
+  await again.page.goto(BASE, { waitUntil: "networkidle" });
+  check("the code works only once", (await claim(again.page, code)) !== 200);
+  const late = codeIn(letIn("make", owner.id, "Situations test: one left to run out"));
+  db.prepare('UPDATE "DeviceLink" SET "expiresAt" = ? WHERE "id" = (SELECT "deviceLinkId" FROM "LetIn" WHERE "personId" = ? ORDER BY "createdAt" DESC LIMIT 1)').run(Date.now() - 1000, owner.id);
+  check("and not once its 5 minutes are up", (await claim(again.page, late)) !== 200);
+  check("find then shows they were let in this way before", letIn("find", name).includes("let in this way before: 3 times"));
+
+  // A code made this way also works in Combine two accounts, like any other.
+  const recordsOf = (id) => db.prepare('SELECT "usedAt" FROM "LetIn" WHERE "personId" = ? ORDER BY "createdAt"').all(id);
+  const keep = await account(`${name} too`);
+  const forCombine = codeIn(letIn("make", owner.id, "Situations test: combining into the other account"));
+  const combined = await keep.page.evaluate(
+    async (proof) => (await fetch("/api/identity/combine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proof, confirm: true }) })).status,
+    forCombine,
+  );
+  const moved = recordsOf(keep.id);
+  check("combining accounts with it marks it used", combined === 200 && moved.at(-1)?.usedAt != null, `${combined} ${JSON.stringify(moved)}`);
+  check("and the records go with the account that stays", moved.length === 4 && recordsOf(owner.id).length === 0, JSON.stringify(moved));
+  const deleted = await keep.page.evaluate(
+    async (recoveryKey) => (await fetch("/api/identity/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recoveryKey }) })).status,
+    keep.key,
+  );
+  check("deleting the account deletes them", deleted === 200 && recordsOf(keep.id).length === 0, `${deleted} ${recordsOf(keep.id).length}`);
+  await keep.ctx.close();
+  db.close();
+  await again.ctx.close();
+  await phone.ctx.close();
+  await owner.ctx.close();
+} else {
+  console.log("    skipped: needs a local server and DATABASE_URL");
 }
 
 // ---------------------------------------------------------------------------

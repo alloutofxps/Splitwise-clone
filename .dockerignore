@@ -12,5 +12,8 @@ npm-debug.log*
 scripts/*.mjs
 # ...except the build step that copies the receipt reader into public/ocr.
 !scripts/copy-ocr-assets.mjs
+# ...and the way back in for someone locked out, run by hand on the server
+# (LET-IN.md).
+!scripts/let-in.mjs
 coverage
 .DS_Store
