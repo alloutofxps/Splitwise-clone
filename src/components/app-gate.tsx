@@ -13,6 +13,7 @@ import { ComposerContext } from "@/components/expense/composer-context";
 import { useLaunchIntent } from "@/components/launch-intent";
 import { useToast } from "@/components/ui/toast";
 import { LoadFailed } from "@/components/error-screen";
+import { NewsOnOpen } from "@/components/news-on-open";
 import { setBadge } from "@/lib/client/badge";
 import { stashedRecoveryKey } from "@/lib/client/recovery";
 import { rememberSignedInHere } from "@/lib/client/returning";
@@ -192,6 +193,10 @@ export function AppGate({
    */
   const interruptedSetup = mounted && stashedRecoveryKey() !== null;
   const needsSetup = setupOpen || unauthorized || interruptedSetup;
+  // Whether this visit began with setup or signing in, which have screens of
+  // their own: important news waits for the next time Divvy opens.
+  const [setupShown, setSetupShown] = React.useState(false);
+  if (needsSetup && !setupShown) setSetupShown(true);
   // Fetched at once on a device with no account, otherwise only when needed.
   const setup = useOnboardingScreen(!signedIn || needsSetup);
 
@@ -259,6 +264,12 @@ export function AppGate({
         onClose={() => setComposer({ open: false })}
       />
       <ComposerRehearsal />
+      <NewsOnOpen
+        me={data.me}
+        wayBack={data.wayBack}
+        fresh={dashboard.isFetchedAfterMount}
+        skip={setupShown || Boolean(intent.compose)}
+      />
     </ComposerContext.Provider>
   );
 }

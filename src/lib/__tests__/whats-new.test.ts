@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { WHATS_NEW, unreadWhatsNew, whatsNewDate, whatsNewFor, type WhatsNewItem } from "@/lib/whats-new";
+import {
+  WHATS_NEW,
+  importantUnread,
+  unreadItems,
+  unreadWhatsNew,
+  whatsNewDate,
+  whatsNewFor,
+  type WhatsNewItem,
+} from "@/lib/whats-new";
 
 /**
  * "What's new" (SIGN-IN-PLAN.md section 6): someone new starts with an empty
@@ -47,6 +55,35 @@ describe("what's unread", () => {
   it("is nothing for someone new, who has nothing to read", () => {
     expect(unreadWhatsNew("2026-12-21T09:00:00.000Z", null, items)).toBe(0);
   });
+
+  it("lists the unread items themselves, newest first", () => {
+    expect(unreadItems(joined, null, items).map((item) => item.id)).toEqual(["newer", "older"]);
+    expect(unreadItems(joined, "2026-12-08T18:00:00.000Z", items).map((item) => item.id)).toEqual(["newer"]);
+  });
+});
+
+describe("what opens by itself", () => {
+  const joined = "2026-10-01T09:00:00.000Z";
+  const withImportant: WhatsNewItem[] = [
+    { id: "newer", date: "2026-12-20", title: "Newer", body: "A newer thing." },
+    { id: "older", date: "2026-12-07", title: "Older", body: "An older thing.", important: true },
+  ];
+
+  it("is an unread item marked important", () => {
+    expect(importantUnread(joined, null, withImportant)).toBe(true);
+  });
+
+  it("is nothing once the important item has been read, even with something newer unread", () => {
+    expect(importantUnread(joined, "2026-12-08T18:00:00.000Z", withImportant)).toBe(false);
+  });
+
+  it("is nothing when nothing unread is important", () => {
+    expect(importantUnread(joined, null, items)).toBe(false);
+  });
+
+  it("is nothing for someone who joined after it went out", () => {
+    expect(importantUnread("2026-12-10T09:00:00.000Z", null, withImportant)).toBe(false);
+  });
 });
 
 describe("the items themselves", () => {
@@ -66,6 +103,14 @@ describe("the items themselves", () => {
       const sentences = item.body.split(/(?<=[.!?])\s+/).filter(Boolean);
       expect(sentences.length).toBeGreaterThanOrEqual(1);
       expect(sentences.length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("open by themselves only a few times a year", () => {
+    const important = WHATS_NEW.filter((item) => item.important).map((item) => Date.parse(`${item.date}T00:00:00Z`));
+    for (const day of important) {
+      const thatYear = important.filter((other) => other <= day && day - other < 365 * 86_400_000);
+      expect(thatYear.length).toBeLessThanOrEqual(4);
     }
   });
 
