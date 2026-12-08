@@ -74,11 +74,7 @@ export function CantGetIn({
           open={open}
           onClose={() => setOpen(false)}
           cantGetIn
-          // Nobody is signed in to ask, so the page itself says whether friends
-          // can help yet (app/layout.tsx).
-          onFriends={
-            friends !== false && document.documentElement.hasAttribute("data-friends-help") ? withFriends : undefined
-          }
+          onFriends={friends === false ? undefined : withFriends}
         />
       ) : null}
     </>

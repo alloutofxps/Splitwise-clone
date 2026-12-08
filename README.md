@@ -150,8 +150,13 @@ There are three ways into an account, and they exist in that order on purpose:
   and knows nothing about domains, which is what makes it the backstop.
 
 Someone who loses all three (no signed-in device, no synced passkey, no key)
-can be let back in by whoever runs the server, by hand, once they've checked
-who it is. `scripts/let-in.mjs` makes a one-time code of the device-link kind,
+can be helped by two people they've been in a group with for 30 days. Each
+reads them a code, and after an hour the new phone signs in, unless a device
+still signed in to the account stops it. `src/server/help.ts` has the rules
+and `FRIENDS-PLAN.md` the reasons.
+
+Failing that, whoever runs the server can let them in by hand, once they've
+checked who it is. `scripts/let-in.mjs` makes a one-time code of the device-link kind,
 tells the person's devices and keeps a record; `LET-IN.md` is the procedure.
 
 A passkey is bound to a domain. Change the app's address and every passkey

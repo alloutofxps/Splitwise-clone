@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { json, readBody, route } from "@/lib/api";
-import { requireFriendsHelp, typeHelpCode } from "@/server/help";
+import { typeHelpCode } from "@/server/help";
 import { messageForHelp, notifyAboutHelp } from "@/server/push";
 import { limitByAddress } from "@/server/rate-limit";
 
@@ -16,7 +16,6 @@ const schema = z.object({
  * in here. Limited like typing a sign-in code.
  */
 export const POST = route(async (request: Request) => {
-  requireFriendsHelp();
   limitByAddress(request, "help-code-typed", { limit: 20, windowSeconds: 60 * 10 });
   const input = await readBody(request, schema);
   const { state, secret, requestId, personId } = await typeHelpCode(input.code, input.secret);

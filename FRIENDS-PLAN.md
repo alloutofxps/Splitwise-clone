@@ -139,8 +139,8 @@ message from a new number isn't enough.
 
 ## 7. Phases (one small PR each, with proof)
 
-Friends' help stays switched off on the live site until 7.6, so nobody can use
-it before "Stop it" exists.
+Friends' help stayed switched off on the live site until 7.6, so nobody could
+use it before "Stop it" existed.
 
 1. **7.2 The server.** Codes, requests, the wait, stopping, the record and
    the notifications, with every rule above tested on its own. No screens.
@@ -207,8 +207,8 @@ it before "Stop it" exists.
   future. Removing someone and deleting a group set it, for everyone in the
   group but whoever did it, when there are at least two others.
 - The rules are in `src/server/help.ts`, and its tests take them one by one.
-- The switch is `DIVVY_FRIENDS_HELP=1` on the server. Unset, every help route
-  answers 404. 7.6 removes it.
+- Until 7.6 it was switched off unless the server had `DIVVY_FRIENDS_HELP=1`.
+  Nothing reads that any more.
 - The new phone keeps the request id and secret in local storage. It asks for
   the state when opened and claims the session once `readyAt` has passed
   (`startSession`, then `notifyNewDevice`).
@@ -259,8 +259,6 @@ While building the new phone's screens (7.4):
 - Sam has lost his key, so being let in stops an old check of it counting, and
   Home asks him to back up his account.
 - A code can be typed in Arabic or Persian digits.
-- Until 7.6, `<html data-friends-help>` tells the signed-out screens whether
-  friends' help is on.
 
 While building the old phone's side (7.5):
 

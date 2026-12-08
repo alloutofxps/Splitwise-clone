@@ -147,8 +147,7 @@ await panel("My code", "/friends", () => btn("My code"));
 await panel("Add a friend", "/friends", () => btn("Add", true));
 await panel("Friends filter", "/friends", () => btn("Filter this list"));
 await panel("Friend settings", `/friends/${data.ravi.id}`, () => btn("Friend settings"));
-// Only while friends' help is on (DIVVY_FRIENDS_HELP, until FRIENDS-PLAN 7.6).
-if (process.env.DIVVY_FRIENDS_HELP === "1") {
+{
   await page.goto(BASE + g, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
   await btn("Group settings").first().focus();
