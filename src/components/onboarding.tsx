@@ -23,7 +23,7 @@ import { api, ApiError } from "@/lib/client/api";
 import { keys } from "@/lib/client/queries";
 import { openedFromHomeScreen } from "@/lib/client/home-screen";
 import { LOST_KEY_HELP, SIGN_IN_CODE_HELP, claimSignInCode } from "@/lib/client/sign-in-code";
-import { wasSignedInHere } from "@/lib/client/returning";
+import { helpSecret, wasSignedInHere } from "@/lib/client/returning";
 import { InAppBrowserNotice } from "./in-app-browser-notice";
 import { ReportSheet } from "./report-sheet";
 import { CantGetIn } from "./identity/cant-get-in";
@@ -50,6 +50,7 @@ import { FlowMap } from "./flow/flow-map";
 import { ShareKeyButton } from "./identity/share-key-button";
 import { KeyInput } from "./identity/key-input";
 import { FaceIdOffer, type SignedInWith } from "./identity/face-id-offer";
+import { FriendsStep } from "./identity/friends-step";
 import { PASSKEY_AUTOFILL, usePasskeyAutofill } from "./identity/passkey-autofill";
 import { findRecoveryKey } from "@/lib/recovery-key";
 import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page";
@@ -68,8 +69,10 @@ import { KeyboardPage, KeyboardPageFooter } from "@/components/ui/keyboard-page"
  * too late.
  */
 
-type Step = "welcome" | "profile" | "protect" | "key-too" | "recovery" | "restore" | "code" | "face-id";
+type Step = "welcome" | "profile" | "protect" | "key-too" | "recovery" | "restore" | "code" | "friends" | "face-id";
 
+
+const BACK_IN = /^[?]back-in\b/;
 
 export function Onboarding({ onFinished }: { onFinished: () => void }) {
   /*
@@ -84,11 +87,23 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
    *
    * Someone who has just joined from an invite link hasn't been asked yet, so
    * they start one step earlier, on the choice.
+   *
+   * Someone waiting to get back in with friends' help comes back to that, and
+   * the invite page sends them to it as /?back-in.
    */
   const resumed = typeof window === "undefined" ? null : stashedRecoveryKey();
   const [step, setStep] = React.useState<Step>(() =>
-    !resumed ? "welcome" : shouldAskHowToProtectFirst() ? "protect" : "recovery",
+    resumed
+      ? shouldAskHowToProtectFirst()
+        ? "protect"
+        : "recovery"
+      : typeof window !== "undefined" && (helpSecret() || BACK_IN.test(window.location.search))
+        ? "friends"
+        : "welcome",
   );
+  React.useEffect(() => {
+    if (BACK_IN.test(window.location.search)) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   const [recoveryKey, setRecoveryKey] = React.useState<string | null>(resumed);
   // Just joined from an invite, rather than signing up here: they may say
   // "Not now" (SIGN-IN-PLAN decision 1).
@@ -99,10 +114,16 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
   // in, not to "Get started" with them folded away.
   const [returning, setReturning] = React.useState(false);
 
+  // From "I can't get in", on any of the screens below.
+  const withFriends = () => {
+    setReturning(true);
+    setStep("friends");
+  };
+
   const router = useRouter();
 
   /*
-   * Signed in on this phone with the key or a code: Face ID is offered here
+   * Signed in on this phone with the key, a code or friends' help: Face ID is offered here
    * once, where the phone has it (RULES G6). Setup stays on screen until
    * `onFinished` (app-gate.tsx), so the offer can come after signing in.
    *
@@ -133,6 +154,7 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
               onStart={() => setStep("profile")}
               onRestore={() => setStep("restore")}
               onCode={() => setStep("code")}
+              onFriends={withFriends}
             />
           </StepShell>
         ) : null}
@@ -186,13 +208,25 @@ export function Onboarding({ onFinished }: { onFinished: () => void }) {
 
         {step === "restore" ? (
           <StepShell key="restore">
-            <RestoreStep onBack={() => setStep("welcome")} onSignedIn={() => signedIn("key")} />
+            <RestoreStep onBack={() => setStep("welcome")} onSignedIn={() => signedIn("key")} onFriends={withFriends} />
           </StepShell>
         ) : null}
 
         {step === "code" ? (
           <StepShell key="code">
-            <CodeStep onBack={() => setStep("welcome")} onSignedIn={() => signedIn("code")} />
+            <CodeStep onBack={() => setStep("welcome")} onSignedIn={() => signedIn("code")} onFriends={withFriends} />
+          </StepShell>
+        ) : null}
+
+        {step === "friends" ? (
+          <StepShell key="friends">
+            <FriendsStep
+              onBack={() => {
+                setReturning(true);
+                setStep("welcome");
+              }}
+              onSignedIn={() => signedIn("friends")}
+            />
           </StepShell>
         ) : null}
 
@@ -231,12 +265,14 @@ function Welcome({
   onStart,
   onRestore,
   onCode,
+  onFriends,
 }: {
   returning: boolean;
   onReturning: () => void;
   onStart: () => void;
   onRestore: () => void;
   onCode: () => void;
+  onFriends: () => void;
 }) {
   const toast = useToast();
   const client = useQueryClient();
@@ -369,7 +405,7 @@ function Welcome({
       {/* Not being able to get in is often what's wrong, so it's here too.
           With the ways to sign in showing, it says so (SIGN-IN-PLAN 6.1). */}
       {signInFirst || returning ? (
-        <CantGetIn className="mx-auto mt-3" />
+        <CantGetIn friends={onFriends} className="mx-auto mt-3" />
       ) : (
         <>
           <button
@@ -968,7 +1004,13 @@ function RecoveryStep({
 
 // ---------------------------------------------------------------------------
 
-function CodeStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: () => Promise<void> }) {
+interface SignInStepProps {
+  onBack: () => void;
+  onSignedIn: () => Promise<void>;
+  onFriends: () => void;
+}
+
+function CodeStep({ onBack, onSignedIn, onFriends }: SignInStepProps) {
   const toast = useToast();
   const client = useQueryClient();
   const [code, setCode] = React.useState("");
@@ -1020,7 +1062,7 @@ function CodeStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: () =
         enterKeyHint="go"
         className="mt-7 h-14 w-full rounded-[var(--radius-md)] border border-field-edge bg-surface-2 px-4 text-center font-mono text-title-lg font-medium text-text outline-none transition placeholder:font-medium placeholder:text-subtle focus:ring-[1.5px] focus:ring-text"
       />
-      <CantGetIn className="mt-2 self-start" />
+      <CantGetIn friends={onFriends} className="mt-2 self-start" />
 
       <KeyboardPageFooter className="mt-auto pt-8">
         <Button
@@ -1038,7 +1080,7 @@ function CodeStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: () =
   );
 }
 
-function RestoreStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: () => Promise<void> }) {
+function RestoreStep({ onBack, onSignedIn, onFriends }: SignInStepProps) {
   const toast = useToast();
   const client = useQueryClient();
   const [key, setKey] = React.useState("");
@@ -1094,7 +1136,7 @@ function RestoreStep({ onBack, onSignedIn }: { onBack: () => void; onSignedIn: (
         />
       </div>
       <p className="mt-2 text-caption leading-relaxed text-subtle">{LOST_KEY_HELP}</p>
-      <CantGetIn className="mt-1 self-start" />
+      <CantGetIn friends={onFriends} className="mt-1 self-start" />
 
       <KeyboardPageFooter className="mt-auto pt-8">
         <Button

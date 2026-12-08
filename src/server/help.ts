@@ -15,7 +15,7 @@
 import { prisma } from "@/lib/db";
 import { generateHelpCode, generateSecret, hashSecret } from "@/lib/codes";
 import { ForbiddenError, NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
-import { normalizeSignInCode } from "@/lib/invite-code";
+import { normalizeHelpCode } from "@/lib/invite-code";
 import type { HelpStateDto } from "@/lib/types";
 import type { HelpRequest, Person, Prisma } from "@/generated/prisma/client";
 
@@ -256,7 +256,7 @@ export interface CodeTyped {
 export async function typeHelpCode(typed: string, secret: string | undefined, now = new Date()): Promise<CodeTyped> {
   return prisma.$transaction(async (tx) => {
     const code = await tx.helpCode.findUnique({
-      where: { codeHash: hashSecret(normalizeSignInCode(typed)) },
+      where: { codeHash: hashSecret(normalizeHelpCode(typed)) },
       include: { person: true, helper: { select: { displayName: true } } },
     });
     if (!code || code.person.deletedAt) throw new NotFoundError("That code doesn't work. Check it, or ask for a new one.");
@@ -343,25 +343,33 @@ export async function claimHelp(
   now = new Date(),
 ): Promise<{ requestId: string; person: Person; helperIds: string[] }> {
   const secretHash = hashSecret(secret);
-  const claimed = await prisma.helpRequest.updateMany({
-    where: { secretHash, ...open(now), readyAt: { lte: now }, person: { deletedAt: null, isGhost: false } },
-    data: { doneAt: now },
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.helpRequest.updateMany({
+      where: { secretHash, ...open(now), readyAt: { lte: now }, person: { deletedAt: null, isGhost: false } },
+      data: { doneAt: now },
+    });
+    const request = await tx.helpRequest.findUnique({ where: { secretHash }, include: { person: true } });
+    if (!request) throw new NotFoundError(GONE);
+    if (claimed.count === 0) {
+      throw new ValidationError(
+        {
+          second: "You still need a code from one more person.",
+          waiting: "It's not time yet. Try again when the wait is over.",
+          ready: GONE,
+          stopped: "One of your devices stopped this.",
+          over: "This ran out. Start again with a new code.",
+          done: "You've already signed in with this.",
+        }[statusOf(request, now)],
+      );
+    }
+    // They've lost their recovery key, whatever it showed before, so Home asks
+    // them to back up their account again (server/way-back.ts).
+    await tx.credential.updateMany({
+      where: { personId: request.personId, kind: "recovery" },
+      data: { checkedAt: null, lastUsedAt: null },
+    });
+    return { requestId: request.id, person: request.person, helperIds: helperIdsOf(request) };
   });
-  const request = await prisma.helpRequest.findUnique({ where: { secretHash }, include: { person: true } });
-  if (!request) throw new NotFoundError(GONE);
-  if (claimed.count === 0) {
-    throw new ValidationError(
-      {
-        second: "You still need a code from one more person.",
-        waiting: "It's not time yet. Try again when the wait is over.",
-        ready: GONE,
-        stopped: "One of your devices stopped this.",
-        over: "This ran out. Start again with a new code.",
-        done: "You've already signed in with this.",
-      }[statusOf(request, now)],
-    );
-  }
-  return { requestId: request.id, person: request.person, helperIds: helperIdsOf(request) };
 }
 
 const helperIdsOf = (request: Pick<HelpRequest, "firstHelperId" | "secondHelperId">) =>

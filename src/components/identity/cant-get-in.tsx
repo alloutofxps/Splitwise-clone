@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { cn } from "../ui/primitives";
+import { PANEL_EXIT_MS } from "../ui/stage";
 import { useToast } from "../ui/toast";
 
 type ReportSheet = typeof import("../report-sheet").ReportSheet;
@@ -16,9 +18,22 @@ type ReportSheet = typeof import("../report-sheet").ReportSheet;
  * The form is fetched on the first tap. Imported up front, it changed how the
  * app's code is split, and Home and the invite page downloaded more for a
  * link few people ever tap.
+ *
+ * `friends` is what "Get back in with friends" there does. Setup turns to that
+ * step; left out, it opens setup at it (the invite page); `false` leaves it
+ * out, for the step itself.
  */
-export function CantGetIn({ className }: { className?: string }) {
+export function CantGetIn({
+  className,
+  friends,
+  children,
+}: {
+  className?: string;
+  friends?: false | (() => void);
+  children?: React.ReactNode;
+}) {
   const toast = useToast();
+  const router = useRouter();
   const [Sheet, setSheet] = React.useState<ReportSheet | null>(null);
   const [open, setOpen] = React.useState(false);
 
@@ -36,6 +51,12 @@ export function CantGetIn({ className }: { className?: string }) {
     );
   };
 
+  // The panel belongs to this screen, so it slides away before the screen goes.
+  const withFriends = () => {
+    setOpen(false);
+    window.setTimeout(friends || (() => router.push("/?back-in")), PANEL_EXIT_MS);
+  };
+
   return (
     <>
       <button
@@ -46,9 +67,20 @@ export function CantGetIn({ className }: { className?: string }) {
           className,
         )}
       >
-        I can&rsquo;t get in
+        {children ?? <>I can&rsquo;t get in</>}
       </button>
-      {Sheet ? <Sheet open={open} onClose={() => setOpen(false)} cantGetIn /> : null}
+      {Sheet ? (
+        <Sheet
+          open={open}
+          onClose={() => setOpen(false)}
+          cantGetIn
+          // Nobody is signed in to ask, so the page itself says whether friends
+          // can help yet (app/layout.tsx).
+          onFriends={
+            friends !== false && document.documentElement.hasAttribute("data-friends-help") ? withFriends : undefined
+          }
+        />
+      ) : null}
     </>
   );
 }

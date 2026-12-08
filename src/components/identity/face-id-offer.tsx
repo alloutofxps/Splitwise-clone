@@ -9,11 +9,17 @@ import { ApiError } from "@/lib/client/api";
 import { keys } from "@/lib/client/cache-contract";
 
 /** How they've just signed in on this phone. */
-export type SignedInWith = "key" | "code";
+export type SignedInWith = "key" | "code" | "friends";
+
+const WORDS: Record<SignedInWith, { title: string; without: string }> = {
+  key: { title: "Skip the key next time", without: "your recovery key" },
+  code: { title: "Skip the code next time", without: "a sign-in code" },
+  friends: { title: "Skip the calls next time", without: "your friends’ help" },
+};
 
 /**
- * Right after signing in on a new phone with the recovery key or a sign-in
- * code, Divvy offers Face ID or a fingerprint there, once (RULES G6), so next
+ * Right after signing in on a new phone with the recovery key, a sign-in code
+ * or friends' help, Divvy offers Face ID or a fingerprint there, once (RULES G6), so next
  * time is one look instead of finding the key again.
  *
  * Only where the phone can do it (`hasPlatformAuthenticator`), which whoever
@@ -98,12 +104,10 @@ export function FaceIdOffer({
           tabIndex={-1}
           className="mt-5 text-heading font-semibold tracking-[-0.02em] text-text outline-none"
         >
-          {via === "key" ? "Skip the key next time" : "Skip the code next time"}
+          {WORDS[via].title}
         </Heading>
         <p className="mt-2 text-body-lg leading-relaxed text-muted">
-          {via === "key"
-            ? "Set up Face ID or fingerprint, and you won’t need your recovery key to get back in."
-            : "Set up Face ID or fingerprint, and you won’t need a sign-in code to get back in."}
+          Set up Face ID or fingerprint, and you won&rsquo;t need {WORDS[via].without} to get back in.
         </p>
       </div>
 
