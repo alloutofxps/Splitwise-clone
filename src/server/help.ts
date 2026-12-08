@@ -16,7 +16,7 @@ import { prisma } from "@/lib/db";
 import { generateHelpCode, generateSecret, hashSecret } from "@/lib/codes";
 import { ForbiddenError, NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
 import { normalizeHelpCode } from "@/lib/invite-code";
-import type { HelpStateDto } from "@/lib/types";
+import type { DashboardDto, HelpStateDto } from "@/lib/types";
 import type { HelpRequest, Person, Prisma } from "@/generated/prisma/client";
 
 const MINUTE = 60_000;
@@ -377,6 +377,15 @@ const helperIdsOf = (request: Pick<HelpRequest, "firstHelperId" | "secondHelperI
 
 // ---------------------------------------------------------------------------
 // The old phone's side
+
+/** For the card on Home: whoever is being helped into this account, if anyone is. */
+export async function helpUnderWay(personId: string, now = new Date()): Promise<NonNullable<DashboardDto["helpRequest"]> | null> {
+  if (!friendsHelpOn()) return null;
+  const request = await prisma.helpRequest.findFirst({ where: { personId, ...open(now) }, include: WITH_NAMES });
+  if (!request) return null;
+  const { helpers, readyAt, expiresAt } = stateOf(request, now);
+  return { id: request.id, helpers, readyAt, expiresAt };
+}
 
 /**
  * "Stop it", from any device signed in to the account. Codes not yet typed in

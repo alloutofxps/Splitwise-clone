@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashSecret } from "@/lib/codes";
 import type { Db } from "../../../scripts/let-in.mjs";
 import { wayBack } from "../way-back";
@@ -380,6 +380,37 @@ describe("Stop it", () => {
     const { secret } = await bothCodes();
     await help.claimHelp(secret, at(HOUR));
     expect(await help.stopHelp("sam", at(HOUR))).toBeNull();
+  });
+});
+
+describe("the card on Home", () => {
+  beforeEach(() => void (process.env.DIVVY_FRIENDS_HELP = "1"));
+  afterEach(() => void delete process.env.DIVVY_FRIENDS_HELP);
+
+  it("is there from the first code until it's over, for that account only", async () => {
+    expect(await help.helpUnderWay("sam", NOW)).toBeNull();
+    const first = await help.typeHelpCode(await codeFrom("priya"), undefined, NOW);
+    expect(await help.helpUnderWay("sam", NOW)).toEqual({
+      id: first.requestId,
+      helpers: ["Priya"],
+      readyAt: null,
+      expiresAt: at(2 * DAY).toISOString(),
+    });
+    await help.typeHelpCode(await codeFrom("ravi"), first.secret, NOW);
+    expect(await help.helpUnderWay("sam", NOW)).toMatchObject({ helpers: ["Priya", "Ravi"], readyAt: at(HOUR).toISOString() });
+    expect(await help.helpUnderWay("priya", NOW)).toBeNull();
+    expect(await help.helpUnderWay("sam", at(HOUR + DAY))).toBeNull();
+    await help.claimHelp(first.secret!, at(HOUR));
+    expect(await help.helpUnderWay("sam", at(HOUR))).toBeNull();
+  });
+
+  it("goes when it's stopped, and isn't there while friends' help is off", async () => {
+    await bothCodes();
+    delete process.env.DIVVY_FRIENDS_HELP;
+    expect(await help.helpUnderWay("sam", NOW)).toBeNull();
+    process.env.DIVVY_FRIENDS_HELP = "1";
+    await help.stopHelp("sam", NOW);
+    expect(await help.helpUnderWay("sam", NOW)).toBeNull();
   });
 });
 

@@ -268,7 +268,7 @@ export function AppGate({
         me={data.me}
         wayBack={data.wayBack}
         fresh={dashboard.isFetchedAfterMount}
-        skip={setupShown || Boolean(intent.compose)}
+        skip={setupShown || Boolean(intent.compose) || Boolean(data.helpRequest)}
       />
     </ComposerContext.Provider>
   );

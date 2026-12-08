@@ -29,6 +29,7 @@ import { FlowDoodle } from "@/components/ui/doodle";
 import { Skeleton, cn, haptic } from "@/components/ui/primitives";
 import { lazyAfterLoad } from "@/components/ui/after-load";
 import { Wordmark } from "@/components/app-shell";
+import { HomeHelpCard } from "@/components/home-help-card";
 import { Standing, standingLines } from "@/components/home-standing";
 import { FlowBar } from "@/components/flow/flow-bar";
 import { GroupMark } from "@/components/group/group-mark";
@@ -121,6 +122,8 @@ export default function HomePage() {
           </Link>
         </div>
       </header>
+
+      {data.helpRequest ? <HomeHelpCard key={data.helpRequest.id} request={data.helpRequest} /> : null}
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-10">
         <div className="min-w-0 lg:sticky lg:top-6 lg:order-2">
