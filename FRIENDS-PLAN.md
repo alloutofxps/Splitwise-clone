@@ -186,6 +186,9 @@ it before "Stop it" exists.
 - **Someone with no other device and no notifications on gets no warning.**
   That's also the person who's genuinely locked out, so the wait is what
   protects them.
+- **If the connection drops at the very moment Sam is signed in,** he has to
+  start again with new codes. Letting the same request in twice would also let
+  someone back in after Sam had removed their device.
 - **It's built for later.** Today everyone using Divvy knows you, and your
   way works. This is for when they don't.
 
@@ -243,3 +246,18 @@ While building the helper's screen (7.3):
 - There's no Copy button, so passing it on means saying it.
 - In a group it's one row in the group's settings, then a list to pick from,
   rather than a button beside every member's name.
+
+While building the new phone's screens (7.4):
+
+- It's a full screen in setup rather than part of the "Can't get in?" sheet, so
+  it can be what Divvy opens on while Sam waits. The invite page leads to the
+  same screen, at `/?back-in`.
+- The waiting screen says where to come back to ("in this browser", or "from
+  your home screen"), since only that one can sign in.
+- Signing in any way on that phone forgets the request. Left behind, it would
+  have signed the next person straight in after Sam signed out.
+- Sam has lost his key, so being let in stops an old check of it counting, and
+  Home asks him to back up his account.
+- A code can be typed in Arabic or Persian digits.
+- Until 7.6, `<html data-friends-help>` tells the signed-out screens whether
+  friends' help is on.

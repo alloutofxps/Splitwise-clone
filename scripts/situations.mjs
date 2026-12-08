@@ -1124,7 +1124,8 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
 // ---------------------------------------------------------------------------
 // The rules are unit tested (src/server/__tests__/help.test.ts). This is the
 // whole thing on a real server: Sam's old phone, two friends and a new phone.
-// The friend's screen is real (7.3); the other phones still ask the server.
+// The friends' screens (7.3) and the new phone's (7.4) are real; Sam's old
+// phone still asks the server.
 console.log("\nGetting back in with friends (FRIENDS-PLAN)");
 if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.env.DIVVY_FRIENDS_HELP === "1") {
   const require = createRequire(path.join(process.cwd(), "package.json"));
@@ -1180,31 +1181,70 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.e
   check("a screen reader gets it digit by digit", (await focusedText()).includes(`The code is ${aloud}`), await focusedText());
   check("there's no Copy button", (await dialog.getByRole("button", { name: /copy/i }).count()) === 0);
   check("it isn't a sign-in code", (await ask(lost.page, `/api/identity/link/${encodeURIComponent(one.code)}/claim`)).status === 404);
-  const first = await ask(lost.page, "/api/help/requests", { code: one.code });
-  check("typed into the new phone, it asks for a second", first.state?.status === "second" && first.state.helpers[0] === priya.name, JSON.stringify(first));
+
+  // Sam's new phone, from "I can't get in".
+  const titled = (page, name) => page.getByRole("heading", { name }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+  const secretOn = (page) => page.evaluate(() => localStorage.getItem("divvy-help-request"));
+  const typeCode = async (page, code) => {
+    await page.getByLabel("The code they read you").fill(code);
+    await button(page, "Continue").click();
+  };
+  await button(lost.page, "I already use Divvy").click();
+  await button(lost.page, "I can’t get in").click();
+  await button(lost.page, /^Get back in with friends/).click({ timeout: 8000 });
+  check("\"I can't get in\" leads to getting back in with friends", await titled(lost.page, "Get back in with friends"));
+  check("which says who to call and what they tap", (await text(lost.page)).includes("tap Help someone get back in"));
+  check("the keyboard waits, and a screen reader starts at the heading", await lost.page.evaluate(() => document.activeElement?.tagName === "H1"));
+  await lost.page.getByLabel("The code they read you").fill("482 719");
+  check("half a code can't be sent", await button(lost.page, "Continue").isDisabled());
+  await typeCode(lost.page, one.code === "000 000 000" ? "000 000 001" : "000 000 000");
+  const wrong = lost.page.locator("#help-code-problem");
+  await wrong.filter({ hasText: "doesn't work" }).waitFor({ timeout: 8000 }).catch(() => {});
+  check("a wrong code says so", (await wrong.innerText()).includes("That code doesn't work"), await wrong.innerText());
+  await typeCode(lost.page, one.code);
+  check("the right one asks for one more, and says whose it was", (await titled(lost.page, "Now one more code")) && (await text(lost.page)).includes(priya.name));
+  const secret = await secretOn(lost.page);
+  await lost.page.reload({ waitUntil: "networkidle" });
+  check("closing Divvy and opening it again comes back to that", await titled(lost.page, "Now one more code"));
   const two = await ask(ravi.page, "/api/help/codes", { personId: sam.id });
-  const second = await ask(lost.page, "/api/help/requests", { code: two.code, secret: first.secret });
-  const wait = Date.parse(second.state?.readyAt) - Date.now();
-  check("with Ravi's it waits an hour", second.state?.status === "waiting" && wait > 59 * 60_000 && wait <= 60 * 60_000, JSON.stringify(second));
-  check("and can't sign in before that", (await ask(lost.page, "/api/help/requests/claim", { secret: first.secret })).status === 422 && (await whoAmI(lost.page)) === null);
-  waitOver(sam.id);
-  check("then it's ready", (await ask(lost.page, "/api/help/requests/state", { secret: first.secret })).state?.status === "ready");
+  // As a phone set to Arabic types it.
+  await typeCode(lost.page, two.code.replace(/[0-9]/g, (digit) => String.fromCharCode(0x660 + Number(digit))));
+  check("with Ravi's, in Arabic digits, it says when Sam can get in", await titled(lost.page, /^You can get in at/));
+  const waiting = (await ask(lost.page, "/api/help/requests/state", { secret })).state;
+  const wait = Date.parse(waiting?.readyAt) - Date.now();
+  check("which is in an hour", waiting?.status === "waiting" && wait > 59 * 60_000 && wait <= 60 * 60_000, JSON.stringify(waiting));
+  check("and can't sign in before that", (await ask(lost.page, "/api/help/requests/claim", { secret })).status === 422 && (await whoAmI(lost.page)) === null);
   const other = await fresh();
   await other.page.goto(BASE, { waitUntil: "networkidle" });
   check("another phone can't use it", (await ask(other.page, "/api/help/requests/claim", { secret: "dvy_guess" })).status === 404);
-  const claimed = await ask(lost.page, "/api/help/requests/claim", { secret: first.secret });
-  check("and the new phone is signed in to Sam's account", claimed.status === 200 && (await whoAmI(lost.page)) === sam.id, JSON.stringify(claimed).slice(0, 200));
+  waitOver(sam.id);
+  await lost.page.reload({ waitUntil: "networkidle" });
+  // Past the Face ID offer, on a machine that has it.
+  await button(lost.page, "Not now").click({ timeout: 3000 }).catch(() => {});
+  await lost.page.getByRole("link", { name: "Friends" }).first().waitFor({ timeout: 8000 }).catch(() => {});
+  check("opened after that, the new phone signs itself in to Sam's account", (await whoAmI(lost.page)) === sam.id && (await text(lost.page)).includes("Back up your account"), (await text(lost.page)).slice(0, 200));
+  check("and keeps nothing that could do it again", (await secretOn(lost.page)) === null);
   check("with Sam's old phone still signed in", (await whoAmI(sam.page)) === sam.id);
-  check("once only", (await ask(other.page, "/api/help/requests/claim", { secret: first.secret })).status === 422);
+  check("once only", (await ask(other.page, "/api/help/requests/claim", { secret })).status === 422);
   const chain = await ask(lost.page, "/api/help/codes", { personId: priya.id });
   check("someone just let in can't help the next person", chain.status === 403 && chain.error.includes("Friends let you back in"), JSON.stringify(chain));
 
-  // Again, and this time Sam's old phone says no.
-  const bad = await ask(other.page, "/api/help/requests", { code: (await ask(priya.page, "/api/help/codes", { personId: sam.id })).code });
+  // Again, from an invite, and this time Sam's old phone says no.
+  await other.page.goto(`${BASE}/join/${invite}`, { waitUntil: "networkidle" });
+  await button(other.page, "I already use Divvy").click();
+  await button(other.page, "I can’t get in").click();
+  await button(other.page, /^Get back in with friends/).click({ timeout: 8000 });
+  check("the invite page leads there too", (await titled(other.page, "Get back in with friends")) && new URL(other.page.url()).pathname === "/" && !other.page.url().includes("back-in"), other.page.url());
+  await typeCode(other.page, (await ask(priya.page, "/api/help/codes", { personId: sam.id })).code);
+  await titled(other.page, "Now one more code");
+  const badSecret = await secretOn(other.page);
   const unused = await ask(ravi.page, "/api/help/codes", { personId: sam.id });
   check("a device of Sam's can stop it", (await ask(sam.page, "/api/help/stop")).stopped === true);
-  check("the new phone is told", (await ask(other.page, "/api/help/requests/state", { secret: bad.secret })).state?.status === "stopped");
-  check("a code not typed in yet stops working", (await ask(other.page, "/api/help/requests", { code: unused.code, secret: bad.secret })).status >= 400);
+  await other.page.reload({ waitUntil: "networkidle" });
+  check("the new phone is told", (await titled(other.page, "One of your devices stopped this")) && (await button(other.page, "Write to them").isVisible()));
+  await other.page.reload({ waitUntil: "networkidle" });
+  check("once, and after that Divvy opens as usual", (await secretOn(other.page)) === null && !(await text(other.page)).includes("stopped this"));
+  check("a code not typed in yet stops working", (await ask(other.page, "/api/help/requests", { code: unused.code, secret: badSecret })).status >= 400);
   // Ravi, from Sam's page under Friends.
   await ravi.page.goto(`${BASE}/friends/${sam.id}`, { waitUntil: "networkidle" });
   await button(ravi.page, "Friend settings").click();

@@ -123,7 +123,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${geist.variable} ${geistMono.variable}`}
+      // For the signed-out screens, until FRIENDS-PLAN 7.6 (server/help.ts).
+      data-friends-help={process.env.DIVVY_FRIENDS_HELP === "1" ? "" : undefined}
+      suppressHydrationWarning
+    >
       <head>
         {/*
           Applied before first paint, inline and synchronous. A theme resolved

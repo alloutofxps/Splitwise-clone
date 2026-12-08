@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashSecret } from "@/lib/codes";
 import type { Db } from "../../../scripts/let-in.mjs";
+import { wayBack } from "../way-back";
 
 /**
  * Friends helping someone back in (FRIENDS-PLAN.md section 4), one rule at a
@@ -191,6 +192,13 @@ describe("codes", () => {
     expect(typed.state.helpers).toEqual(["Priya"]);
   });
 
+  it("can be typed in Arabic or Persian digits", async () => {
+    const inDigitsFrom = (zero: number, code: string) => code.replace(/[0-9]/g, (digit) => String.fromCharCode(zero + Number(digit)));
+    const first = await help.typeHelpCode(inDigitsFrom(0x660, await codeFrom("priya")), undefined, NOW);
+    const second = await help.typeHelpCode(inDigitsFrom(0x6f0, await codeFrom("ravi")), first.secret, NOW);
+    expect(second.state.helpers).toEqual(["Priya", "Ravi"]);
+  });
+
   it("work once, and a made-up one doesn't", async () => {
     const code = await codeFrom("priya");
     await help.typeHelpCode(code, undefined, NOW);
@@ -235,6 +243,17 @@ describe("two codes", () => {
     expect(won?.value).toMatchObject({ person: { id: "sam" }, helperIds: ["priya", "ravi"] });
     await expect(help.claimHelp(secret, at(2 * HOUR))).rejects.toThrow(/already signed in/);
     expect((await help.helpState(secret, at(2 * HOUR))).status).toBe("done");
+  });
+
+  it("leave Sam asked to back up his account again, since his key is lost", async () => {
+    await prisma.credential.create({ data: { personId: "sam", kind: "recovery", label: "Recovery key", secretHash: "sam-key", checkedAt: at(-DAY), lastUsedAt: at(-DAY) } });
+    await prisma.credential.create({ data: { personId: "priya", kind: "recovery", label: "Recovery key", secretHash: "priya-key", checkedAt: at(-DAY) } });
+    const wayBackOf = async (personId: string) => wayBack(await prisma.credential.findMany({ where: { personId } }));
+    const { secret } = await bothCodes();
+    expect(await wayBackOf("sam")).toBe("safe");
+    await help.claimHelp(secret, at(HOUR));
+    expect(await wayBackOf("sam")).toBe("check-key");
+    expect(await wayBackOf("priya")).toBe("safe");
   });
 
   it("need both, and only the phone they were typed into gets in", async () => {

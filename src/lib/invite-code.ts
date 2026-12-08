@@ -91,6 +91,14 @@ export function formatSignInCode(code: string): string {
   return (code.match(/.{1,4}/g) ?? []).join("-");
 }
 
+/**
+ * A friend's code as typed: just its digits. A phone set to Arabic, Persian or
+ * Urdu types its own.
+ */
+export function normalizeHelpCode(input: string): string {
+  return input.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => String(digit.charCodeAt(0) & 15)).replace(/[^0-9]/g, "");
+}
+
 /** A friend's code, for reading aloud: "482 719 356". */
 export function formatHelpCode(code: string): string {
   return (code.match(/.{1,3}/g) ?? []).join(" ");

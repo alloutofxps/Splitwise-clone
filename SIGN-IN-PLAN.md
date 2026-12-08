@@ -448,4 +448,8 @@ None. No new services, no new packages, no fees.
   Friends. It asks whether you've spoken to them, warns that a message from a
   new number is a common scam, then shows nine digits to read out. Hidden
   while friends' help is switched off.
-- **Next:** Phase 7.4, "Get back in with friends" on the new phone.
+- **Phase 7.4:** the new phone's screens. "I can't get in" now has "Get back in
+  with friends": who to call, a box for the codes, then when you can get in.
+  Opened after that, Divvy signs in by itself and offers Face ID. It's there on
+  the invite page too. Hidden while friends' help is switched off.
+- **Next:** Phase 7.5, the card on Home and "Stop it" on the old phone.

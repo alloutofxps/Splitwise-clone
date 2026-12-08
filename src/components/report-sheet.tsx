@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ChevronRight, Users } from "lucide-react";
 import { Sheet } from "./ui/sheet";
 import { Button, haptic } from "./ui/primitives";
 import { useToast } from "./ui/toast";
@@ -14,16 +15,19 @@ import { api, ApiError } from "@/lib/client/api";
  *
  * With `cantGetIn` it's "I can't get in" on the sign-in screens: someone with
  * no key, no passkey and no signed-in device asks whoever runs Divvy to let
- * them back in (SIGN-IN-PLAN decision 3), so it asks how to reach them.
+ * them back in (SIGN-IN-PLAN decision 3), so it asks how to reach them. Friends
+ * can do it too (`onFriends`, FRIENDS-PLAN.md), which comes first.
  */
 export function ReportSheet({
   open,
   onClose,
   cantGetIn = false,
+  onFriends,
 }: {
   open: boolean;
   onClose: () => void;
   cantGetIn?: boolean;
+  onFriends?: () => void;
 }) {
   const toast = useToast();
   const [text, setText] = React.useState("");
@@ -75,7 +79,33 @@ export function ReportSheet({
               Still signed in on another phone or computer? Get a sign-in code there, under You, Your devices, Add
               another device.
             </p>
-            <p>If not, the people who run Divvy can let you back in once they&rsquo;ve checked it&rsquo;s you.</p>
+            {onFriends ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    haptic();
+                    onFriends();
+                  }}
+                  className="my-4 flex w-full items-center gap-3 rounded-[var(--radius-md)] border border-[var(--card-border)] bg-surface px-3.5 py-3 text-left transition active:opacity-70 hover:bg-surface-2"
+                >
+                  <Users className="size-[18px] shrink-0 text-muted" strokeWidth={1.75} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-body-lg font-semibold text-text">Get back in with friends</span>
+                    <span className="mt-0.5 block text-caption leading-snug text-muted">
+                      People in your groups read you a code
+                    </span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-subtle" />
+                </button>
+                <p>
+                  Or write to the people who run Divvy. They can let you back in once they&rsquo;ve checked it&rsquo;s
+                  you.
+                </p>
+              </>
+            ) : (
+              <p>If not, the people who run Divvy can let you back in once they&rsquo;ve checked it&rsquo;s you.</p>
+            )}
           </div>
         ) : null}
         <label className="block">
