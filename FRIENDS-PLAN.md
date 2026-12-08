@@ -261,3 +261,13 @@ While building the new phone's screens (7.4):
 - A code can be typed in Arabic or Persian digits.
 - Until 7.6, `<html data-friends-help>` tells the signed-out screens whether
   friends' help is on.
+
+While building the old phone's side (7.5):
+
+- "That's me" only hides the card, on that device and for that request, with
+  Undo. It doesn't shorten the wait.
+- The friends are told by notification, so one with notifications off hears
+  nothing. After "Stop it", Divvy therefore asks Sam to call them.
+- "Stop it" tapped just too late says it's already over, and to look in Your
+  devices for one he doesn't know.
+- Important news (What's new opening by itself) waits while the card is there.

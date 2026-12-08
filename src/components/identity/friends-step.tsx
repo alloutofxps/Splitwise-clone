@@ -12,6 +12,7 @@ import { openedFromHomeScreen } from "@/lib/client/home-screen";
 import { forgetHelpSecret, helpSecret, keepHelpSecret } from "@/lib/client/returning";
 import { normalizeHelpCode } from "@/lib/invite-code";
 import { isolate } from "@/lib/bidi";
+import { soonTime } from "@/lib/soon";
 import type { HelpStateDto, MeDto } from "@/lib/types";
 import { CantGetIn } from "./cant-get-in";
 
@@ -128,7 +129,7 @@ export function FriendsStep({ onBack, onSignedIn }: { onBack: () => void; onSign
         {view === "second" && request.data ? (
           <p className="mt-2 text-subhead leading-relaxed text-muted">
             That was {isolate(request.data.helpers[0])}&rsquo;s code. Call someone else from your groups and ask them
-            to do the same. You have until {clock(request.data.expiresAt)}.
+            to do the same. You have until {soonTime(request.data.expiresAt)}.
           </p>
         ) : (
           <>
@@ -189,7 +190,7 @@ export function FriendsStep({ onBack, onSignedIn }: { onBack: () => void; onSign
       <div className="flex flex-1 flex-col">
         {back}
         <StepIcon icon={Clock} />
-        {heading(`You can get in at ${clock(readyAt)}`)}
+        {heading(`You can get in at ${soonTime(readyAt)}`)}
         <div className="mt-2 space-y-3 text-subhead leading-relaxed text-muted">
           <p>
             {helpers.length > 1
@@ -202,7 +203,7 @@ export function FriendsStep({ onBack, onSignedIn }: { onBack: () => void; onSign
               : "Open Divvy in this browser then, and you’ll be signed in."}{" "}
             You can close it until then.
           </p>
-          <p>You have until {clock(expiresAt)}. After that you&rsquo;ll need new codes.</p>
+          <p>You have until {soonTime(expiresAt)}. After that you&rsquo;ll need new codes.</p>
           <p>If you&rsquo;re still signed in on another device, it&rsquo;s been told and can stop this.</p>
         </div>
       </div>
@@ -260,18 +261,6 @@ const OFFLINE = "You’re offline. Try again when you’re back online.";
 function problem(error: Error): string {
   if (!(error instanceof ApiError)) return "Something went wrong. Try again in a moment.";
   return error.isOffline ? OFFLINE : error.message;
-}
-
-/** "16:40", "16:40 tomorrow" or "16:40 on Thursday". Never more than two days off. */
-function clock(iso: string): string {
-  const when = new Date(iso);
-  // "3:18 pm" stays on one line.
-  const time = when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).replace(/ /g, "\u00a0");
-  const tomorrow = new Date();
-  if (when.toDateString() === tomorrow.toDateString()) return time;
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  if (when.toDateString() === tomorrow.toDateString()) return `${time} tomorrow`;
-  return `${time} on ${when.toLocaleDateString(undefined, { weekday: "long" })}`;
 }
 
 function StepIcon({ icon: Icon }: { icon: typeof Clock }) {

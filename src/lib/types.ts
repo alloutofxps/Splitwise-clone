@@ -387,6 +387,8 @@ export interface DashboardDto {
   unreadActivityCount: number;
   /** Whether they could get back in after losing this phone (server/way-back.ts). */
   wayBack: WayBack;
+  /** Friends are helping someone into this account right now (server/help.ts). */
+  helpRequest?: { id: string; helpers: string[]; readyAt: string | null; expiresAt: string } | null;
 }
 
 /**

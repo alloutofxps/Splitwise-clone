@@ -452,4 +452,8 @@ None. No new services, no new packages, no fees.
   with friends": who to call, a box for the codes, then when you can get in.
   Opened after that, Divvy signs in by itself and offers Face ID. It's there on
   the invite page too. Hidden while friends' help is switched off.
-- **Next:** Phase 7.5, the card on Home and "Stop it" on the old phone.
+- **Phase 7.5:** the old phone's side. While friends are helping someone in,
+  every device signed in to the account has a warning at the top of Home, with
+  who's helping, when they can sign in, "Stop it" and "That's me". Hidden while
+  friends' help is switched off.
+- **Next:** Phase 7.6, the written records, and switching it on.

@@ -1124,8 +1124,8 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
 // ---------------------------------------------------------------------------
 // The rules are unit tested (src/server/__tests__/help.test.ts). This is the
 // whole thing on a real server: Sam's old phone, two friends and a new phone.
-// The friends' screens (7.3) and the new phone's (7.4) are real; Sam's old
-// phone still asks the server.
+// Every screen is real: the friends' (7.3), the new phone's (7.4) and Sam's old
+// phone's (7.5).
 console.log("\nGetting back in with friends (FRIENDS-PLAN)");
 if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.env.DIVVY_FRIENDS_HELP === "1") {
   const require = createRequire(path.join(process.cwd(), "package.json"));
@@ -1204,6 +1204,22 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.e
   await typeCode(lost.page, one.code);
   check("the right one asks for one more, and says whose it was", (await titled(lost.page, "Now one more code")) && (await text(lost.page)).includes(priya.name));
   const secret = await secretOn(lost.page);
+
+  // Sam's old phone.
+  const card = (page) => page.getByRole("heading", { name: "Someone is getting into your account" });
+  const home = async (page) => {
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { name: "Groups" }).waitFor({ timeout: 8000 }).catch(() => {});
+    return (await card(page).count()) > 0;
+  };
+  check("Sam's old phone is warned on Home, and told who's helping", (await home(sam.page)) && (await text(sam.page)).includes(`${priya.name}`) && (await text(sam.page)).includes("With a code from one more person"), (await text(sam.page)).slice(0, 300));
+  check("nobody else is", !(await home(priya.page)));
+  await button(sam.page, "That’s me").click();
+  check("\"That's me\" hides it", (await card(sam.page).count()) === 0);
+  await button(sam.page, "Undo").click();
+  check("and can be undone", (await card(sam.page).count()) === 1);
+  await button(sam.page, "That’s me").click();
+  check("hidden, it stays hidden there", !(await home(sam.page)));
   await lost.page.reload({ waitUntil: "networkidle" });
   check("closing Divvy and opening it again comes back to that", await titled(lost.page, "Now one more code"));
   const two = await ask(ravi.page, "/api/help/codes", { personId: sam.id });
@@ -1239,7 +1255,12 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.e
   await titled(other.page, "Now one more code");
   const badSecret = await secretOn(other.page);
   const unused = await ask(ravi.page, "/api/help/codes", { personId: sam.id });
-  check("a device of Sam's can stop it", (await ask(sam.page, "/api/help/stop")).stopped === true);
+  check("the next time someone tries, the warning is back", await home(sam.page));
+  await button(sam.page, "Stop it").click();
+  await sam.page.getByText("Stopped. They can’t sign in.").first().waitFor({ timeout: 8000 }).catch(() => {});
+  await card(sam.page).waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+  check("a device of Sam's can stop it, and the warning goes", (await text(sam.page)).includes("Stopped. They can’t sign in.") && (await card(sam.page).count()) === 0);
+  check("stopping it again finds nothing to stop", (await ask(sam.page, "/api/help/stop")).stopped === false);
   await other.page.reload({ waitUntil: "networkidle" });
   check("the new phone is told", (await titled(other.page, "One of your devices stopped this")) && (await button(other.page, "Write to them").isVisible()));
   await other.page.reload({ waitUntil: "networkidle" });

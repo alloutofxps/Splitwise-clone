@@ -45,9 +45,6 @@ const DELIBERATELY_UNCALLED: Record<string, string> = {
     "Cron entry point. The server's own scheduler posts recurring expenses every minute, so the client has no reason to call it; an external scheduler can, holding DIVVY_CRON_SECRET.",
   "GET /api/health":
     "For the hosting platform's health check and uptime monitors, not for the app.",
-  // Getting back in with friends: the server came first, switched off
-  // (DIVVY_FRIENDS_HELP). Each screen PR takes its own off this list.
-  "POST /api/help/stop": "Its screen is FRIENDS-PLAN 7.5.",
 };
 
 function walk(dir: string, out: string[] = []): string[] {

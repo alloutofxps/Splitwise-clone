@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { friendsHelpOn } from "./help";
+import { friendsHelpOn, helpUnderWay } from "./help";
 import { readsReports } from "./reports";
 import type {
   DashboardDto,
@@ -239,7 +239,7 @@ export async function dashboardDto(person: Person): Promise<DashboardDto> {
   // reaches the caller through the list that reads them.
   sheets.catch(() => {});
 
-  const [me, groups, friends, directUnread, credentials] = await Promise.all([
+  const [me, groups, friends, directUnread, credentials, helpRequest] = await Promise.all([
     meDto(person),
     memberships.then((rows) => groupSummaries(person.id, { memberships: rows, sheets, seenAt })),
     groupIds.then((ids) => friendDtos(person.id, ids, sheets)),
@@ -249,6 +249,7 @@ export async function dashboardDto(person: Person): Promise<DashboardDto> {
       where: { personId: person.id },
       select: { kind: true, backedUp: true, checkedAt: true, lastUsedAt: true },
     }),
+    helpUnderWay(person.id),
   ]);
 
   // Roll every group and direct balance into one figure per currency. Groups
@@ -307,6 +308,7 @@ export async function dashboardDto(person: Person): Promise<DashboardDto> {
     friends,
     unreadActivityCount,
     wayBack: wayBack(credentials),
+    helpRequest,
   };
 }
 
