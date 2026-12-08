@@ -55,6 +55,7 @@ export const MEMBERSHIP_COLUMNS = {
   nickname: true,
   joinedAt: true,
   leftAt: true,
+  presentSince: true,
   lastReadActivityAt: true,
 } satisfies Record<keyof Membership, true>;
 

@@ -33,6 +33,8 @@ export interface FoundAccount {
   recoveryKey: boolean;
   signedInDevices: number;
   letInBefore: number;
+  letInByFriends: number;
+  friendsStopped: number;
 }
 export function find(db: Db, words: string): FoundAccount[];
 

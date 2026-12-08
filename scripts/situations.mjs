@@ -1122,6 +1122,99 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
 }
 
 // ---------------------------------------------------------------------------
+// The rules are unit tested (src/server/__tests__/help.test.ts). This is the
+// whole thing on a real server: Sam's old phone, two friends and a new phone.
+// No screens for it yet, so each phone asks the server itself.
+console.log("\nGetting back in with friends (FRIENDS-PLAN 7.2)");
+if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.env.DIVVY_FRIENDS_HELP === "1") {
+  const require = createRequire(path.join(process.cwd(), "package.json"));
+  let file = process.env.DATABASE_URL.replace(/^file:/, "").split("?")[0];
+  if (!file.startsWith("/") && !/^[A-Za-z]:/.test(file)) file = path.join("prisma", file);
+  const db = new (require("better-sqlite3"))(file);
+  const ask = (page, url, body = {}, method = "POST") =>
+    page.evaluate(
+      async ([u, b, m]) => {
+        const r = await fetch(u, { method: m, headers: { "Content-Type": "application/json" }, body: m === "GET" ? undefined : JSON.stringify(b) });
+        return { status: r.status, ...(await r.json().catch(() => ({}))) };
+      },
+      [url, body, method],
+    );
+  /** Everyone in a group has been in it, and done what they did there, 31 days longer. */
+  const aMonthLater = (groupId) => {
+    const month = 31 * 86_400_000;
+    db.prepare('UPDATE "Membership" SET "joinedAt" = "joinedAt" - ?, "presentSince" = "presentSince" - ? WHERE "groupId" = ?').run(month, month, groupId);
+    db.prepare('UPDATE "Activity" SET "createdAt" = "createdAt" - ? WHERE "groupId" = ?').run(month, groupId);
+  };
+  const waitOver = (personId) => db.prepare('UPDATE "HelpRequest" SET "readyAt" = ? WHERE "personId" = ? AND "doneAt" IS NULL AND "stoppedAt" IS NULL').run(Date.now() - 1000, personId);
+
+  const tag = Date.now().toString(36);
+  const sam = await account(`Sam ${tag}`);
+  const priya = await account(`Priya ${tag}`);
+  const ravi = await account(`Ravi ${tag}`);
+  const invite = (await ask(sam.page, `/api/groups/${sam.groupId}`, {}, "GET")).group.inviteCode;
+  for (const friend of [priya, ravi]) await ask(friend.page, `/api/invite/${invite}/join`);
+
+  const tooSoon = await ask(priya.page, "/api/help/codes", { personId: sam.id });
+  check("someone who joined today can't help", tooSoon.status === 403 && tooSoon.error.includes("30 days"), JSON.stringify(tooSoon));
+  aMonthLater(sam.groupId);
+
+  const lost = await fresh();
+  await lost.page.goto(BASE, { waitUntil: "networkidle" });
+  check("signed out, nobody can make a code", (await ask(lost.page, "/api/help/codes", { personId: sam.id })).status === 401);
+  const one = await ask(priya.page, "/api/help/codes", { personId: sam.id });
+  check("after a month, Priya gets a code to read out", one.status === 201 && /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(one.code), JSON.stringify(one));
+  check("it isn't a sign-in code", (await ask(lost.page, `/api/identity/link/${one.code}/claim`)).status === 404);
+  const first = await ask(lost.page, "/api/help/requests", { code: one.code });
+  check("typed into the new phone, it asks for a second", first.state?.status === "second" && first.state.helpers[0] === priya.name, JSON.stringify(first));
+  const two = await ask(ravi.page, "/api/help/codes", { personId: sam.id });
+  const second = await ask(lost.page, "/api/help/requests", { code: two.code, secret: first.secret });
+  const wait = Date.parse(second.state?.readyAt) - Date.now();
+  check("with Ravi's it waits an hour", second.state?.status === "waiting" && wait > 59 * 60_000 && wait <= 60 * 60_000, JSON.stringify(second));
+  check("and can't sign in before that", (await ask(lost.page, "/api/help/requests/claim", { secret: first.secret })).status === 422 && (await whoAmI(lost.page)) === null);
+  waitOver(sam.id);
+  check("then it's ready", (await ask(lost.page, "/api/help/requests/state", { secret: first.secret })).state?.status === "ready");
+  const other = await fresh();
+  await other.page.goto(BASE, { waitUntil: "networkidle" });
+  check("another phone can't use it", (await ask(other.page, "/api/help/requests/claim", { secret: "dvy_guess" })).status === 404);
+  const claimed = await ask(lost.page, "/api/help/requests/claim", { secret: first.secret });
+  check("and the new phone is signed in to Sam's account", claimed.status === 200 && (await whoAmI(lost.page)) === sam.id, JSON.stringify(claimed).slice(0, 200));
+  check("with Sam's old phone still signed in", (await whoAmI(sam.page)) === sam.id);
+  check("once only", (await ask(other.page, "/api/help/requests/claim", { secret: first.secret })).status === 422);
+  const chain = await ask(lost.page, "/api/help/codes", { personId: priya.id });
+  check("someone just let in can't help the next person", chain.status === 403 && chain.error.includes("Friends let you back in"), JSON.stringify(chain));
+
+  // Again, and this time Sam's old phone says no.
+  const bad = await ask(other.page, "/api/help/requests", { code: (await ask(priya.page, "/api/help/codes", { personId: sam.id })).code });
+  const unused = await ask(ravi.page, "/api/help/codes", { personId: sam.id });
+  check("a device of Sam's can stop it", (await ask(sam.page, "/api/help/stop")).stopped === true);
+  check("the new phone is told", (await ask(other.page, "/api/help/requests/state", { secret: bad.secret })).state?.status === "stopped");
+  check("a code not typed in yet stops working", (await ask(other.page, "/api/help/requests", { code: unused.code, secret: bad.secret })).status >= 400);
+  const blocked = await ask(priya.page, "/api/help/codes", { personId: sam.id });
+  check("and friends can't try again for 7 days", blocked.status === 403 && blocked.error.includes("last 7 days"), JSON.stringify(blocked));
+  const shown = execFileSync(process.execPath, ["scripts/let-in.mjs", "find", sam.name], { encoding: "utf8", env: process.env });
+  check("find on the server shows both", shown.includes("let in by friends: 1 time, and stopped by one of their devices 1 time"), shown);
+
+  // A group's owner can't clear the others away to be the only helper.
+  const owner = await account(`Olga ${tag}`);
+  const [tom, una] = [await account(`Tom ${tag}`), await account(`Una ${tag}`)];
+  const theirs = (await ask(owner.page, `/api/groups/${owner.groupId}`, {}, "GET")).group.inviteCode;
+  for (const friend of [tom, una]) await ask(friend.page, `/api/invite/${theirs}/join`);
+  aMonthLater(owner.groupId);
+  const removed = await ask(owner.page, `/api/groups/${owner.groupId}/members/${una.id}`, {}, "DELETE");
+  const only = await ask(owner.page, "/api/help/codes", { personId: tom.id });
+  check("an owner who takes the others out of a group isn't enough alone", removed.status === 200 && only.status === 403 && only.error.includes("takes two people"), JSON.stringify(only));
+  // Put back in, Una's 30 days start again.
+  await ask(owner.page, `/api/groups/${owner.groupId}/members`, { personId: una.id });
+  const back = await ask(una.page, "/api/help/codes", { personId: tom.id });
+  check("and someone put back in a group starts their 30 days again", back.status === 403 && back.error.includes("30 days"), JSON.stringify(back));
+
+  db.close();
+  for (const phone of [sam, priya, ravi, lost, other, owner, tom, una]) await phone.ctx.close();
+} else {
+  console.log("    skipped: needs a local server, DATABASE_URL and DIVVY_FRIENDS_HELP=1");
+}
+
+// ---------------------------------------------------------------------------
 console.log("\nSomething wrong? Tell us");
 {
   // Signed out, from the welcome screen: not getting in is often the problem.

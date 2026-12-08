@@ -52,7 +52,10 @@ npx -y @railway/cli@5.68.0 ssh -s Divvy -e production -- gosu node node scripts/
 ```
 
 Each account found shows its id, groups, when it was made and last used, how
-else it can sign in, and how many times it's been let in this way before.
+else it can sign in, and how many times it's been let in before: this way, and
+by friends (`FRIENDS-PLAN.md`). "Stopped by one of their devices" means someone
+got friends to help and a device still signed in to the account said no. Ask
+them about it before you make a code.
 Show these to the person and let them choose. If several match, never guess.
 
 Then make the code:

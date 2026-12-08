@@ -4,6 +4,7 @@ import { ForbiddenError, requireSession, ValidationError } from "@/lib/identity"
 import { prisma } from "@/lib/db";
 import { balanceSheetDto, groupBalanceSheet, groupMembershipsFor, groupSummaries } from "@/server/read";
 import { requireGroupAccess, requireGroupOwner } from "@/server/access";
+import { othersNeedTwoHelpers } from "@/server/help";
 import { recordActivity } from "@/server/write";
 import type { GroupDetailDto } from "@/lib/types";
 import { ACCEPTED_COLORS, normalizeColor } from "@/lib/avatar";
@@ -180,6 +181,7 @@ export const DELETE = route(async (_request: Request, { params }: Params) => {
     );
   }
 
+  await othersNeedTwoHelpers(id, session.person.id);
   await prisma.group.delete({ where: { id } });
   return json({ ok: true });
 });

@@ -24,6 +24,7 @@ import { signInCodeIn } from "@/lib/invite-code";
 import { hashSecret } from "@/lib/codes";
 import { personForRecoveryKey } from "@/lib/identity";
 import { liveDeviceLink } from "@/server/device-link";
+import { moveHelp } from "@/server/help";
 import { assertNoSelfPayment, moveRows, type MergeResult } from "@/server/merge";
 import { bumpLedger } from "@/server/ledger";
 import type { Person, Prisma } from "@/generated/prisma/client";
@@ -160,6 +161,7 @@ export async function combineAccounts(
     await tx.deviceLink.deleteMany({ where: { personId: otherId } });
     // The record of being let back in stays with the person, now one account.
     await tx.letIn.updateMany({ where: { personId: otherId }, data: { personId: keepId } });
+    await moveHelp(tx, otherId, keepId);
     await tx.expense.updateMany({ where: { lastEditedById: otherId }, data: { lastEditedById: keepId } });
     await tx.person.updateMany({ where: { createdByPersonId: otherId }, data: { createdByPersonId: keepId } });
 

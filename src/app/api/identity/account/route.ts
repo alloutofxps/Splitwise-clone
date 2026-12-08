@@ -11,6 +11,7 @@ import {
 } from "@/lib/identity";
 import { prisma } from "@/lib/db";
 import { generateGhostCode } from "@/lib/codes";
+import { deleteHelp } from "@/server/help";
 import { verifyPasskey } from "@/server/passkey";
 import { directBalanceSheets, groupSheetsFor } from "@/server/read";
 import { limitByAccount, RECOVERY_ATTEMPT } from "@/server/rate-limit";
@@ -145,6 +146,7 @@ export const DELETE = route(async (request: Request) => {
     await tx.session.deleteMany({ where: { personId: me } });
     await tx.deviceLink.deleteMany({ where: { personId: me } });
     await tx.letIn.deleteMany({ where: { personId: me } });
+    await deleteHelp(tx, me);
     await tx.paymentMethod.deleteMany({ where: { personId: me } });
     await tx.budget.deleteMany({ where: { personId: me } });
     await tx.report.deleteMany({ where: { personId: me } });

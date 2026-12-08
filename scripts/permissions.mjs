@@ -215,6 +215,8 @@ const table = [
 
   // Other people's accounts
   ["merge the owner into someone", NOBODY, () => [`/api/people/${ids.owner}/merge`, "POST", { intoPersonId: ids.member }]],
+  // It takes 30 days in a group together (server/help.ts), and everyone here has just met.
+  ["help the member back in", NOBODY, () => ["/api/help/codes", "POST", { personId: ids.member }]],
   // The owner doing this would sign themselves out for every row after it.
   ["sign out the owner's device", NOBODY, async () => {
     const sessions = (await must(cast.owner.call("/api/identity/devices"), "devices")).sessions ?? [];

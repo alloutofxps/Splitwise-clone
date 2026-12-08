@@ -78,7 +78,7 @@ export const POST = route(async (request: Request, { params }: Params) => {
     await prisma.membership.upsert({
       where: { groupId_personId: { groupId: id, personId: person.id } },
       create: { groupId: id, personId: person.id },
-      update: { leftAt: null },
+      update: { leftAt: null, presentSince: new Date() },
     });
 
     // Recorded like every other way in, so the group can see who added whom.
@@ -118,7 +118,7 @@ export const POST = route(async (request: Request, { params }: Params) => {
     await prisma.membership.upsert({
       where: { groupId_personId: { groupId: id, personId: person.id } },
       create: { groupId: id, personId: person.id },
-      update: { leftAt: null },
+      update: { leftAt: null, presentSince: new Date() },
     });
 
     await recordActivity({

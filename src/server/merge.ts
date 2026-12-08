@@ -276,8 +276,9 @@ export async function absorbGhost(ghostId: string, intoPersonId: string): Promis
  * Moves every row about money and history from one person to another. The
  * transaction, the checks and removing the empty person are the caller's.
  *
- * `direct` also rewrites repeating bills outside any group. A placeholder can't
- * have those, so claiming one doesn't read them; a real account can.
+ * `direct` is for a real account (server/combine.ts). It also rewrites
+ * repeating bills outside any group, which a placeholder can't have, and lets
+ * the account's time in a group count as the person's own.
  */
 export async function moveRows(
   tx: Tx,
@@ -299,7 +300,7 @@ export async function moveRows(
   };
 
   {
-    moved.memberships = await moveMemberships(tx, ghostId, intoPersonId);
+    moved.memberships = await moveMemberships(tx, ghostId, intoPersonId, direct);
     moved.payers = await movePayers(tx, ghostId, intoPersonId);
     moved.splits = await moveSplits(tx, ghostId, intoPersonId);
     moved.itemShares = await moveItemShares(tx, ghostId, intoPersonId);
@@ -410,9 +411,14 @@ type Tx = Prisma.TransactionClient;
  * Membership carries no money, so where both rows exist the placeholder's is
  * simply dropped — but its `joinedAt` is kept when it is the earlier of the
  * two, because that is when this person's history in the group actually starts.
+ *
+ * `presentSince` is kept apart from that: a placeholder's time in the group
+ * was never the person's own, and decides who can help someone back in
+ * (server/help.ts). Between two real accounts, the longer stay counts.
  */
-async function moveMemberships(tx: Tx, ghostId: string, intoId: string): Promise<number> {
+async function moveMemberships(tx: Tx, ghostId: string, intoId: string, real: boolean): Promise<number> {
   const rows = await tx.membership.findMany({ where: { personId: ghostId } });
+  const now = new Date();
   let moved = 0;
 
   for (const row of rows) {
@@ -421,26 +427,27 @@ async function moveMemberships(tx: Tx, ghostId: string, intoId: string): Promise
     });
 
     if (!existing) {
-      await tx.membership.update({ where: { id: row.id }, data: { personId: intoId } });
+      await tx.membership.update({
+        where: { id: row.id },
+        data: { personId: intoId, presentSince: real ? row.presentSince : now },
+      });
       moved += 1;
       continue;
     }
 
-    if (
-      row.joinedAt < existing.joinedAt ||
-      (existing.leftAt !== null && row.leftAt === null) ||
-      (row.role === "owner" && existing.role !== "owner")
-    ) {
-      await tx.membership.update({
-        where: { id: existing.id },
-        data: {
-          joinedAt: row.joinedAt < existing.joinedAt ? row.joinedAt : existing.joinedAt,
-          leftAt: row.leftAt === null ? null : existing.leftAt,
-          // Someone who owned the group under either name still does.
-          role: row.role === "owner" ? "owner" : existing.role,
-        },
-      });
-    }
+    const stays = (real ? [existing, row] : [existing])
+      .filter((membership) => membership.leftAt === null)
+      .map((membership) => (membership.presentSince ?? membership.joinedAt).getTime());
+    await tx.membership.update({
+      where: { id: existing.id },
+      data: {
+        joinedAt: row.joinedAt < existing.joinedAt ? row.joinedAt : existing.joinedAt,
+        presentSince: stays.length > 0 ? new Date(Math.min(...stays)) : now,
+        leftAt: row.leftAt === null ? null : existing.leftAt,
+        // Someone who owned the group under either name still does.
+        role: row.role === "owner" ? "owner" : existing.role,
+      },
+    });
     await tx.membership.delete({ where: { id: row.id } });
   }
 

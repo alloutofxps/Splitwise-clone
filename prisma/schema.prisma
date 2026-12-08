@@ -63,6 +63,12 @@ model Person {
   /// people's ledgers keep a name to render; everything personal is wiped.
   deletedAt DateTime?
 
+  /// Until then, friends helping this person back in takes two of them, even
+  /// if only one could. Set for 30 days when someone else takes a member out of
+  /// one of their groups, or deletes one, so nobody can clear the others away
+  /// and be the only helper left (server/help.ts).
+  twoHelpersUntil DateTime?
+
   memberships    Membership[]
   paymentMethods PaymentMethod[]
   budgets        Budget[]
@@ -83,6 +89,11 @@ model Person {
   credentials        Credential[]
   deviceLinks        DeviceLink[]
   letIns             LetIn[]
+  helpCodesFor       HelpCode[]         @relation("HelpCodeFor")
+  helpCodesMade      HelpCode[]         @relation("HelpCodeMadeBy")
+  helpRequests       HelpRequest[]      @relation("HelpRequestFor")
+  helpedFirst        HelpRequest[]      @relation("HelpRequestFirst")
+  helpedSecond       HelpRequest[]      @relation("HelpRequestSecond")
   sessions           Session[]
   pushSubscriptions  PushSubscription[]
   reports            Report[]
@@ -273,6 +284,60 @@ model LetIn {
   @@index([personId])
 }
 
+/// A code a friend reads out to someone who has lost every way into Divvy
+/// (FRIENDS-PLAN.md, server/help.ts). It isn't a sign-in code: typed into the
+/// new phone, it only counts towards a HelpRequest. Deleted a day after it
+/// runs out.
+model HelpCode {
+  id       String @id @default(cuid())
+  personId String
+  person   Person @relation("HelpCodeFor", fields: [personId], references: [id], onDelete: Cascade)
+  helperId String
+  helper   Person @relation("HelpCodeMadeBy", fields: [helperId], references: [id], onDelete: Cascade)
+
+  /// SHA-256 of the code. The raw value is shown once and never stored.
+  codeHash String @unique
+
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([personId])
+  @@index([helperId])
+  @@index([expiresAt])
+}
+
+/// Someone getting back into an account with friends' codes, from the first
+/// code typed in to signing in, or to being stopped. Also the lasting record of
+/// it. One that ran out unused is deleted after 30 days; the rest go when the
+/// account is deleted.
+model HelpRequest {
+  id       String @id @default(cuid())
+  personId String
+  person   Person @relation("HelpRequestFor", fields: [personId], references: [id], onDelete: Cascade)
+
+  /// SHA-256 of the secret the new phone keeps. Only that phone gets in.
+  secretHash String @unique
+
+  firstHelperId  String
+  firstHelper    Person  @relation("HelpRequestFirst", fields: [firstHelperId], references: [id], onDelete: Cascade)
+  secondHelperId String?
+  secondHelper   Person? @relation("HelpRequestSecond", fields: [secondHelperId], references: [id], onDelete: SetNull)
+
+  /// When the new phone can sign in. Null while a second code is needed.
+  readyAt   DateTime?
+  expiresAt DateTime
+  /// When one of the account's own devices stopped it.
+  stoppedAt DateTime?
+  /// When the new phone signed in.
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([personId])
+  @@index([firstHelperId])
+  @@index([secondHelperId])
+}
+
 /// A direct (non-group) connection between two people. Ordered so that
 /// personAId < personBId, which makes the pair unique.
 model Friendship {
@@ -362,6 +427,10 @@ model Membership {
 
   joinedAt           DateTime  @default(now())
   leftAt             DateTime?
+  /// When this person themselves was last added, if that's later than
+  /// `joinedAt`, which rejoining and claiming a placeholder leave as it was.
+  /// Only for who can help someone back in (server/help.ts).
+  presentSince       DateTime?
   lastReadActivityAt DateTime  @default(now())
 
   group  Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -405,10 +474,10 @@ model Expense {
   categoryId String?
   date       DateTime @default(now())
 
-  createdByPersonId String
-  recurrenceId      String?
+  createdByPersonId   String
+  recurrenceId        String?
   /// Who saved the current version.
-  lastEditedById    String?
+  lastEditedById      String?
   /// Which sign-in (device) saved it, so a phone's second queued offline edit
   /// can follow its first without tripping the conflict check - while the
   /// same person's other device, editing from an older version, still does.
