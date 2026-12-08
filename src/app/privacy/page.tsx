@@ -23,7 +23,11 @@ export const dynamic = "force-dynamic";
  * - What's been read: `Person.activitySeenAt` and `whatsNewSeenAt`, one time
  *   each, set when Activity or What's new is opened.
  * - Something wrong? reports: api/reports and server/reports.ts (deleted after
- *   REPORT_KEEP_DAYS, and with the sender's account).
+ *   REPORT_KEEP_DAYS, and with the sender's account). I can't get in sends one
+ *   too (`cantGetIn`), with the name and way to reach them that people write.
+ * - Getting back in: the `LetIn` table, made only by scripts/let-in.mjs as
+ *   LET-IN.md says, kept while the account exists, deleted with it. The code
+ *   is a DeviceLink, stored as a hash like every sign-in code.
  * - On the device: lib/client/storage.ts, outbox.ts and the service worker's
  *   copies, all cleared at sign-out (lib/client/wipe.ts).
  * - Exchange rates: server/rates.ts, asked by the server, not the browser.
@@ -55,9 +59,10 @@ export default function PrivacyPage() {
           <li><strong>Payment details.</strong> Any you choose to add, such as a UPI ID or bank account.</li>
           <li><strong>Budgets.</strong> Any budgets you set.</li>
           <li><strong>Sign-in information.</strong> A hashed copy of your recovery key, which cannot be turned back into the key, and when it last worked. For each passkey, its public key and whether your phone says it is backed up to your Apple, Google or password manager account. A list of the devices you are signed in on, described by browser and device type only. We use these to sign you in and to remind you to back up your account.</li>
+          <li><strong>Getting back in.</strong> If you ask us to let you back in, a record of each sign-in code we make for you, as described under <strong>If you can&rsquo;t get in</strong> below.</li>
           <li><strong>What you&rsquo;ve read.</strong> When you last opened Activity and What&rsquo;s new, so nothing shows as new twice, on any of your devices.</li>
           <li><strong>Notification settings.</strong> If you turn on notifications, the delivery address your phone or browser provides for each device.</li>
-          <li><strong>Reports you send.</strong> If you use <strong>Something wrong?</strong>, what you write, the screen you were on, the version of Divvy, your type of phone or browser, and your name in Divvy if you are signed in. Only the people who run Divvy see them.</li>
+          <li><strong>Reports you send.</strong> If you use <strong>Something wrong?</strong> or <strong>I can&rsquo;t get in</strong>, what you write, the screen you were on, the version of Divvy, your type of phone or browser, and your name in Divvy if you are signed in. Only the people who run Divvy see them. <strong>I can&rsquo;t get in</strong> asks for your name and how to reach you, and we use those only to get in touch and check it&rsquo;s you.</li>
           <li><strong>Error reports.</strong> If Divvy fails on your device, the error message, the screen it happened on and the version of Divvy. Error reports do not include your name or anything you have added.</li>
           <li><strong>Technical information.</strong> Like any website, Divvy receives your IP address with each request. We use it only to limit repeated attempts, such as guessing a recovery key, and we do not save it. Our hosting provider keeps standard request logs, which can include IP addresses, for a limited time.</li>
         </LegalList>
@@ -75,9 +80,9 @@ export default function PrivacyPage() {
       <LegalSection title="How we use information">
         <LegalText>
           We use this information only to run Divvy: to show expenses and balances to you and the
-          people you share them with, to sign you in, to send the notifications you turn on, and
-          to find and fix problems. We do not show ads, track you on other websites or apps, or
-          use your information for marketing.
+          people you share them with, to sign you in, to let you back in if you ask us to, to send
+          the notifications you turn on, and to find and fix problems. We do not show ads, track
+          you on other websites or apps, or use your information for marketing.
         </LegalText>
       </LegalSection>
 
@@ -91,6 +96,18 @@ export default function PrivacyPage() {
         <LegalText>
           We do not sell or rent your personal information. The people who run Divvy can access
           stored information when needed to operate and support it.
+        </LegalText>
+      </LegalSection>
+
+      <LegalSection title="If you can’t get in">
+        <LegalText>
+          If you lose every way to sign in, you can ask us to let you back in with{" "}
+          <strong>I can&rsquo;t get in</strong>. We first check it&rsquo;s really you, outside Divvy,
+          for example by phone. Then we make a sign-in code for your account that works once, for 5
+          minutes. Your devices that have notifications on are told when we make one, and again if
+          it&rsquo;s used. We keep a record of each code: when we made it, a short note of who asked
+          and how we checked, and whether it was used. The code itself is stored only in hashed
+          form.
         </LegalText>
       </LegalSection>
 
@@ -109,14 +126,14 @@ export default function PrivacyPage() {
           <li>The server&rsquo;s daily copies: within about a week, as it keeps the newest seven.</li>
           <li>The copy the server takes each time it starts, which happens with every update to Divvy: it keeps the newest five, so these are replaced as updates come out.</li>
         </LegalList>
-        <LegalText>A device that has not been used for 400 days is signed out automatically. Reports sent with Something wrong? are deleted after 90 days, or sooner if you delete your account.</LegalText>
+        <LegalText>A device that has not been used for 400 days is signed out automatically. Reports sent with Something wrong? or I can&rsquo;t get in are deleted after 90 days, or sooner if you delete your account. Records of codes we made to let you back in are kept while your account exists, so we can notice if someone keeps asking for your account.</LegalText>
       </LegalSection>
 
       <LegalSection title="Your choices and rights">
         <LegalList>
           <li><strong>Access.</strong> Download a copy of everything you can see from <strong>You → Download your data</strong>.</li>
           <li><strong>Correction.</strong> Change your name, colour, emoji and payment details from <strong>You</strong> at any time.</li>
-          <li><strong>Deletion.</strong> Once you are settled up with everyone, you can delete your account from <strong>You → Delete my account</strong>. This removes your name, emoji, payment details, budgets, comments, friends list and sign-in information. Expenses and payments you shared stay visible to the other people in them, under the name &ldquo;Deleted user&rdquo;, because they are part of those people&rsquo;s records too.</li>
+          <li><strong>Deletion.</strong> Once you are settled up with everyone, you can delete your account from <strong>You → Delete my account</strong>. This removes your name, emoji, payment details, budgets, comments, friends list and sign-in information, including any records of being let back in. Expenses and payments you shared stay visible to the other people in them, under the name &ldquo;Deleted user&rdquo;, because they are part of those people&rsquo;s records too.</li>
           <li><strong>Notifications.</strong> Turn them off from <strong>You</strong> at any time.</li>
         </LegalList>
         <LegalText>

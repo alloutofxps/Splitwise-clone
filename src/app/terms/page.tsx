@@ -12,8 +12,9 @@ export const dynamic = "force-dynamic";
  * have (findings item 15).
  *
  * Only what is true of this app: it is free, it keeps a record and never moves
- * money (the payment links are lib/payments.ts), sign-in is a recovery key or
- * a passkey, and it comes without promises. Change the date when the text
+ * money (the payment links are lib/payments.ts), sign-in is a recovery key, a
+ * passkey or a code from a signed-in device, someone who has lost all of them
+ * can be let back in (LET-IN.md), and it comes without promises. Change the date when the text
  * changes. Whoever runs a deployment should have it reviewed for their
  * jurisdiction before charging anyone, as with the privacy page.
  */
@@ -48,10 +49,12 @@ export default function TermsPage() {
 
       <LegalSection title="Your account">
         <LegalText>
-          Divvy does not use passwords. You sign in on a new device with your recovery key or a
-          passkey. Keep your recovery key private: anyone who has it can sign in as you. If you
-          lose it and every device you are signed in on, we may not be able to restore your
-          account. You are responsible for activity on your account.
+          Divvy does not use passwords. You sign in on a new device with your recovery key, a
+          passkey, or a sign-in code from a device you are already signed in on. Keep your
+          recovery key private: anyone who has it can sign in as you. If you lose it and every
+          device you are signed in on, tap <strong>I can&rsquo;t get in</strong>. If we can confirm
+          it is you, we can give you a one-time code to sign back in. If we cannot, we may not be
+          able to restore your account. You are responsible for activity on your account.
         </LegalText>
       </LegalSection>
 
