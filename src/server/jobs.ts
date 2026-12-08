@@ -24,6 +24,7 @@ import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { prisma, isSqlite } from "@/lib/db";
 import { SESSION_IDLE_DAYS } from "@/lib/identity";
+import { clearOldHelp } from "@/server/help";
 import { REPORT_KEEP_DAYS } from "@/server/reports";
 import { log } from "@/lib/log";
 import { refreshAllBases } from "./rates";
@@ -107,12 +108,15 @@ async function housekeeping(): Promise<void> {
     }),
     prisma.report.deleteMany({ where: { createdAt: { lt: new Date(now - REPORT_KEEP_DAYS * 86_400_000) } } }),
   ]);
-  if (links.count + challenges.count + sessions.count + reports.count > 0) {
+  const help = await clearOldHelp(new Date(now));
+  if (links.count + challenges.count + sessions.count + reports.count + help.codes + help.requests > 0) {
     log.info("housekeeping", {
       deviceLinks: links.count,
       challenges: challenges.count,
       sessions: sessions.count,
       reports: reports.count,
+      helpCodes: help.codes,
+      helpRequests: help.requests,
     });
   }
 }

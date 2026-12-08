@@ -436,4 +436,11 @@ None. No new services, no new packages, no fees.
 - **Phase 7.1:** `FRIENDS-PLAN.md`, approved on 8 December 2026. Friends read
   out a code, there's a 1-hour wait even with two of them (24 hours with
   one), and helpers must have been in a group with the person for 30 days.
-- **Next:** Phase 7.2, the server side of it, switched off until 7.6.
+- **Phase 7.2:** the server side of friends' help, switched off on the live
+  site (`DIVVY_FRIENDS_HELP`) until 7.6. Codes, the request on the new phone,
+  the waits, "Stop it", the record and the notifications are all in
+  `src/server/help.ts`. Two rules changed while building it (FRIENDS-PLAN
+  section 12): taking someone out of a group, or deleting one, makes everyone
+  else in it need two helpers for 30 days, and only groups the person has
+  done something in themselves count.
+- **Next:** Phase 7.3, "Help Sam get back in" on the helper's phone.

@@ -72,7 +72,7 @@ export const POST = route(async (request: Request, { params }: Params) => {
     await prisma.membership.upsert({
       where: { groupId_personId: { groupId: group.id, personId: me.id } },
       create: { groupId: group.id, personId: me.id },
-      update: { leftAt: null },
+      update: { leftAt: null, presentSince: new Date() },
     });
 
     // Everyone in a group is implicitly a contact, which is what makes direct

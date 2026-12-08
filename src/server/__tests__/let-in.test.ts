@@ -70,6 +70,20 @@ describe("find", () => {
     expect(found[0]).toMatchObject({ name: "Uma Rao", passkeys: 0, recoveryKey: false, signedInDevices: 0, letInBefore: 0 });
   });
 
+  it("says how often friends let them in, and how often that was stopped", () => {
+    const ask = (id: string, stoppedAt: number | null, doneAt: number | null) =>
+      db.prepare(
+        `INSERT INTO "HelpRequest" (id, personId, secretHash, firstHelperId, expiresAt, stoppedAt, doneAt, createdAt) VALUES (?, 'uma', ?, 'umar', 0, ?, ?, 0)`,
+      ).run(id, id, stoppedAt, doneAt);
+    expect(letIn.find(db, "uma rao")[0]).toMatchObject({ letInByFriends: 0, friendsStopped: 0 });
+    ask("ran-out", null, null);
+    ask("stopped", 1, null);
+    ask("in", null, 1);
+    ask("in-again", null, 2);
+    expect(letIn.find(db, "uma rao")[0]).toMatchObject({ letInByFriends: 2, friendsStopped: 1 });
+    expect(letIn.find(db, "umar")[0]).toMatchObject({ letInByFriends: 0, friendsStopped: 0 });
+  });
+
   it("needs at least two letters", () => {
     expect(() => letIn.find(db, "u")).toThrow(letIn.Usage);
   });

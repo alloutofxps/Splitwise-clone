@@ -32,6 +32,20 @@ export interface MeDto extends PersonDto {
   readsReports?: boolean;
 }
 
+/** Getting back in with friends, as the new phone sees it (server/help.ts). */
+export interface HelpStateDto {
+  /**
+   * second: a second person's code is needed. waiting: until `readyAt`.
+   * ready: it can sign in. over: it ran out, or was started again elsewhere.
+   */
+  status: "second" | "waiting" | "ready" | "stopped" | "over" | "done";
+  /** Whose account it is, and who has helped so far. */
+  name: string;
+  helpers: string[];
+  readyAt: string | null;
+  expiresAt: string;
+}
+
 export interface ReportDto {
   id: string;
   text: string;

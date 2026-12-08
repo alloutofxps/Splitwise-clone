@@ -3,7 +3,7 @@ import * as webpush from "web-push";
 import { prisma } from "@/lib/db";
 import { log } from "@/lib/log";
 import { abs, formatMoney } from "@/lib/money";
-import type { ActivityData } from "@/lib/types";
+import type { ActivityData, HelpStateDto } from "@/lib/types";
 import { stakeFor } from "./stakes";
 
 /**
@@ -279,13 +279,23 @@ interface Subscription {
   auth: string;
 }
 
+/** An hour, then it's dropped: most of these are old news by then. */
+const USUAL = { TTL: 60 * 60, urgency: "normal" } as const;
+/** About getting into an account: worth waking the phone for, and still worth knowing a day later. */
+const ABOUT_AN_ACCOUNT = { TTL: 24 * 60 * 60, urgency: "high" } as const;
+
 /** Sends one notification to one phone; drops the subscription if it's gone. */
-async function deliver(sub: Subscription, message: PushMessage, type: string): Promise<boolean> {
+async function deliver(
+  sub: Subscription,
+  message: PushMessage,
+  type: string,
+  options: typeof USUAL | typeof ABOUT_AN_ACCOUNT = USUAL,
+): Promise<boolean> {
   try {
     await webpush.sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       JSON.stringify(message),
-      { TTL: 60 * 60, urgency: "normal" },
+      options,
     );
     return true;
   } catch (error) {
@@ -353,5 +363,43 @@ export async function notifyNewDevice(personId: string, newSessionId: string, la
   };
   let delivered = 0;
   for (const sub of subscriptions) if (await deliver(sub, message, "device.added")) delivered++;
+  return delivered;
+}
+
+/**
+ * What the account's own devices are told when a friend's code is typed into a
+ * new phone (server/help.ts): once for each code, the second replacing the
+ * first. No clock time, since the server doesn't know where the phone is.
+ */
+export function messageForHelp(requestId: string, state: HelpStateDto): PushMessage {
+  const who = state.helpers.join(" and ");
+  const wait = state.helpers.length > 1 ? "In an hour" : "In 24 hours";
+  return {
+    title: `${who} ${state.helpers.length > 1 ? "are" : "is"} helping someone into your account`,
+    body: `${state.readyAt ? `${wait}, they can sign in. ` : ""}If that isn’t you, open Divvy and stop it.`,
+    url: "/",
+    tag: `help-${requestId}`,
+  };
+}
+
+/** What the friends who read out a code are told when it's over. */
+export function messageForHelpers(requestId: string, name: string, outcome: "done" | "stopped"): PushMessage {
+  return {
+    title: outcome === "done" ? `${name} is back in` : `Getting ${name} back in was stopped`,
+    body:
+      outcome === "done"
+        ? "The code you read out worked."
+        : `One of ${name}’s devices stopped it, so it may not have been ${name} who asked you. Call them on a number you already had.`,
+    url: "/",
+    tag: `help-${requestId}`,
+  };
+}
+
+/** Sends one of the two above to every device these people have notifications on. */
+export async function notifyAboutHelp(personIds: string[], message: PushMessage): Promise<number> {
+  if (!ensureConfigured()) return 0;
+  const subscriptions = await prisma.pushSubscription.findMany({ where: { personId: { in: personIds } } });
+  let delivered = 0;
+  for (const sub of subscriptions) if (await deliver(sub, message, "account.help", ABOUT_AN_ACCOUNT)) delivered++;
   return delivered;
 }

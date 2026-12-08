@@ -88,6 +88,8 @@ export function find(db, words) {
   const keys = count(`SELECT count(*) n FROM "Credential" WHERE personId = ? AND kind = 'recovery'`);
   const devices = count(`SELECT count(*) n FROM "Session" WHERE personId = ?`);
   const before = count(`SELECT count(*) n FROM "LetIn" WHERE personId = ?`);
+  const byFriends = count(`SELECT count(*) n FROM "HelpRequest" WHERE personId = ? AND doneAt IS NOT NULL`);
+  const stopped = count(`SELECT count(*) n FROM "HelpRequest" WHERE personId = ? AND stoppedAt IS NOT NULL`);
   return people.map((person) => ({
     id: person.id,
     name: person.displayName,
@@ -98,6 +100,8 @@ export function find(db, words) {
     recoveryKey: keys.get(person.id).n > 0,
     signedInDevices: devices.get(person.id).n,
     letInBefore: before.get(person.id).n,
+    letInByFriends: byFriends.get(person.id).n,
+    friendsStopped: stopped.get(person.id).n,
   }));
 }
 
@@ -182,6 +186,8 @@ const HELP = `Lets someone back into Divvy. Read LET-IN.md before using it.
   node scripts/let-in.mjs find <part of their name>
   node scripts/let-in.mjs make <account id> "<who asked, and how you checked it was them>"`;
 
+const times = (n) => (n === 0 ? "never" : `${n} time${n === 1 ? "" : "s"}`);
+
 function describe(account) {
   const ways = [
     account.passkeys ? `${account.passkeys} passkey${account.passkeys === 1 ? "" : "s"}` : "no passkey",
@@ -194,7 +200,8 @@ function describe(account) {
     `  made ${account.made}, last used ${account.lastUsed}`,
     `  groups: ${account.groups.length ? account.groups.join(", ") : "none"}`,
     `  ${ways.join(", ")}`,
-    `  let in this way before: ${account.letInBefore === 0 ? "never" : `${account.letInBefore} time${account.letInBefore === 1 ? "" : "s"}`}`,
+    `  let in this way before: ${times(account.letInBefore)}`,
+    `  let in by friends: ${times(account.letInByFriends)}${account.friendsStopped ? `, and stopped by one of their devices ${times(account.friendsStopped)}` : ""}`,
   ].join("\n");
 }
 

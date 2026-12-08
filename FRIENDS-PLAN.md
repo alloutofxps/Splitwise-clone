@@ -71,11 +71,16 @@ message from a new number isn't enough.
   accounts and Sam himself can't. This stops a stranger who got hold of a
   group's invite link from joining today and vouching tomorrow. The 30 days
   start again when someone rejoins a group, or claims a placeholder in it.
+  Only groups Sam has done something in himself count: made it, joined it or
+  added to it. Anyone with Sam's friend code can put him in a group, and could
+  otherwise do that and wait 30 days.
 - **How many:** two different people. If only one person can help, one code
   and a 24-hour wait. If nobody can, Sam asks you, as now (LET-IN.md).
-  Someone who was removed from the group, or left it, in the last 30 days
-  still counts towards needing two, so nobody can remove the others to become
-  the only helper.
+  When someone takes another person out of a group, or deletes the group,
+  everyone else who was in it needs two people for the next 30 days, so nobody
+  can clear the others away to become the only helper. If Sam needs two and
+  only one can help, that friend is told before they make a code, and Sam asks
+  you.
 - **The codes:** each is for one account only, works once, lasts 15 minutes
   and is stored only as a fingerprint, like every sign-in code. Both codes
   must be for the same account. One person can make at most three a day.
@@ -175,6 +180,8 @@ it before "Stop it" exists.
 - **Two friends could be fooled, or could lie together.** The call, the
   warning, the 30 days, the wait and the notification make it harder, not
   impossible. Your way stays, and the record shows who helped.
+- **One person could join a group twice,** with a second account, and after 30
+  days count as two. The group sees both join, and Sam's devices are still told.
 - **Someone with no other device and no notifications on gets no warning.**
   That's also the person who's genuinely locked out, so the wait is what
   protects them.
@@ -189,9 +196,13 @@ it before "Stop it" exists.
 - Who can help: memberships of the account and the helper in the same group,
   both `leftAt` null, both `presentSince ?? joinedAt` at least 30 days ago.
   `Membership.presentSince` is set on rejoining and on claiming a placeholder.
-- Whether two are needed: people whose `joinedAt` (which never restarts) in a
-  shared group is at least 30 days ago, and who are still there or left in
-  the last 30 days, the account's own memberships counted the same way.
+- A group counts only if the account has an activity in it from after its own
+  `presentSince ?? joinedAt`, "member.left" aside.
+- Whether two are needed: more than one person could help (someone held back by
+  the no-chains rule still counts), or `Person.twoHelpersUntil` is in the
+  future. Removing someone and deleting a group set it, for everyone in the
+  group but whoever did it, when there are at least two others.
+- The rules are in `src/server/help.ts`, and its tests take them one by one.
 - The switch is `DIVVY_FRIENDS_HELP=1` on the server. Unset, every help route
   answers 404. 7.6 removes it.
 - The new phone keeps the request id and secret in local storage. It asks for
@@ -203,6 +214,8 @@ it before "Stop it" exists.
 
 ## 12. What checking it against the code changed (8 December)
 
+Before building:
+
 - Claiming a placeholder keeps the placeholder's joining date, and rejoining
   keeps the old one. Either would have let a stranger with an invite link pass
   the 30 days at once. Hence "the 30 days start again".
@@ -211,3 +224,13 @@ it before "Stop it" exists.
 - On an iPhone, Safari and the home-screen app don't share storage, so a code
   typed into the wrong one is likely. Hence "starting again ends the one
   before".
+
+While building the server (7.2):
+
+- "Someone who was removed still counts" couldn't be kept as first written:
+  removing someone who has no bills deletes their membership row, and deleting
+  a group deletes all of them. A date on the person replaced it. Leaving a
+  group yourself no longer makes anyone need two, since nobody can make
+  someone else leave.
+- Being added to a group needs no agreement, so 30 days in one proved nothing.
+  Hence "only groups Sam has done something in himself".

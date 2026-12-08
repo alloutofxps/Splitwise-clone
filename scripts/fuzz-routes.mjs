@@ -91,7 +91,7 @@ const JUNK_VALUES = [
 ];
 const FIELDS = ["groupId", "friendId", "personId", "fromPersonId", "toPersonId", "intoPersonId", "amount", "currency", "exchangeRate",
   "description", "name", "displayName", "splitMode", "payers", "splits", "items", "attachments", "date", "expectedUpdatedAt", "kind",
-  "value", "code", "rows", "period", "frequency", "startDate", "body", "note", "active", "endsAt", "nextRunAt", "subscription", "id"];
+  "value", "code", "rows", "period", "frequency", "startDate", "body", "note", "active", "endsAt", "nextRunAt", "subscription", "id", "secret"];
 
 function bodies() {
   const out = [

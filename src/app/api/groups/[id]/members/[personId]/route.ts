@@ -2,6 +2,7 @@ import { json, route } from "@/lib/api";
 import { ForbiddenError, requireSession } from "@/lib/identity";
 import { prisma } from "@/lib/db";
 import { requireGroupAccess } from "@/server/access";
+import { othersNeedTwoHelpers } from "@/server/help";
 import { groupBalanceSheet } from "@/server/read";
 import { recordActivity } from "@/server/write";
 
@@ -67,6 +68,8 @@ export const DELETE = route(async (_request: Request, { params }: Params) => {
     }),
   ]);
   const involvement = expenses + payments;
+
+  if (!removingSelf && !target.isGhost) await othersNeedTwoHelpers(id, session.person.id);
 
   if (involvement > 0) {
     await prisma.membership.update({

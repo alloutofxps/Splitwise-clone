@@ -96,3 +96,32 @@ describe("which notification addresses are accepted", () => {
     expect(isPushServiceUrl("https://localhost/x")).toBe(false);
   });
 });
+
+describe("getting back in with friends", () => {
+  const state = { status: "second", name: "Sam", helpers: ["Priya"], readyAt: null, expiresAt: "2026-12-10T12:00:00.000Z" } as const;
+
+  it("tells the account's devices who is helping, and how long they have to stop it", async () => {
+    const { messageForHelp } = await import("../push");
+    const readyAt = "2026-12-08T13:00:00.000Z";
+    expect(messageForHelp("r1", { ...state, helpers: ["Priya"] })).toEqual({
+      title: "Priya is helping someone into your account",
+      body: "If that isn’t you, open Divvy and stop it.",
+      url: "/",
+      tag: "help-r1",
+    });
+    const two = messageForHelp("r1", { ...state, helpers: ["Priya", "Ravi"], readyAt });
+    expect(two.title).toBe("Priya and Ravi are helping someone into your account");
+    expect(two.body).toBe("In an hour, they can sign in. If that isn’t you, open Divvy and stop it.");
+    expect(two.tag).toBe("help-r1");
+    const one = messageForHelp("r1", { ...state, helpers: ["Priya"], readyAt });
+    expect(one.body).toBe("In 24 hours, they can sign in. If that isn’t you, open Divvy and stop it.");
+  });
+
+  it("tells the friends how it ended", async () => {
+    const { messageForHelpers } = await import("../push");
+    expect(messageForHelpers("r1", "Sam", "done")).toMatchObject({ title: "Sam is back in", body: "The code you read out worked." });
+    const stopped = messageForHelpers("r1", "Sam", "stopped");
+    expect(stopped.title).toBe("Getting Sam back in was stopped");
+    expect(stopped.body).toContain("it may not have been Sam who asked you");
+  });
+});
