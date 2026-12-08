@@ -179,7 +179,7 @@ describe("who can help", () => {
 describe("codes", () => {
   it("are kept only as a fingerprint and last 15 minutes", async () => {
     const { code, expiresAt } = await help.makeHelpCode("priya", "sam", NOW);
-    expect(code).toMatch(/^[23456789abcdefghijkmnpqrstuvwxyz]{8}$/);
+    expect(code).toMatch(/^[0-9]{9}$/);
     expect(expiresAt).toEqual(at(15 * MINUTE));
     expect(await prisma.helpCode.findFirst()).toMatchObject({ codeHash: hashSecret(code), helperId: "priya", personId: "sam", usedAt: null });
     await expect(help.typeHelpCode(code, undefined, at(15 * MINUTE))).rejects.toThrow(/run out/);
@@ -187,7 +187,7 @@ describe("codes", () => {
 
   it("can be typed the way they're read out", async () => {
     const code = await codeFrom("priya");
-    const typed = await help.typeHelpCode(` ${code.slice(0, 4).toUpperCase()} - ${code.slice(4)} `, undefined, NOW);
+    const typed = await help.typeHelpCode(` ${code.slice(0, 3)}-${code.slice(3, 6)} ${code.slice(6)} `, undefined, NOW);
     expect(typed.state.helpers).toEqual(["Priya"]);
   });
 
@@ -195,7 +195,7 @@ describe("codes", () => {
     const code = await codeFrom("priya");
     await help.typeHelpCode(code, undefined, NOW);
     await expect(help.typeHelpCode(code, undefined, NOW)).rejects.toThrow(/already been used/);
-    await expect(help.typeHelpCode("zzzz-zzzz", undefined, NOW)).rejects.toThrow(/doesn't work/);
+    await expect(help.typeHelpCode("no such code", undefined, NOW)).rejects.toThrow(/doesn't work/);
   });
 
   it("are replaced by the next one from the same friend", async () => {

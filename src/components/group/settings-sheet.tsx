@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Archive, ChevronRight, Download, LogOut, Merge, PieChart, Repeat, Trash2, UserPlus, X } from "lucide-react";
+import { Archive, ChevronRight, Download, LifeBuoy, LogOut, Merge, PieChart, Repeat, Trash2, UserPlus, X } from "lucide-react";
 import { Sheet, ConfirmSheet, WhileOpen } from "../ui/sheet";
 import { Avatar } from "../ui/avatar";
 import { cn, haptic } from "../ui/primitives";
@@ -11,6 +11,7 @@ import { useToast } from "../ui/toast";
 import { RecurringSheet } from "./recurring-sheet";
 import { MergePersonSheet } from "./merge-person-sheet";
 import { DefaultSplitSheet } from "./default-split-sheet";
+import { HelpSheet } from "../identity/help-sheet";
 import { describeDefaultSplit } from "@/lib/default-split";
 import { useAddMember, useDashboard, useRemoveMember, useUpdateGroup } from "@/lib/client/queries";
 import { api, ApiError } from "@/lib/client/api";
@@ -54,6 +55,7 @@ export function GroupSettingsSheet({
   const [recurring, setRecurring] = React.useState(false);
   const [usualSplit, setUsualSplit] = React.useState(false);
   const [merging, setMerging] = React.useState<PersonDto | null>(null);
+  const [helping, setHelping] = React.useState(false);
 
   useResetOnOpen(open, () => {
     setName(group.name);
@@ -88,6 +90,11 @@ export function GroupSettingsSheet({
     ...(dashboard ? [dashboard.me] : []),
     ...(dashboard?.people ?? []).filter((person) => !person.isGhost),
   ].filter((person) => person.id !== merging?.id);
+
+  /** Who in the group someone could help back into Divvy. */
+  const helpable = dashboard?.me.friendsHelp
+    ? group.members.filter((member) => member.id !== meId && !member.isGhost)
+    : [];
 
   const addExisting = async (person: { id: string; displayName: string }) => {
     try {
@@ -345,6 +352,14 @@ export function GroupSettingsSheet({
               description="Rent, bills, subscriptions"
               onClick={() => setRecurring(true)}
             />
+            {helpable.length > 0 ? (
+              <ActionRow
+                icon={<LifeBuoy className="size-[18px]" />}
+                label="Help someone get back in"
+                description="For someone who's lost every way into Divvy"
+                onClick={() => setHelping(true)}
+              />
+            ) : null}
             <ActionRow
               icon={<Download className="size-[18px]" />}
               label="Export as CSV"
@@ -411,6 +426,10 @@ export function GroupSettingsSheet({
           group={group}
           meId={meId}
         />
+      </WhileOpen>
+
+      <WhileOpen open={helping}>
+        <HelpSheet open={helping} onClose={() => setHelping(false)} people={helpable} />
       </WhileOpen>
 
       <WhileOpen open={merging !== null}>

@@ -47,7 +47,6 @@ const DELIBERATELY_UNCALLED: Record<string, string> = {
     "For the hosting platform's health check and uptime monitors, not for the app.",
   // Getting back in with friends: the server came first, switched off
   // (DIVVY_FRIENDS_HELP). Each screen PR takes its own off this list.
-  "POST /api/help/codes": "Its screen is FRIENDS-PLAN 7.3.",
   "POST /api/help/requests": "Its screen is FRIENDS-PLAN 7.4.",
   "POST /api/help/requests/state": "Its screen is FRIENDS-PLAN 7.4.",
   "POST /api/help/requests/claim": "Its screen is FRIENDS-PLAN 7.4.",

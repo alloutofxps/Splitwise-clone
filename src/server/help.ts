@@ -13,9 +13,9 @@
  */
 
 import { prisma } from "@/lib/db";
-import { generateSecret, generateSignInCode, hashSecret } from "@/lib/codes";
+import { generateHelpCode, generateSecret, hashSecret } from "@/lib/codes";
 import { ForbiddenError, NotFoundError, RateLimitError, ValidationError } from "@/lib/errors";
-import { signInCodeIn } from "@/lib/invite-code";
+import { normalizeSignInCode } from "@/lib/invite-code";
 import type { HelpStateDto } from "@/lib/types";
 import type { HelpRequest, Person, Prisma } from "@/generated/prisma/client";
 
@@ -26,7 +26,7 @@ const DAY = 24 * HOUR;
 /** How long two people must have been in a group together before one can help. */
 const TOGETHER = 30 * DAY;
 /** How long a code works, and how many one person can make in a day. */
-const CODE_LASTS = 15 * MINUTE;
+export const CODE_LASTS = 15 * MINUTE;
 const CODES_A_DAY = 3;
 /** How long the new phone waits: with two people's codes, and with one's. */
 const WAIT_WITH_TWO = HOUR;
@@ -48,8 +48,12 @@ const later = (now: Date, ms: number) => new Date(now.getTime() + ms);
  * Switched off on the live site until "Stop it" and the rest of the screens
  * exist (FRIENDS-PLAN 7.6 takes this away). Off, the routes don't exist.
  */
+export function friendsHelpOn(): boolean {
+  return process.env.DIVVY_FRIENDS_HELP === "1";
+}
+
 export function requireFriendsHelp(): void {
-  if (process.env.DIVVY_FRIENDS_HELP !== "1") throw new NotFoundError();
+  if (!friendsHelpOn()) throw new NotFoundError();
 }
 
 // ---------------------------------------------------------------------------
@@ -198,7 +202,7 @@ export async function makeHelpCode(
       where: { helperId, personId, usedAt: null, expiresAt: { gt: now } },
       data: { expiresAt: now },
     });
-    const code = generateSignInCode();
+    const code = generateHelpCode();
     const expiresAt = later(now, CODE_LASTS);
     await tx.helpCode.create({ data: { helperId, personId, codeHash: hashSecret(code), expiresAt, createdAt: now } });
     return { code, expiresAt };
@@ -252,7 +256,7 @@ export interface CodeTyped {
 export async function typeHelpCode(typed: string, secret: string | undefined, now = new Date()): Promise<CodeTyped> {
   return prisma.$transaction(async (tx) => {
     const code = await tx.helpCode.findUnique({
-      where: { codeHash: hashSecret(signInCodeIn(typed)) },
+      where: { codeHash: hashSecret(normalizeSignInCode(typed)) },
       include: { person: true, helper: { select: { displayName: true } } },
     });
     if (!code || code.person.deletedAt) throw new NotFoundError("That code doesn't work. Check it, or ask for a new one.");

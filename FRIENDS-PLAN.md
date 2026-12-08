@@ -33,7 +33,7 @@ message from a new number isn't enough.
 1. "I already use Divvy", then "I can't get in". The sheet that opens now
    has "Get back in with friends" above the message form.
 2. It says: "Call someone you've shared a group with for a while. Ask them to
-   open Divvy, tap your name in that group, and choose Help them get back in.
+   open the group's settings in Divvy and tap Help someone get back in.
    They'll read you a code."
 3. Sam types Priya's code. Divvy says: "That's Priya's code. Now ask one
    more person from your groups for theirs." (With only one person who can
@@ -45,8 +45,8 @@ message from a new number isn't enough.
    sign-in with a code).
 
 **On Priya's phone**
-1. In a group with Sam, or on Sam's page under Friends, she taps "Help Sam
-   get back in".
+1. In the group's settings she taps "Help someone get back in" and picks Sam.
+   Or on Sam's page under Friends, in its settings, "Help Sam get back in".
 2. The sheet says: "Only do this if you've spoken to Sam yourself, on a call
    or in person, and he's lost every way into Divvy. A message from a new
    number isn't enough. That's a common scam."
@@ -81,7 +81,8 @@ message from a new number isn't enough.
   can clear the others away to become the only helper. If Sam needs two and
   only one can help, that friend is told before they make a code, and Sam asks
   you.
-- **The codes:** each is for one account only, works once, lasts 15 minutes
+- **The codes:** nine digits, easier to hear down a phone than letters. Each is
+  for one account only, works once, lasts 15 minutes
   and is stored only as a fingerprint, like every sign-in code. Both codes
   must be for the same account. One person can make at most three a day.
 - **The wait:** 1 hour with two codes, 24 hours with one, so a phone that's
@@ -234,3 +235,11 @@ While building the server (7.2):
   someone else leave.
 - Being added to a group needs no agreement, so 30 days in one proved nothing.
   Hence "only groups Sam has done something in himself".
+
+While building the helper's screen (7.3):
+
+- The code became nine digits ("482 719 356"), because b, d, p and t sound
+  alike on a call. A guessed one doesn't sign anyone in by itself.
+- There's no Copy button, so passing it on means saying it.
+- In a group it's one row in the group's settings, then a list to pick from,
+  rather than a button beside every member's name.

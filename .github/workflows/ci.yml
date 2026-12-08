@@ -287,6 +287,8 @@ jobs:
       DATABASE_URL: file:./dev.db
       DIVVY_SECRET: ci-only-secret-not-used-for-anything-real
       DIVVY_RATE_LIMIT_SCALE: "1000"
+      # Friends' help is off on the live site until FRIENDS-PLAN 7.6.
+      DIVVY_FRIENDS_HELP: "1"
 
     steps:
       - uses: actions/checkout@v7

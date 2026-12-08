@@ -147,6 +147,16 @@ await panel("My code", "/friends", () => btn("My code"));
 await panel("Add a friend", "/friends", () => btn("Add", true));
 await panel("Friends filter", "/friends", () => btn("Filter this list"));
 await panel("Friend settings", `/friends/${data.ravi.id}`, () => btn("Friend settings"));
+// Only while friends' help is on (DIVVY_FRIENDS_HELP, until FRIENDS-PLAN 7.6).
+if (process.env.DIVVY_FRIENDS_HELP === "1") {
+  await page.goto(BASE + g, { waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  await btn("Group settings").first().focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(700);
+  await tabIntoPanel();
+  await panel("Group settings > Help someone get back in", null, () => btn(/^Help someone get back in/));
+}
 await panel("Friend settle up", `/friends/${data.ravi.id}`, () => btn("Settle up", true));
 await panel("Activity row", "/activity", () => btn(/added Concert tickets/));
 await panel("Emoji", "/account", () => btn("Pick an emoji"));

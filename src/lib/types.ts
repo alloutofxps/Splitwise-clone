@@ -30,6 +30,8 @@ export interface MeDto extends PersonDto {
   paymentMethods: PaymentMethodDto[];
   /** Whoever runs Divvy, who reads what's sent with "Something wrong?". */
   readsReports?: boolean;
+  /** Whether friends can help people back in yet (server/help.ts). */
+  friendsHelp?: boolean;
 }
 
 /** Getting back in with friends, as the new phone sees it (server/help.ts). */

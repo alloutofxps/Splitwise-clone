@@ -1124,8 +1124,8 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
 // ---------------------------------------------------------------------------
 // The rules are unit tested (src/server/__tests__/help.test.ts). This is the
 // whole thing on a real server: Sam's old phone, two friends and a new phone.
-// No screens for it yet, so each phone asks the server itself.
-console.log("\nGetting back in with friends (FRIENDS-PLAN 7.2)");
+// The friend's screen is real (7.3); the other phones still ask the server.
+console.log("\nGetting back in with friends (FRIENDS-PLAN)");
 if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.env.DIVVY_FRIENDS_HELP === "1") {
   const require = createRequire(path.join(process.cwd(), "package.json"));
   let file = process.env.DATABASE_URL.replace(/^file:/, "").split("?")[0];
@@ -1161,9 +1161,25 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.e
   const lost = await fresh();
   await lost.page.goto(BASE, { waitUntil: "networkidle" });
   check("signed out, nobody can make a code", (await ask(lost.page, "/api/help/codes", { personId: sam.id })).status === 401);
-  const one = await ask(priya.page, "/api/help/codes", { personId: sam.id });
-  check("after a month, Priya gets a code to read out", one.status === 201 && /^[a-z0-9]{4}-[a-z0-9]{4}$/.test(one.code), JSON.stringify(one));
-  check("it isn't a sign-in code", (await ask(lost.page, `/api/identity/link/${one.code}/claim`)).status === 404);
+  // Priya, from the group's settings.
+  const dialog = priya.page.locator('[role="dialog"]').last();
+  const focusedText = () => priya.page.evaluate(() => document.activeElement?.textContent ?? "");
+  await priya.page.goto(`${BASE}/groups/${sam.groupId}`, { waitUntil: "networkidle" });
+  await button(priya.page, "Group settings").click();
+  await button(priya.page, /^Help someone get back in/).click();
+  await priya.page.getByRole("heading", { name: "Who needs help?" }).waitFor({ timeout: 8000 });
+  check("Priya picks who it's for, and she isn't on the list", (await dialog.getByRole("listitem").count()) === 2 && !(await dialog.innerText()).includes(priya.name), await dialog.innerText());
+  await dialog.getByRole("button", { name: sam.name }).click();
+  check("she's asked whether she's spoken to them", (await dialog.innerText()).includes("A message from a new number isn’t enough") && (await focusedText()).includes("Only do this if"), await focusedText());
+  check("with no code made yet", db.prepare('SELECT count(*) n FROM "HelpCode" WHERE "personId" = ?').get(sam.id).n === 0);
+  await dialog.getByRole("button", { name: "I’ve spoken to them" }).click();
+  await dialog.getByText("It works once, for the next 15 minutes").waitFor({ timeout: 8000 });
+  const one = { code: (await dialog.locator("p.font-mono span").first().innerText()).trim() };
+  check("after a month, Priya gets a code to read out", /^[0-9]{3} [0-9]{3} [0-9]{3}$/.test(one.code), one.code);
+  const aloud = one.code.split(" ").map((three) => three.split("").join(" ")).join(", ");
+  check("a screen reader gets it digit by digit", (await focusedText()).includes(`The code is ${aloud}`), await focusedText());
+  check("there's no Copy button", (await dialog.getByRole("button", { name: /copy/i }).count()) === 0);
+  check("it isn't a sign-in code", (await ask(lost.page, `/api/identity/link/${encodeURIComponent(one.code)}/claim`)).status === 404);
   const first = await ask(lost.page, "/api/help/requests", { code: one.code });
   check("typed into the new phone, it asks for a second", first.state?.status === "second" && first.state.helpers[0] === priya.name, JSON.stringify(first));
   const two = await ask(ravi.page, "/api/help/codes", { personId: sam.id });
@@ -1189,8 +1205,13 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.e
   check("a device of Sam's can stop it", (await ask(sam.page, "/api/help/stop")).stopped === true);
   check("the new phone is told", (await ask(other.page, "/api/help/requests/state", { secret: bad.secret })).state?.status === "stopped");
   check("a code not typed in yet stops working", (await ask(other.page, "/api/help/requests", { code: unused.code, secret: bad.secret })).status >= 400);
-  const blocked = await ask(priya.page, "/api/help/codes", { personId: sam.id });
-  check("and friends can't try again for 7 days", blocked.status === 403 && blocked.error.includes("last 7 days"), JSON.stringify(blocked));
+  // Ravi, from Sam's page under Friends.
+  await ravi.page.goto(`${BASE}/friends/${sam.id}`, { waitUntil: "networkidle" });
+  await button(ravi.page, "Friend settings").click();
+  await button(ravi.page, /get back in/).click();
+  await button(ravi.page, "I’ve spoken to them").click({ timeout: 8000 });
+  const blocked = await ravi.page.locator('[role="dialog"] [role="alert"]').innerText({ timeout: 8000 }).catch(() => "");
+  check("and friends can't try again for 7 days, which their screen says", blocked.includes("stopped this in the last 7 days"), blocked);
   const shown = execFileSync(process.execPath, ["scripts/let-in.mjs", "find", sam.name], { encoding: "utf8", env: process.env });
   check("find on the server shows both", shown.includes("let in by friends: 1 time, and stopped by one of their devices 1 time"), shown);
 

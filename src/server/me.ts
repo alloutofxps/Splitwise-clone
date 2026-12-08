@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { friendsHelpOn } from "./help";
 import { readsReports } from "./reports";
 import type {
   DashboardDto,
@@ -44,6 +45,7 @@ export async function meDto(person: Person): Promise<MeDto> {
       sortOrder: m.sortOrder,
     })),
     ...(readsReports(person) ? { readsReports: true } : {}),
+    ...(friendsHelpOn() ? { friendsHelp: true } : {}),
   };
 }
 
