@@ -433,4 +433,7 @@ None. No new services, no new packages, no fees.
   tap "I can't get in", and that a code can follow once we've confirmed it's
   you. Both list a sign-in code from another device as a way in.
 - **Phase 6 done.**
-- **Next:** Phase 7.1, a design plan for friends confirming it's you.
+- **Phase 7.1:** `FRIENDS-PLAN.md`, approved on 8 December 2026. Friends read
+  out a code, there's a 1-hour wait even with two of them (24 hours with
+  one), and helpers must have been in a group with the person for 30 days.
+- **Next:** Phase 7.2, the server side of it, switched off until 7.6.
