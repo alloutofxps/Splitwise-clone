@@ -8,8 +8,7 @@
  * 24-hour wait.
  *
  * The rules are all here; the routes under api/help only call them. Each takes
- * `now`, so the tests can move the clock on. Off until every screen exists:
- * see `requireFriendsHelp`.
+ * `now`, so the tests can move the clock on.
  */
 
 import { prisma } from "@/lib/db";
@@ -43,18 +42,6 @@ type Client = Prisma.TransactionClient | typeof prisma;
 
 const ago = (now: Date, ms: number) => new Date(now.getTime() - ms);
 const later = (now: Date, ms: number) => new Date(now.getTime() + ms);
-
-/**
- * Switched off on the live site until "Stop it" and the rest of the screens
- * exist (FRIENDS-PLAN 7.6 takes this away). Off, the routes don't exist.
- */
-export function friendsHelpOn(): boolean {
-  return process.env.DIVVY_FRIENDS_HELP === "1";
-}
-
-export function requireFriendsHelp(): void {
-  if (!friendsHelpOn()) throw new NotFoundError();
-}
 
 // ---------------------------------------------------------------------------
 // Who can help
@@ -380,7 +367,6 @@ const helperIdsOf = (request: Pick<HelpRequest, "firstHelperId" | "secondHelperI
 
 /** For the card on Home: whoever is being helped into this account, if anyone is. */
 export async function helpUnderWay(personId: string, now = new Date()): Promise<NonNullable<DashboardDto["helpRequest"]> | null> {
-  if (!friendsHelpOn()) return null;
   const request = await prisma.helpRequest.findFirst({ where: { personId, ...open(now) }, include: WITH_NAMES });
   if (!request) return null;
   const { helpers, readyAt, expiresAt } = stateOf(request, now);

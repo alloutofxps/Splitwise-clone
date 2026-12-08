@@ -1127,7 +1127,7 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
 // Every screen is real: the friends' (7.3), the new phone's (7.4) and Sam's old
 // phone's (7.5).
 console.log("\nGetting back in with friends (FRIENDS-PLAN)");
-if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.env.DIVVY_FRIENDS_HELP === "1") {
+if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
   const require = createRequire(path.join(process.cwd(), "package.json"));
   let file = process.env.DATABASE_URL.replace(/^file:/, "").split("?")[0];
   if (!file.startsWith("/") && !/^[A-Za-z]:/.test(file)) file = path.join("prisma", file);
@@ -1293,7 +1293,7 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL && process.e
   db.close();
   for (const phone of [sam, priya, ravi, lost, other, owner, tom, una]) await phone.ctx.close();
 } else {
-  console.log("    skipped: needs a local server, DATABASE_URL and DIVVY_FRIENDS_HELP=1");
+  console.log("    skipped: needs a local server and DATABASE_URL");
 }
 
 // ---------------------------------------------------------------------------

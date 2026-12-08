@@ -14,15 +14,16 @@ export const dynamic = "force-dynamic";
  * Only what is true of this app: it is free, it keeps a record and never moves
  * money (the payment links are lib/payments.ts), sign-in is a recovery key, a
  * passkey or a code from a signed-in device, someone who has lost all of them
- * can be let back in (LET-IN.md), and it comes without promises. Change the date when the text
- * changes. Whoever runs a deployment should have it reviewed for their
- * jurisdiction before charging anyone, as with the privacy page.
+ * can be let back in by friends (FRIENDS-PLAN.md) or by us (LET-IN.md), and it
+ * comes without promises. Change the date when the text changes. Whoever runs
+ * a deployment should have it reviewed for their jurisdiction before charging
+ * anyone, as with the privacy page.
  */
 export default function TermsPage() {
   const contact = process.env.DIVVY_CONTACT || process.env["NEXT_PUBLIC_DIVVY_CONTACT"];
 
   return (
-    <LegalPage title="Terms of Use" updated="7 December 2026">
+    <LegalPage title="Terms of Use" updated="8 December 2026">
       <LegalText>
         These terms apply to your use of Divvy. By using Divvy, you agree to them. If you do not
         agree, please do not use Divvy. In these terms, &ldquo;we&rdquo; and &ldquo;us&rdquo; mean
@@ -52,9 +53,14 @@ export default function TermsPage() {
           Divvy does not use passwords. You sign in on a new device with your recovery key, a
           passkey, or a sign-in code from a device you are already signed in on. Keep your
           recovery key private: anyone who has it can sign in as you. If you lose it and every
-          device you are signed in on, tap <strong>I can&rsquo;t get in</strong>. If we can confirm
-          it is you, we can give you a one-time code to sign back in. If we cannot, we may not be
-          able to restore your account. You are responsible for activity on your account.
+          device you are signed in on, tap <strong>I can&rsquo;t get in</strong>. People you have
+          shared a group with can help you back in, or you can ask us. If we can confirm it is you,
+          we can give you a one-time code to sign back in. If nobody can, we may not be able to
+          restore your account. You are responsible for activity on your account.
+        </LegalText>
+        <LegalText>
+          Help someone back into their account only if you have spoken to them yourself, on a call
+          or in person.
         </LegalText>
       </LegalSection>
 

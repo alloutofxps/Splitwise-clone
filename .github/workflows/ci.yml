@@ -20,8 +20,6 @@ jobs:
       # CI-only value. Real deployments must set their own; the app refuses to
       # start in production without one.
       DIVVY_SECRET: ci-only-secret-not-used-for-anything-real
-      # Friends' help is off on the live site until FRIENDS-PLAN 7.6.
-      DIVVY_FRIENDS_HELP: "1"
 
     steps:
       - uses: actions/checkout@v7
@@ -187,8 +185,6 @@ jobs:
       DIVVY_RATE_LIMIT_SCALE: "1000"
       # situations.mjs gives a test account this code, to read the reports.
       DIVVY_REPORTS_TO: me-test-reads-reports
-      # Friends' help is off on the live site until FRIENDS-PLAN 7.6.
-      DIVVY_FRIENDS_HELP: "1"
 
     steps:
       - uses: actions/checkout@v7
@@ -287,8 +283,6 @@ jobs:
       DATABASE_URL: file:./dev.db
       DIVVY_SECRET: ci-only-secret-not-used-for-anything-real
       DIVVY_RATE_LIMIT_SCALE: "1000"
-      # Friends' help is off on the live site until FRIENDS-PLAN 7.6.
-      DIVVY_FRIENDS_HELP: "1"
 
     steps:
       - uses: actions/checkout@v7
@@ -554,8 +548,6 @@ jobs:
       # Every allowance times 1,000, so the calls test validation, not the
       # rate limits.
       DIVVY_RATE_LIMIT_SCALE: "1000"
-      # Friends' help is off on the live site until FRIENDS-PLAN 7.6.
-      DIVVY_FRIENDS_HELP: "1"
 
     steps:
       - uses: actions/checkout@v7

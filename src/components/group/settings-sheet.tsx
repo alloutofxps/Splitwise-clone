@@ -92,9 +92,7 @@ export function GroupSettingsSheet({
   ].filter((person) => person.id !== merging?.id);
 
   /** Who in the group someone could help back into Divvy. */
-  const helpable = dashboard?.me.friendsHelp
-    ? group.members.filter((member) => member.id !== meId && !member.isGhost)
-    : [];
+  const helpable = group.members.filter((member) => member.id !== meId && !member.isGhost);
 
   const addExisting = async (person: { id: string; displayName: string }) => {
     try {

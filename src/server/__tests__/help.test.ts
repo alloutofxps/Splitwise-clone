@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { hashSecret } from "@/lib/codes";
 import type { Db } from "../../../scripts/let-in.mjs";
 import { wayBack } from "../way-back";
@@ -384,9 +384,6 @@ describe("Stop it", () => {
 });
 
 describe("the card on Home", () => {
-  beforeEach(() => void (process.env.DIVVY_FRIENDS_HELP = "1"));
-  afterEach(() => void delete process.env.DIVVY_FRIENDS_HELP);
-
   it("is there from the first code until it's over, for that account only", async () => {
     expect(await help.helpUnderWay("sam", NOW)).toBeNull();
     const first = await help.typeHelpCode(await codeFrom("priya"), undefined, NOW);
@@ -404,11 +401,9 @@ describe("the card on Home", () => {
     expect(await help.helpUnderWay("sam", at(HOUR))).toBeNull();
   });
 
-  it("goes when it's stopped, and isn't there while friends' help is off", async () => {
+  it("goes when it's stopped", async () => {
     await bothCodes();
-    delete process.env.DIVVY_FRIENDS_HELP;
-    expect(await help.helpUnderWay("sam", NOW)).toBeNull();
-    process.env.DIVVY_FRIENDS_HELP = "1";
+    expect(await help.helpUnderWay("sam", NOW)).not.toBeNull();
     await help.stopHelp("sam", NOW);
     expect(await help.helpUnderWay("sam", NOW)).toBeNull();
   });
@@ -485,15 +480,5 @@ describe("tidying up", () => {
     expect((await help.clearOldHelp(at(39 * DAY))).requests).toBe(0);
     expect((await help.clearOldHelp(at(41 * DAY))).requests).toBe(1);
     expect(await prisma.helpRequest.count({ where: { OR: [{ doneAt: { not: null } }, { stoppedAt: { not: null } }] } })).toBe(2);
-  });
-});
-
-describe("the switch", () => {
-  it("is off unless the server says so", () => {
-    delete process.env.DIVVY_FRIENDS_HELP;
-    expect(() => help.requireFriendsHelp()).toThrow("Not found.");
-    process.env.DIVVY_FRIENDS_HELP = "1";
-    expect(() => help.requireFriendsHelp()).not.toThrow();
-    delete process.env.DIVVY_FRIENDS_HELP;
   });
 });

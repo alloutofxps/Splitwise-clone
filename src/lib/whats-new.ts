@@ -35,6 +35,12 @@ export interface WhatsNewItem {
 /** Newest first. */
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
+    id: "friends-help",
+    date: "2026-12-08",
+    title: "Friends can help you back in",
+    body: "If you lose every way into Divvy, tap “I can’t get in” on your new phone and call two people you’ve shared a group with for a while. They each read you a code from Divvy, and an hour later you’re back in.",
+  },
+  {
     id: "never-lose-your-account",
     date: "2026-12-07",
     title: "Never lose your account",

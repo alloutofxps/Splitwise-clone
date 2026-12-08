@@ -126,8 +126,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang="en"
       className={`${geist.variable} ${geistMono.variable}`}
-      // For the signed-out screens, until FRIENDS-PLAN 7.6 (server/help.ts).
-      data-friends-help={process.env.DIVVY_FRIENDS_HELP === "1" ? "" : undefined}
       suppressHydrationWarning
     >
       <head>

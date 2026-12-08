@@ -456,4 +456,7 @@ None. No new services, no new packages, no fees.
   every device signed in to the account has a warning at the top of Home, with
   who's helping, when they can sign in, "Stop it" and "That's me". Hidden while
   friends' help is switched off.
-- **Next:** Phase 7.6, the written records, and switching it on.
+- **Phase 7.6:** friends' help is switched on for everyone. What's new tells
+  people about it, the privacy page and terms say how it works and what's kept,
+  and RULES (G9, and the new G11 to G13), ASVS, LET-IN.md and the README are up
+  to date. That's every phase of this plan.

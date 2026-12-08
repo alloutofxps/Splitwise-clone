@@ -377,7 +377,7 @@ export default function FriendPage() {
             Manage
           </p>
           {/* Helping takes a group you're both in (server/help.ts). */}
-          {dashboard.me.friendsHelp && !data.person.isGhost && data.sharedGroups.length > 0 ? (
+          {!data.person.isGhost && data.sharedGroups.length > 0 ? (
             <button
               onClick={() => {
                 haptic();
