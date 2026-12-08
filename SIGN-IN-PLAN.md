@@ -443,4 +443,9 @@ None. No new services, no new packages, no fees.
   section 12): taking someone out of a group, or deleting one, makes everyone
   else in it need two helpers for 30 days, and only groups the person has
   done something in themselves count.
-- **Next:** Phase 7.3, "Help Sam get back in" on the helper's phone.
+- **Phase 7.3:** the helper's screen. "Help someone get back in" is in a group's
+  settings, and "Help Sam get back in" in the settings on Sam's page under
+  Friends. It asks whether you've spoken to them, warns that a message from a
+  new number is a common scam, then shows nine digits to read out. Hidden
+  while friends' help is switched off.
+- **Next:** Phase 7.4, "Get back in with friends" on the new phone.

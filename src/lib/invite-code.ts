@@ -91,6 +91,11 @@ export function formatSignInCode(code: string): string {
   return (code.match(/.{1,4}/g) ?? []).join("-");
 }
 
+/** A friend's code, for reading aloud: "482 719 356". */
+export function formatHelpCode(code: string): string {
+  return (code.match(/.{1,3}/g) ?? []).join(" ");
+}
+
 /**
  * The words shared with an invite. Links open in the browser even with Divvy on
  * the home screen, so it also says how to use the code from inside the app.

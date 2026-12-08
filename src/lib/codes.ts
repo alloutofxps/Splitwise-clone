@@ -101,6 +101,20 @@ export function generateSignInCode(): string {
 }
 
 /**
+ * The code a friend reads out to help someone back in: nine digits, shown as
+ * "482 719 356" (server/help.ts).
+ *
+ * Digits because it's read down a phone, where b, d, p and t sound alike. A
+ * billion values is far fewer than a sign-in code has, but guessing a live one
+ * doesn't sign anyone in: it starts a wait of an hour or a day, after a second
+ * code if two are needed, with the account's own devices told. It lasts
+ * 15 minutes, works once, and typing one is limited per address.
+ */
+export function generateHelpCode(): string {
+  return String(randomInt(0, 1_000_000_000)).padStart(9, "0");
+}
+
+/**
  * An internal handle for a placeholder. Never shown or redeemable - placeholder
  * codes are refused everywhere a code is typed - but it is unique and random,
  * so it cannot collide or be predicted.

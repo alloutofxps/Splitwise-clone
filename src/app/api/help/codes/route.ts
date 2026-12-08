@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { json, readBody, route } from "@/lib/api";
 import { requireSession } from "@/lib/identity";
-import { formatSignInCode } from "@/lib/invite-code";
-import { makeHelpCode, requireFriendsHelp } from "@/server/help";
+import { formatHelpCode } from "@/lib/invite-code";
+import { CODE_LASTS, makeHelpCode, requireFriendsHelp } from "@/server/help";
 import { limitByAccount, WRITE } from "@/server/rate-limit";
 
 const schema = z.object({ personId: z.string().min(1).max(60) });
@@ -13,6 +13,6 @@ export const POST = route(async (request: Request) => {
   requireFriendsHelp();
   limitByAccount(session.person.id, "help-code", WRITE);
   const { personId } = await readBody(request, schema);
-  const { code, expiresAt } = await makeHelpCode(session.person.id, personId);
-  return json({ code: formatSignInCode(code), expiresAt }, { status: 201 });
+  const { code } = await makeHelpCode(session.person.id, personId);
+  return json({ code: formatHelpCode(code), expiresInSeconds: CODE_LASTS / 1000 }, { status: 201 });
 });

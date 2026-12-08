@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
+  LifeBuoy,
   Plus,
   Settings2,
   UserMinus,
@@ -19,8 +20,9 @@ import { ExpenseRow, SettlementRow } from "@/components/group/ledger";
 import { ExpenseDetailSheet } from "@/components/expense/detail-sheet";
 import { SettleAcrossSheet } from "@/components/friends/settle-across-sheet";
 import { useComposer } from "@/components/expense/composer-context";
-import { ConfirmSheet, Sheet } from "@/components/ui/sheet";
+import { ConfirmSheet, Sheet, WhileOpen } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
+import { lazyAfterLoad } from "@/components/ui/after-load";
 import { useDashboard, useFriend, usePrefetch, useRemoveFriend } from "@/lib/client/queries";
 import { useOpenScreen } from "@/components/ui/open-screen";
 import { TRAVEL_IN_MS, leaveFrom, useArrival } from "@/components/ui/travel";
@@ -28,6 +30,8 @@ import { TRAVEL_IN_MS, leaveFrom, useArrival } from "@/components/ui/travel";
 import { groupByDay } from "@/lib/day-groups";
 import { abs, formatMoney } from "@/lib/money";
 import { isolate } from "@/lib/bidi";
+
+const HelpSheet = lazyAfterLoad(() => import("@/components/identity/help-sheet").then((m) => m.HelpSheet));
 
 /**
  * One friend.
@@ -59,6 +63,7 @@ export default function FriendPage() {
   const [settleUp, setSettleUp] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
   const [settings, setSettings] = React.useState(false);
+  const [helping, setHelping] = React.useState(false);
   const toast = useToast();
   const removeFriend = useRemoveFriend();
 
@@ -371,6 +376,27 @@ export default function FriendPage() {
           <p className="mb-2 mt-6 px-1 text-caption font-medium text-subtle">
             Manage
           </p>
+          {/* Helping takes a group you're both in (server/help.ts). */}
+          {dashboard.me.friendsHelp && !data.person.isGhost && data.sharedGroups.length > 0 ? (
+            <button
+              onClick={() => {
+                haptic();
+                setSettings(false);
+                setHelping(true);
+              }}
+              className="mb-1.5 flex w-full items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--card-border)] bg-surface shadow-card px-3.5 py-3 text-left press"
+            >
+              <LifeBuoy className="mt-0.5 size-[18px] shrink-0 text-muted" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-body-lg font-semibold text-text">
+                  Help {isolate(data.person.displayName)} get back in
+                </span>
+                <span className="mt-0.5 block text-caption leading-relaxed text-subtle">
+                  If they&rsquo;ve lost every way into Divvy
+                </span>
+              </span>
+            </button>
+          ) : null}
           <button
             onClick={() => {
               haptic();
@@ -394,6 +420,10 @@ export default function FriendPage() {
           </button>
         </div>
       </Sheet>
+
+      <WhileOpen open={helping}>
+        <HelpSheet open={helping} onClose={() => setHelping(false)} people={[data.person]} />
+      </WhileOpen>
 
       <ConfirmSheet
         open={removing}
