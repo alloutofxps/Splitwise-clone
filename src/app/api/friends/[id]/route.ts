@@ -162,10 +162,11 @@ export const DELETE = route(async (_request: Request, { params }: Params) => {
   // in a shared group hides just as well as a direct one.
   const outstanding = (await sharedLedgers(me, id)).filter((ledger) => ledger.net !== "0");
   if (outstanding.length > 0) {
-    const where = outstanding[0].name ?? "between you two";
+    // A ledger with no name is the one just between the two of them.
+    const where = outstanding[0].name ? ` in ${outstanding[0].name}` : ", just between you two";
     throw new ForbiddenError(
       outstanding.length === 1
-        ? `You still have an unsettled ${outstanding[0].currency} balance with them in ${where}. Settle up first.`
+        ? `You still have an unsettled ${outstanding[0].currency} balance with them${where}. Settle up first.`
         : `You still have unsettled balances with them in ${outstanding.length} places. Settle up first.`,
     );
   }

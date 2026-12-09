@@ -216,7 +216,7 @@ export default function AccountPage() {
         />
         <Row
           icon={<KeyRound className="size-[18px]" strokeWidth={1.75} />}
-          label="Your invite code"
+          label="Your friend code"
           value={me.inviteCode}
           onClick={() => setMyCode(true)}
         />

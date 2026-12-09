@@ -143,7 +143,7 @@ for (const [label, name] of [["Composer > Split", /^Split/], ["Composer > Who pa
 
 await panel("New group", "/", () => btn("New group"));
 await panel("Join a group", "/", () => btn("Join", true));
-await panel("My code", "/friends", () => btn("My code"));
+await panel("Your code", "/friends", () => btn("Your code", true));
 await panel("Add a friend", "/friends", () => btn("Add", true));
 await panel("Friends filter", "/friends", () => btn("Filter this list"));
 await panel("Friend settings", `/friends/${data.ravi.id}`, () => btn("Friend settings"));
