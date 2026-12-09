@@ -356,7 +356,7 @@ function Welcome({
           <p className="pb-1 text-center text-body text-muted">Already use Divvy? Sign back in.</p>
           {passkeyReady ? (
             <Button variant="primary" size="lg" fullWidth loading={signingIn} onClick={() => void withPasskey()}>
-              Sign in with fingerprint or face
+              Sign in with Face ID or fingerprint
             </Button>
           ) : null}
           <Button variant={passkeyReady ? "secondary" : "primary"} size="lg" fullWidth onClick={onRestore}>
@@ -385,7 +385,7 @@ function Welcome({
                 loading={signingIn}
                 onClick={() => void withPasskey()}
               >
-                Sign in with fingerprint or face
+                Sign in with Face ID or fingerprint
               </Button>
             ) : null}
             <Button variant="secondary" size="lg" fullWidth onClick={onRestore}>
@@ -912,7 +912,7 @@ function RecoveryStep({
         Save your recovery key
       </h1>
       <p className="mt-2 text-subhead leading-relaxed text-muted">
-        Divvy doesn&rsquo;t use passwords or email. If you lose this phone or get a
+        Divvy has no email or password. If you lose this phone or get a
         new one, this key is the only way to get your account back.
       </p>
 
@@ -971,7 +971,7 @@ function RecoveryStep({
           className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
         />
         <span className="text-body-lg leading-snug text-text">
-          I&rsquo;ve saved my key somewhere safe.
+          I&rsquo;ve saved the key somewhere safe.
         </span>
       </label>
 
@@ -1147,7 +1147,7 @@ function RestoreStep({ onBack, onSignedIn, onFriends }: SignInStepProps) {
           disabled={!key.trim()}
           onClick={() => void submit()}
         >
-          Get my account back
+          Sign in
         </Button>
       </KeyboardPageFooter>
     </div>

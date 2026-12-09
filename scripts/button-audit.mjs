@@ -28,7 +28,7 @@ const BASE = process.argv[2] ?? "http://localhost:3000";
 const SETTLE_MS = 1100;
 
 /** Labels never pressed inside a sheet: these would actually destroy or leave. */
-const NEVER_CONFIRM = /^(Delete|Remove|Sign out|Leave|Delete my account|Sign out and discard|Delete group|Delete this payment|Revoke|Rotate|Turn off|Disable)/i;
+const NEVER_CONFIRM = /^(Delete|Remove|Sign out|Leave|Delete account|Sign out and discard|Delete group|Delete this payment|Revoke|Rotate|Turn off|Disable)/i;
 
 const browser = await chromium.launch(
   process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
@@ -317,7 +317,7 @@ for (const screen of SCREENS) {
       const scope = '[role="dialog"]';
       const inner = await controls(scope);
       for (const child of inner) {
-        if (NEVER_CONFIRM.test(child.label) && !/^Delete my account$|^Sign out on/.test(child.label)) {
+        if (NEVER_CONFIRM.test(child.label) && !/^Delete account$|^Sign out on/.test(child.label)) {
           // Opening a confirmation is fine; pressing the final destructive
           // button is not. Leave these to the dedicated UI checks.
           continue;

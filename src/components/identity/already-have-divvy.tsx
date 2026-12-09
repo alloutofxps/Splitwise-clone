@@ -271,7 +271,7 @@ export function AlreadyHaveDivvy({
         <div className="mt-3 space-y-2">
           {passkeyReady ? (
             <Button variant="secondary" size="lg" fullWidth loading={signingIn} onClick={() => void withPasskey()}>
-              Sign in with fingerprint or face
+              Sign in with Face ID or fingerprint
             </Button>
           ) : null}
           <Button variant="secondary" size="lg" fullWidth onClick={() => setTyping("key")}>

@@ -158,7 +158,7 @@ export default function AccountPage() {
           <Avatar person={me} size="lg" />
         </button>
         <div className="min-w-0 flex-1">
-          {/* The field is 30 tall with "Change how you look" just under it,
+          {/* The field is 30 tall with "Change colour or emoji" just under it,
               so both reach away from each other to make 44: this one up,
               over the empty space under the heading, that one down. */}
           <label className="-mt-3.5 block pt-3.5">
@@ -190,7 +190,7 @@ export default function AccountPage() {
               }}
               className="relative text-text underline-offset-2 after:absolute after:inset-x-0 after:top-0 after:-bottom-6 hover:underline"
             >
-              Change how you look
+              Change colour or emoji
             </button>
           </p>
         </div>
@@ -247,7 +247,7 @@ export default function AccountPage() {
             value={theme}
             onChange={setTheme}
             options={[
-              { value: "light", label: <span className="flex items-center justify-center gap-1.5"><Sun className="size-3.5" />Light</span> },
+              { value: "light", label: <span className="flex items-center justify-center gap-1.5"><Sun className="size-3.5" />Day</span> },
               { value: "dark", label: <span className="flex items-center justify-center gap-1.5"><Moon className="size-3.5" />Night</span> },
               { value: "system", label: <span className="flex items-center justify-center gap-1.5"><Monitor className="size-3.5" />Auto</span> },
             ]}
@@ -382,8 +382,8 @@ export default function AccountPage() {
         </div>
       </Group>
 
-      {/* Danger zone, apart and at the very end. ---------------------------- */}
-      <Group title="Danger zone">
+      {/* Signing out and deleting, apart and at the very end. -------------- */}
+      <Group title="Sign out or delete">
         <Row
           icon={<LogOut className="size-[18px]" strokeWidth={1.75} />}
           label="Sign out on this device"
@@ -392,7 +392,7 @@ export default function AccountPage() {
         />
         <Row
           icon={<Trash2 className="size-[18px]" strokeWidth={1.75} />}
-          label="Delete my account"
+          label="Delete account"
           tone="danger"
           onClick={() => setConfirmDelete(true)}
         />
@@ -916,7 +916,7 @@ function PaymentMethodsSheet({
             <button
               onClick={() => void add()}
               disabled={!value.trim() || busy}
-              aria-label="Add payment method"
+              aria-label="Add a way to pay"
               className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-brand text-inverse transition active:opacity-70 disabled:opacity-40"
             >
               <Plus className="size-5" />
@@ -970,7 +970,9 @@ function NotificationsRow() {
           setSupport(pushSupport());
           toast({ tone: "info", title: "Notifications are blocked", description: "Allow them for Divvy in your phone's settings, then try again." });
         } else {
-          toast({ tone: "info", title: "Notifications aren't available here yet" });
+          // The switch only shows where the browser can show them, so this is
+          // Divvy's server without its notification key.
+          toast({ tone: "info", title: "Divvy can't send notifications right now", description: "Please try again later." });
         }
       } else {
         await disablePush();

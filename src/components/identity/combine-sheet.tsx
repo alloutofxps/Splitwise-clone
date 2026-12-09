@@ -124,7 +124,7 @@ export function CombineSheet({ open, onClose, me }: { open: boolean; onClose: ()
               The name <bdi>{preview.other.displayName}</bdi> goes away, and its invite code stops working.
             </li>
           </ul>
-          <p className="mt-4 text-body font-semibold text-text">This can&rsquo;t be undone.</p>
+          <p className="mt-4 text-body font-semibold text-text">You can&rsquo;t undo this.</p>
         </div>
       ) : (
         <div className="px-5 pb-6">

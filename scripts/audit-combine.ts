@@ -343,7 +343,7 @@ async function main() {
     await couple.call(`/api/invite/${coupleCode}/join`, { method: "POST", body: {} });
     await bill(couple, [[couple, 400n]], [[couple, 200n], [partner, 200n]], partner, "Just us");
     const between = await combine(couple, await signInCodeFrom(partner));
-    check("a bill between just the two is refused", between.status === 409 && /bill between/.test(JSON.stringify(between.body)), JSON.stringify(between.body).slice(0, 160));
+    check("a bill between just the two is refused", between.status === 409 && /expense between/.test(JSON.stringify(between.body)), JSON.stringify(between.body).slice(0, 160));
   }
 
   console.log("\nTwo taps at once");

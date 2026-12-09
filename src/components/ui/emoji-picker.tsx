@@ -13,7 +13,7 @@ import { AVATAR_COLORS, hueVar, normalizeColor, type AvatarColor } from "@/lib/a
  * and the screens that open it — onboarding and the account page — both have
  * something more important below the fold.
  *
- * "Use my initials" is the first option rather than a way to clear a choice
+ * "Use your initials" is the first option rather than a way to clear a choice
  * afterwards. It is what the app does by default, so it belongs in the list of
  * things you can pick, not hidden behind a reset.
  */
@@ -44,7 +44,7 @@ export function EmojiPicker({
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={onColor ? "How you look" : "Pick an emoji"} tall>
+    <Sheet open={open} onClose={onClose} title={onColor ? "Colour and emoji" : "Pick an emoji"} tall>
       <div className="px-5 pb-6">
         {onColor ? (
           // One sheet for how you look (DESIGN-PLAN 3.9): your colour, then
@@ -84,7 +84,7 @@ export function EmojiPicker({
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-body-lg font-semibold text-text">
             {initials}
           </span>
-          <span className="text-body-lg font-semibold text-text">Use my initials</span>
+          <span className="text-body-lg font-semibold text-text">Use your initials</span>
         </button>
 
         {EMOJI_GROUPS.map((group) => (
