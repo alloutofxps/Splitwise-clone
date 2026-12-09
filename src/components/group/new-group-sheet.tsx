@@ -124,7 +124,7 @@ export function NewGroupSheet({
     } catch (error) {
       toast({
         tone: "error",
-        title: "Couldn't make the group",
+        title: "Couldn't create the group",
         description: reasonFor(error),
       });
     }

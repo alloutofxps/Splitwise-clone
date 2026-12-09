@@ -206,7 +206,7 @@ export default function JoinPage() {
         <Wordmark className="mb-8 justify-center" />
         <p className="text-title-lg font-semibold text-text">This invite doesn&rsquo;t work</p>
         <p className="mt-2 text-body-lg leading-relaxed text-muted">
-          {error ?? "The group may have a new code, or it may have been deleted."}
+          {error ?? "The group may have a new code, or it may have been deleted. Ask the person who sent it for a new link."}
         </p>
         <Button variant="primary" className="mt-6" onClick={() => router.push("/")}>
           Open Divvy

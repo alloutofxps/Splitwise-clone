@@ -57,7 +57,7 @@ export function MergePersonSheet({
     } catch (error) {
       toast({
         tone: "error",
-        title: "Couldn't do that",
+        title: "Couldn't move them over",
         description: reasonFor(error),
       });
     }

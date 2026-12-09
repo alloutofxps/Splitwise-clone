@@ -66,7 +66,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       setMeIndex(guess >= 0 ? guess : null);
     } catch (e) {
       setParsed(null);
-      setError(e instanceof Error ? e.message : "That file couldn't be read.");
+      setError(e instanceof Error ? e.message : "Divvy couldn't read that file. Choose the one Splitwise exported.");
     }
   };
 
