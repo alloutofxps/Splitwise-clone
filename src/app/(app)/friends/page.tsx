@@ -32,10 +32,10 @@ import { isolate } from "@/lib/bidi";
  */
 
 const FILTERS = [
-  { value: "all", label: "Everyone" },
-  { value: "outstanding", label: "Anyone with money owed" },
-  { value: "you-owe", label: "People you owe" },
-  { value: "owes-you", label: "People who owe you" },
+  { value: "all", label: "Everyone", empty: "Nobody here yet." },
+  { value: "outstanding", label: "Not settled up", empty: "You\u2019re settled up with everyone." },
+  { value: "you-owe", label: "People you owe", empty: "You don\u2019t owe anyone." },
+  { value: "owes-you", label: "People who owe you", empty: "Nobody owes you anything." },
 ] as const;
 
 type Filter = (typeof FILTERS)[number]["value"];
@@ -123,7 +123,7 @@ export default function FriendsPage() {
         <h1 className="text-heading font-semibold tracking-[-0.02em] text-text">Friends</h1>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={() => setMyCode(true)}>
-            My code
+            Your code
           </Button>
           <Button
             size="sm"
@@ -146,7 +146,7 @@ export default function FriendsPage() {
                 Add by code
               </Button>
               <Button variant="secondary" onClick={() => setMyCode(true)}>
-                Share mine
+                Share your code
               </Button>
             </div>
           }
@@ -191,7 +191,7 @@ export default function FriendsPage() {
           {visible.length === 0 ? (
             <EmptyState
               title="Nobody matches that"
-              description={`No ${FILTERS.find((option) => option.value === filter)?.label.toLowerCase()}.`}
+              description={FILTERS.find((option) => option.value === filter)?.empty}
               action={
                 <Button variant="secondary" onClick={() => setFilter("all")}>
                   Show everyone
