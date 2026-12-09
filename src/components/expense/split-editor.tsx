@@ -31,11 +31,11 @@ import type { PersonDto } from "@/lib/types";
  */
 
 const MODES: { value: SplitMode; label: string; icon: React.ReactNode; blurb: string }[] = [
-  { value: "EQUAL", label: "Equally", icon: <Equal className="size-4" />, blurb: "Split the total evenly between everyone selected." },
+  { value: "EQUAL", label: "Equally", icon: <Equal className="size-4" />, blurb: "Split the total equally between everyone selected." },
   { value: "EXACT", label: "Exactly", icon: <Hash className="size-4" />, blurb: "Type in each person's amount. It has to add up to the total." },
   { value: "PERCENT", label: "Percent", icon: <Percent className="size-4" />, blurb: "Split by percent. It has to add up to 100%." },
   { value: "SHARES", label: "Shares", icon: <SlidersHorizontal className="size-4" />, blurb: "Give some people a bigger share. For example, 2 for a couple and 1 for everyone else." },
-  { value: "ADJUSTMENT", label: "Extras", icon: <Plus className="size-4" />, blurb: "Split evenly, then add anything extra that one person had." },
+  { value: "ADJUSTMENT", label: "Extras", icon: <Plus className="size-4" />, blurb: "Split equally, then add anything extra one person had." },
   { value: "ITEMIZED", label: "By item", icon: <Receipt className="size-4" />, blurb: "Type in each item on the bill and tick who had it." },
 ];
 
