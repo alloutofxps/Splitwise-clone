@@ -40,7 +40,7 @@ export function MyCodeSheet({
       setTimeout(() => setCopied(false), 2200);
       toast({ tone: "success", title: "Copied" });
     } catch {
-      toast({ tone: "info", title: "Copy it by hand", description: value });
+      toast({ tone: "info", title: "Couldn't copy", description: `Copy it by hand instead: ${value}` });
     }
   };
 

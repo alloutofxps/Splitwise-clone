@@ -897,7 +897,7 @@ function RecoveryStep({
       toast({
         tone: "info",
         title: "Couldn't copy",
-        description: "Please copy it by hand or write it down.",
+        description: "Copy it by hand, or write it down.",
       });
     }
   };

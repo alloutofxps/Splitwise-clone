@@ -256,7 +256,7 @@ export async function createExpense(
     ) {
       return { record: existing, created: false };
     }
-    throw new ConflictError("Something clashed. Please try saving again.");
+    throw new ConflictError("Someone else saved a change at the same time. Please try again.");
   }
 }
 
@@ -294,7 +294,7 @@ export async function updateExpense(input: ExpenseWriteInput) {
    * banner says why.
    */
   if (!input.expectedUpdatedAt) {
-    throw new ConflictError("Reopen the expense and make the change again.");
+    throw new ConflictError("Divvy couldn't tell which version you changed. Close the expense, open it again and redo the change.");
   }
   if (
     current.updatedAt.getTime() !== input.expectedUpdatedAt.getTime() &&
@@ -402,7 +402,7 @@ export function decodeDataUrl(dataUrl: string, filename: string): {
   const [, mimeType, payload] = match;
   const check = SIGNATURES[mimeType];
   if (!check) {
-    throw new ValidationError("You can only attach photos and PDFs.");
+    throw new ValidationError("You can only add photos and PDFs.");
   }
 
   const data = Buffer.from(payload, "base64");

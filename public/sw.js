@@ -228,7 +228,7 @@ async function handleNavigation(event) {
     return (
       (cached && (await markedCopy(cached))) ??
       new Response(
-        "<!doctype html><meta charset=utf-8><title>Offline</title><p>You are offline.",
+        "<!doctype html><meta charset=utf-8><title>Offline</title><p>You're offline.",
         { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
       )
     );

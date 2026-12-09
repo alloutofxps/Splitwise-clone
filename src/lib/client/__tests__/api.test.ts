@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "../api";
+import { api, ApiError, reasonFor } from "../api";
 
 /**
  * Which answers count as "Divvy can't be reached", so a change is kept on
@@ -51,5 +51,33 @@ describe("a real answer", () => {
     const error = await failure(api.post("/api/expenses", {}));
     expect(error.isOffline).toBe(false);
     expect(error.message).toBe("Pick a group or a friend for this expense.");
+  });
+
+  it("an answer with no words of its own still says what to do", async () => {
+    answer(500, "<html>Internal Server Error</html>", "text/html");
+    expect((await failure(api.post("/api/expenses", {}))).message).toBe("Something went wrong. Please try again.");
+  });
+});
+
+/** The second line under a "Couldn't …" message. */
+describe("reasonFor", () => {
+  it("gives the server's reason", async () => {
+    answer(422, '{"error":"That name is taken.","code":"invalid"}');
+    expect(reasonFor(await failure(api.post("/api/groups", {})))).toBe("That name is taken.");
+  });
+
+  it("says to try again when the phone is offline, not that it will be sent", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(reasonFor(await failure(api.post("/api/groups", {})))).toBe("You're offline. Try again when you're back online.");
+  });
+
+  it("says Divvy can't be reached when the server is down", async () => {
+    answer(502, "<html>Application failed to respond</html>", "text/html");
+    expect(reasonFor(await failure(api.post("/api/groups", {})))).toBe("Divvy can't be reached right now. Try again in a moment.");
+  });
+
+  it("falls back to Please try again", () => {
+    expect(reasonFor(new Error("boom"))).toBe("Please try again.");
+    expect(reasonFor(undefined)).toBe("Please try again.");
   });
 });

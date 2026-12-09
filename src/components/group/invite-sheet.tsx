@@ -7,7 +7,7 @@ import { Sheet } from "../ui/sheet";
 import { useMirror } from "../ui/state-hooks";
 import { Button, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
-import { api } from "@/lib/client/api";
+import { api, reasonFor } from "@/lib/client/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { keys } from "@/lib/client/queries";
 import type { GroupDetailDto } from "@/lib/types";
@@ -70,7 +70,7 @@ export function InviteSheet({
       setTimeout(() => setCopied(false), 2200);
       toast({ tone: "success", title: "Copied" });
     } catch {
-      toast({ tone: "info", title: "Copy it by hand", description: value });
+      toast({ tone: "info", title: "Couldn't copy", description: `Copy it by hand instead: ${value}` });
     }
   };
 
@@ -88,8 +88,8 @@ export function InviteSheet({
         title: "New code made",
         description: "The old code and link don't work any more.",
       });
-    } catch {
-      toast({ tone: "error", title: "Couldn't change the code" });
+    } catch (error) {
+      toast({ tone: "error", title: "Couldn't change the code", description: reasonFor(error) });
     } finally {
       setRotating(false);
     }

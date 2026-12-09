@@ -9,7 +9,7 @@ import { FlowDoodle } from "../ui/doodle";
 import { Button, Switch, cn, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { useNudge, useUpdateGroup } from "@/lib/client/queries";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { formatMoney } from "@/lib/money";
 import type { GroupDetailDto, PersonDto } from "@/lib/types";
 import { FlowMap, type Travel } from "../flow/flow-map";
@@ -60,7 +60,7 @@ export function BalancesPanel({
           toast({
             tone: "error",
             title: "Couldn’t send that",
-            description: error instanceof ApiError ? error.message : undefined,
+            description: reasonFor(error),
           }),
       },
     );
@@ -389,7 +389,7 @@ function NudgeButton({
         title: "Couldn't send that",
         // The server's refusals are written to be read: "you already reminded
         // them today", "they do not owe you anything right now".
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
