@@ -63,7 +63,7 @@ describe("telling a person's other devices about a new one", () => {
     expect(sent.map((s) => s.endpoint)).toEqual(["https://push.example/laptop"]);
     expect(sent[0].message).toEqual({
       title: "Divvy was opened on a new device",
-      body: "Safari on iPhone. If that wasn't you, remove it under You, then Your devices.",
+      body: "Safari on iPhone. If that wasn't you, remove it in You, Your devices.",
       url: "/account",
       tag: "new-device-new-phone",
     });

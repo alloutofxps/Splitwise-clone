@@ -605,13 +605,13 @@ function groupCaption(group: GroupSummaryDto, meId: string): string {
         : last.type === "expense.deleted"
           ? `deleted${what}`
           : last.type === "settlement.created"
-            ? "recorded a payment"
+            ? "added a payment"
             : last.type === "member.joined"
               ? "joined"
               : last.type === "comment.created"
                 ? `commented${what ? ` on${what}` : ""}`
                 : last.type === "group.created"
-                  ? "started the group"
+                  ? "created the group"
                   : "made a change";
   return `${actor} ${verb} · ${when}`;
 }
