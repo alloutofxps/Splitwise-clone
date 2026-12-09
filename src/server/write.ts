@@ -103,7 +103,7 @@ function duplicates(ids: string[]): boolean {
  * repaired.
  */
 export function validateExpense(input: ExpenseWriteInput): void {
-  const errors = validateExpenseBalance(input.amount, input.payers, input.splits);
+  const errors = validateExpenseBalance(input.amount, input.payers, input.splits, input.currency);
 
   if (!input.description.trim()) errors.push("Give the expense a description.");
   if (input.description.length > 140) errors.push("That description is too long.");
@@ -114,7 +114,7 @@ export function validateExpense(input: ExpenseWriteInput): void {
     errors.push("That category doesn't exist.");
   }
 
-  if (input.splits.length === 0) errors.push("Nobody is in this split.");
+  if (input.splits.length === 0) errors.push("Pick at least one person to split with.");
   if (input.payers.length === 0) errors.push("Pick who paid.");
 
   // The same person twice used to reach the database's unique constraint and

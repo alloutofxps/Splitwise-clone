@@ -105,7 +105,7 @@ export function PayerPicker({
   };
   const gap =
     local.length === 0
-      ? "Nobody is picked as paying."
+      ? "Pick who paid."
       : remaining > 0n
         ? `${formatMoney(remaining, currency)} still to add.`
         : `${formatMoney(-remaining, currency)} too much.`;

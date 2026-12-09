@@ -89,8 +89,9 @@ export function ConversionNote({
       {/* Said out loud, so nobody takes an old or missing rate for today's. */}
       {!fetching && found?.pair === pair && found.staleSince ? (
         <p className="mt-1 text-caption text-muted">
-          From {new Date(found.staleSince).toLocaleDateString(undefined, { day: "numeric", month: "short" })}; today&rsquo;s
-          rate couldn&rsquo;t be fetched. Change it if you know better.
+          This is the rate from{" "}
+          {new Date(found.staleSince).toLocaleDateString(undefined, { day: "numeric", month: "short" })}, because
+          today&rsquo;s couldn&rsquo;t be loaded. Change it if you know a better one.
         </p>
       ) : null}
       {!fetching && found?.pair === pair && found.none && !rate ? (

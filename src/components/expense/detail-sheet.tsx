@@ -424,11 +424,11 @@ function splitLabel(mode: string): string {
     case "EXACT":
       return "Split by exact amounts";
     case "PERCENT":
-      return "Split by percentage";
+      return "Split by percent";
     case "SHARES":
       return "Split by shares";
     case "ADJUSTMENT":
-      return "Split evenly plus extras";
+      return "Split equally plus extras";
     case "ITEMIZED":
       return "Split by item";
     default:

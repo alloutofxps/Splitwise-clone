@@ -12,7 +12,7 @@
  * covered the odd cent").
  */
 
-import { abs, sum } from "./money";
+import { abs, formatMoney, sum } from "./money";
 
 export const SPLIT_MODES = [
   "EQUAL",
@@ -187,7 +187,7 @@ export function resolveSplit(input: SplitInput): SplitResult {
   }
   const ids = new Set<string>();
   for (const p of participants) {
-    if (ids.has(p.personId)) errors.push("The same person appears twice in the split.");
+    if (ids.has(p.personId)) errors.push("The same person is listed in the split twice.");
     ids.add(p.personId);
   }
 
@@ -226,7 +226,7 @@ function equalSplit(
 ): SplitResult {
   const included = participants.filter((p) => p.included !== false);
   if (included.length === 0) {
-    return { splits: [], errors: ["Nobody is selected, so nobody would owe anything."] };
+    return { splits: [], errors: ["Pick at least one person to split with."] };
   }
 
   const amounts = apportion(
@@ -445,20 +445,24 @@ export function validateExpenseBalance(
   total: bigint,
   payers: PayerInput[],
   splits: { personId: string; amount: bigint }[],
+  /** Says the sums as money ("$30.00") rather than in cents ("3000"). */
+  currencyCode?: string,
 ): string[] {
   const errors: string[] = [];
-  if (total <= 0n) errors.push("An expense needs an amount greater than zero.");
+  const shown = (minor: bigint) => (currencyCode ? formatMoney(minor, currencyCode) : String(minor));
+  if (total <= 0n) errors.push("The amount has to be more than zero.");
 
+  // "What people paid", because "payments" means settling up everywhere else.
   const paid = sum(payers.map((p) => p.amount));
   if (paid !== total) {
     errors.push(
-      `Payments add up to ${paid} but the expense is ${total}. They have to match.`,
+      `What people paid adds up to ${shown(paid)}, but the expense is ${shown(total)}. They have to match.`,
     );
   }
 
   const owed = sum(splits.map((s) => s.amount));
   if (owed !== total) {
-    errors.push(`Shares add up to ${owed} but the expense is ${total}. They have to match.`);
+    errors.push(`Shares add up to ${shown(owed)}, but the expense is ${shown(total)}. They have to match.`);
   }
 
   if (payers.some((p) => p.amount < 0n)) errors.push("What someone paid can't be below zero.");

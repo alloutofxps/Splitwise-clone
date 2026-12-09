@@ -141,7 +141,7 @@ export async function assertCanInvolve(
   alreadyInvolved: string[] = [],
 ): Promise<void> {
   const unique = [...new Set(personIds)];
-  if (unique.length === 0) throw new ForbiddenError("Nobody was included.");
+  if (unique.length === 0) throw new ForbiddenError("Pick at least one person to split with.");
   const grandfathered = new Set(alreadyInvolved);
 
   if (groupId) {

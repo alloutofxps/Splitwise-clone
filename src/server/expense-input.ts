@@ -58,7 +58,7 @@ export const expenseInputSchema = z.object({
         adjustment: minorUnits("An adjustment").nullable().optional(),
       }),
     )
-    .min(1, "Nobody is in this split.")
+    .min(1, "Pick at least one person to split with.")
     .max(100),
 
   items: z
