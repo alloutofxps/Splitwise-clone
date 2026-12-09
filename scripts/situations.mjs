@@ -1072,6 +1072,16 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
   check("both codes are on record, with their reasons", records.length === 2 && records[1].reason.startsWith("Situations test: asked"), JSON.stringify(records));
   check("and only a fingerprint of the code is kept", /^[0-9a-f]{64}$/.test(stored?.codeHash ?? "") && !stored.codeHash.includes(code.replace("-", "")));
 
+  // As if they'd checked their recovery key once, then lost it.
+  const keyChecked = (id) => db.prepare(`UPDATE "Credential" SET "checkedAt" = ? WHERE "personId" = ? AND "kind" = 'recovery'`).run(Date.now() - 86_400_000, id);
+  const asksToBackUp = async (page) => {
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    await page.waitForTimeout(1000);
+    return (await text(page)).includes("Back up your account");
+  };
+  keyChecked(owner.id);
+  check("with their key checked once, Home doesn't ask them to back up", !(await asksToBackUp(owner.page)));
+
   const phone = await fresh({}, () => {
     if (window.PublicKeyCredential) PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => false;
   });
@@ -1087,6 +1097,7 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
   check("their other phone stays signed in", (await whoAmI(owner.page)) === owner.id);
   const used = db.prepare('SELECT "usedAt" FROM "LetIn" WHERE "personId" = ? ORDER BY "createdAt"').all(owner.id);
   check("the record says the code was used, and the replaced one wasn't", used[0].usedAt === null && used[1].usedAt !== null, JSON.stringify(used));
+  check("once in, Home asks them to back up again, since that key is lost", await asksToBackUp(phone.page));
 
   const again = await fresh();
   await again.page.goto(BASE, { waitUntil: "networkidle" });
@@ -1100,6 +1111,7 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
   const recordsOf = (id) => db.prepare('SELECT "usedAt" FROM "LetIn" WHERE "personId" = ? ORDER BY "createdAt"').all(id);
   const keep = await account(`${name} too`);
   const forCombine = codeIn(letIn("make", owner.id, "Situations test: combining into the other account"));
+  keyChecked(owner.id);
   const combined = await keep.page.evaluate(
     async (proof) => (await fetch("/api/identity/combine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proof, confirm: true }) })).status,
     forCombine,
@@ -1107,6 +1119,7 @@ if (/localhost|127\.0\.0\.1/.test(BASE) && process.env.DATABASE_URL) {
   const moved = recordsOf(keep.id);
   check("combining accounts with it marks it used", combined === 200 && moved.at(-1)?.usedAt != null, `${combined} ${JSON.stringify(moved)}`);
   check("and the records go with the account that stays", moved.length === 4 && recordsOf(owner.id).length === 0, JSON.stringify(moved));
+  check("but the lost key that came with them doesn't count as a backup", await asksToBackUp(keep.page));
   const deleted = await keep.page.evaluate(
     async (recoveryKey) => (await fetch("/api/identity/account", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ recoveryKey }) })).status,
     keep.key,
