@@ -179,9 +179,9 @@ export function messageFor(activity: PendingActivity, recipientId: string): Push
       if (!s) return null;
       const amount = formatMoney(s.amount, s.currency);
       if (s.toPersonId === recipientId) {
-        return { title, url, tag, body: s.fromPersonId === activity.actorPersonId ? `${who} paid you ${amount}.` : `${who} saved a payment of ${amount} to you.` };
+        return { title, url, tag, body: s.fromPersonId === activity.actorPersonId ? `${who} paid you ${amount}.` : `${who} added a ${amount} payment to you.` };
       }
-      return { title, url, tag, body: `${who} saved a payment of ${amount} from you.` };
+      return { title, url, tag, body: `${who} added a ${amount} payment from you.` };
     }
     case "settlement.deleted":
       return { title, url, tag, body: `${who} deleted a payment.` };
@@ -357,7 +357,7 @@ export async function notifyNewDevice(personId: string, newSessionId: string, la
   });
   const message: PushMessage = {
     title: "Divvy was opened on a new device",
-    body: `${label}. If that wasn't you, remove it under You, then Your devices.`,
+    body: `${label}. If that wasn't you, remove it in You, Your devices.`,
     url: "/account",
     tag: `new-device-${newSessionId}`,
   };
