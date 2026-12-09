@@ -96,7 +96,7 @@ export function OfflineBanner() {
                   {!online
                     ? queue.length > 0
                       ? `Offline · ${queue.length} change${queue.length === 1 ? "" : "s"} will be sent later`
-                      : "Offline · changes will send when you’re back"
+                      : "Offline · changes will be sent later"
                     : `${queue.length} change${queue.length === 1 ? "" : "s"} waiting to send`}
                 </span>
 
@@ -107,7 +107,7 @@ export function OfflineBanner() {
                     className="flex items-center gap-1.5 rounded-full px-2 py-1 text-caption font-medium text-text underline-offset-2 transition-opacity hover:underline disabled:opacity-50"
                   >
                     <RefreshCw className={retrying ? "size-3.5 animate-spin" : "size-3.5"} />
-                    Retry
+                    Try again
                   </button>
                 ) : null}
               </div>
@@ -162,7 +162,7 @@ export function OfflineBanner() {
                           onClick={() => void retryRejected(failure.id)}
                           className="rounded-full px-2 py-1 text-caption font-semibold text-brand transition active:opacity-70"
                         >
-                          Retry
+                          Try again
                         </button>
                         <button
                           onClick={() => void discardRejected(failure.id)}

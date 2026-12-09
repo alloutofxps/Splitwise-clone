@@ -30,6 +30,7 @@ import { TRAVEL_IN_MS, leaveFrom, useArrival } from "@/components/ui/travel";
 import { groupByDay } from "@/lib/day-groups";
 import { abs, formatMoney } from "@/lib/money";
 import { isolate } from "@/lib/bidi";
+import { reasonFor } from "@/lib/client/api";
 
 const HelpSheet = lazyAfterLoad(() => import("@/components/identity/help-sheet").then((m) => m.HelpSheet));
 
@@ -443,7 +444,7 @@ export default function FriendPage() {
                 toast({
                   tone: "error",
                   title: "Couldn't remove them",
-                  description: error instanceof Error ? error.message : undefined,
+                  description: reasonFor(error),
                 });
               },
             },

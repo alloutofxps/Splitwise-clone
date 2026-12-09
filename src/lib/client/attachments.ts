@@ -42,7 +42,7 @@ async function processFile(file: File): Promise<PendingAttachment> {
   }
 
   if (!file.type.startsWith("image/")) {
-    throw new Error("Only images and PDFs can be attached.");
+    throw new Error("You can only add photos and PDFs.");
   }
 
   const { dataUrl, size, mimeType } = await compressImage(file);

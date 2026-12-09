@@ -7,7 +7,7 @@ import { Button, Segmented, cn, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
 import { useUpdateGroup } from "@/lib/client/queries";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { defaultSplitProblem, type DefaultSplit } from "@/lib/default-split";
 import type { GroupDetailDto } from "@/lib/types";
 
@@ -99,7 +99,7 @@ export function DefaultSplitSheet({
           toast({
             tone: "error",
             title: "Couldn't save that",
-            description: error instanceof ApiError ? error.message : undefined,
+            description: reasonFor(error),
           }),
       },
     );

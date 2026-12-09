@@ -11,7 +11,7 @@ import { useCreateSettlement, useDashboard, useDeleteSettlement } from "@/lib/cl
 import { convert, exactRate, formatMoney, inverseRate } from "@/lib/money";
 import { ConversionNote } from "../ui/conversion-note";
 import { CurrencyPicker } from "../expense/currency-picker";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { paymentLink, PAYMENT_KINDS } from "@/lib/payments";
 import type { GroupDetailDto, PaymentMethodDto, PersonDto } from "@/lib/types";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
@@ -213,7 +213,7 @@ export function SettleUpSheet({
                   { id: saved.id, groupId: group?.id ?? null },
                   {
                     onSuccess: () => toast({ tone: "success", title: "Payment deleted" }),
-                    onError: () => toast({ tone: "error", title: "Couldn\u2019t undo that" }),
+                    onError: (error) => toast({ tone: "error", title: "Couldn\u2019t undo that", description: reasonFor(error) }),
                   },
                 ),
             }
@@ -230,7 +230,7 @@ export function SettleUpSheet({
       toast({
         tone: "error",
         title: "Couldn't save that",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -295,7 +295,7 @@ export function SettleUpSheet({
                       toast({
                         tone: "error",
                         title: "Couldn\u2019t save all of them",
-                        description: error instanceof ApiError ? error.message : undefined,
+                        description: reasonFor(error),
                       });
                     } finally {
                       setSettlingAll(false);
@@ -613,7 +613,7 @@ function PayThem({
       haptic();
       setTimeout(() => setCopied(null), 2000);
     } catch {
-      toast({ tone: "info", title: "Copy it by hand", description: value });
+      toast({ tone: "info", title: "Couldn't copy", description: `Copy it by hand instead: ${value}` });
     }
   };
 

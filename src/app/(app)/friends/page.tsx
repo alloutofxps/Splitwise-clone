@@ -8,7 +8,7 @@ import { Avatar, usePersonHue } from "@/components/ui/avatar";
 import { Button, EmptyState, Skeleton, cn, haptic } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { abs, formatMoney } from "@/lib/money";
 import { JoinSheet } from "@/components/group/join-sheet";
 import { MyCodeSheet } from "@/components/friends/my-code-sheet";
@@ -410,7 +410,7 @@ function AddFriendButton({ personId, name }: { personId: string; name: string })
               toast({
                 tone: "error",
                 title: "Couldn\u2019t add them",
-                description: error instanceof ApiError ? error.message : undefined,
+                description: reasonFor(error),
               }),
           },
         );

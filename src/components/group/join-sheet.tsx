@@ -8,7 +8,7 @@ import { Sheet } from "../ui/sheet";
 import { Avatar } from "../ui/avatar";
 import { Button, Skeleton, cn, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
-import { api, ApiError } from "@/lib/client/api";
+import { api, reasonFor } from "@/lib/client/api";
 import { codeFromText, inviteCodeIn, normalizeInviteCode } from "@/lib/invite-code";
 import type { PersonDto } from "@/lib/types";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
@@ -150,7 +150,7 @@ export function JoinSheet({
       toast({
         tone: "error",
         title: "Couldn't join",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     } finally {
       setJoining(false);

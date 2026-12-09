@@ -7,7 +7,7 @@ import { Avatar } from "../ui/avatar";
 import { EmptyState, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { useDashboard, useMergePerson } from "@/lib/client/queries";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import type { PersonDto } from "@/lib/types";
 
 /**
@@ -58,7 +58,7 @@ export function MergePersonSheet({
       toast({
         tone: "error",
         title: "Couldn't move them over",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };

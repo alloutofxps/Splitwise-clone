@@ -22,7 +22,7 @@ import { DURATION, EASE_STANDARD } from "@/components/ui/motion";
 
 import { ActionSheet, useLongPress } from "@/components/ui/swipe-row";
 import { useToast } from "@/components/ui/toast";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { Amount } from "@/components/ui/money";
 import { Avatar } from "@/components/ui/avatar";
 import { FlowDoodle } from "@/components/ui/doodle";
@@ -515,7 +515,7 @@ function GroupRow({ group, meId }: { group: GroupSummaryDto; meId: string }) {
           toast({
             tone: "error",
             title: "Couldn\u2019t change that",
-            description: error instanceof ApiError ? error.message : undefined,
+            description: reasonFor(error),
           }),
       },
     );

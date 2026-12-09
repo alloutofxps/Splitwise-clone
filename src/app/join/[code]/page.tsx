@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button, Skeleton, cn, haptic } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 import { Wordmark } from "@/components/app-shell";
-import { api, ApiError } from "@/lib/client/api";
+import { api, ApiError, reasonFor } from "@/lib/client/api";
 import { colorForName, hueVar, initials } from "@/lib/avatar";
 import { normalizeInviteCode } from "@/lib/invite-code";
 import { askHowToProtectFirst, stashRecoveryKey } from "@/lib/client/recovery";
@@ -151,7 +151,7 @@ export default function JoinPage() {
       toast({
         tone: "error",
         title: "Couldn't join",
-        description: caught instanceof ApiError ? caught.message : undefined,
+        description: reasonFor(caught),
       });
       setJoining(false);
     }
@@ -185,7 +185,7 @@ export default function JoinPage() {
       toast({
         tone: "error",
         title: "Something went wrong",
-        description: caught instanceof ApiError ? caught.message : undefined,
+        description: reasonFor(caught),
       });
       setJoining(false);
     }

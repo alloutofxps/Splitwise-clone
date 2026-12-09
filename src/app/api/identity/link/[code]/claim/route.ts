@@ -3,7 +3,7 @@ import { json, route } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { hashSecret, normalizeSignInCode } from "@/lib/codes";
 import { ValidationError, describeDevice, startSession } from "@/lib/identity";
-import { liveDeviceLink } from "@/server/device-link";
+import { liveDeviceLink, spendLetIn } from "@/server/device-link";
 import { notifyNewDevice } from "@/server/push";
 import { limitByAddress } from "@/server/rate-limit";
 import { meDto } from "@/server/me";
@@ -26,15 +26,16 @@ export const POST = route(async (request: Request, { params }: Params) => {
 
   const link = await liveDeviceLink(hashSecret(normalizeSignInCode(code)));
 
-  const claimed = await prisma.deviceLink.updateMany({
-    where: { id: link.id, usedAt: null },
-    data: { usedAt: new Date() },
+  await prisma.$transaction(async (tx) => {
+    const claimed = await tx.deviceLink.updateMany({
+      where: { id: link.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    if (claimed.count === 0) {
+      throw new ValidationError("That code has already been used. Ask for a new one.");
+    }
+    await spendLetIn(tx, link);
   });
-  if (claimed.count === 0) {
-    throw new ValidationError("That code has already been used. Ask for a new one.");
-  }
-  // A code made on the server for someone locked out: its record says it was used.
-  await prisma.letIn.updateMany({ where: { deviceLinkId: link.id, usedAt: null }, data: { usedAt: new Date() } });
 
   const label = describeDevice(request.headers.get("user-agent"));
   const sessionId = await startSession(link.personId, label);

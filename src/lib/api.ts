@@ -102,10 +102,12 @@ export function route<Args extends unknown[]>(
         });
       }
       if (error instanceof ZodError) {
+        // The field's name stays in the details, for whoever is debugging. The
+        // message a person reads is the issue on its own.
         const details = error.issues.map((issue) =>
           issue.path.length ? `${issue.path.join(".")}: ${issue.message}` : issue.message,
         );
-        return errorResponse(422, { error: details[0], details, code: "invalid" });
+        return errorResponse(422, { error: error.issues[0]?.message ?? details[0], details, code: "invalid" });
       }
 
       if (error instanceof PayloadTooLargeError) {
@@ -353,4 +355,4 @@ export const text = (max: number, label = "This") =>
   z
     .string()
     .transform((value) => value.trim())
-    .refine((value) => value.length <= max, `${label} is too long (max ${max} characters).`);
+    .refine((value) => value.length <= max, `${label} is too long. Keep it under ${max.toLocaleString("en-US")} characters.`);

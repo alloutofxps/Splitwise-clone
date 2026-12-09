@@ -30,7 +30,7 @@ import {
   type Standing,
 } from "@/lib/split-summary";
 import { suggestCategory, DEFAULT_CATEGORY_ID, categoryById } from "@/lib/categories";
-import { ApiError } from "@/lib/client/api";
+import { ApiError, reasonFor } from "@/lib/client/api";
 import { newId } from "@/lib/ids";
 import type { ExpenseDto, PersonDto } from "@/lib/types";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
@@ -408,7 +408,7 @@ export function ExpenseComposer({
                       { id: payload.id, groupId: payload.groupId },
                       {
                         onSuccess: () => toast({ tone: "success", title: `${payload.description} deleted` }),
-                        onError: () => toast({ tone: "error", title: "Couldn\u2019t undo that" }),
+                        onError: (error) => toast({ tone: "error", title: "Couldn\u2019t undo that", description: reasonFor(error) }),
                       },
                     ),
                 },
