@@ -23,7 +23,7 @@ import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { signInCodeIn } from "@/lib/invite-code";
 import { hashSecret } from "@/lib/codes";
 import { personForRecoveryKey } from "@/lib/identity";
-import { liveDeviceLink } from "@/server/device-link";
+import { liveDeviceLink, spendLetIn } from "@/server/device-link";
 import { moveHelp } from "@/server/help";
 import { assertNoSelfPayment, moveRows, type MergeResult } from "@/server/merge";
 import { bumpLedger } from "@/server/ledger";
@@ -141,7 +141,8 @@ export async function combineAccounts(
         data: { usedAt: new Date() },
       });
       if (spent.count === 0) throw new ConflictError("That code has already been used. Ask for a new one.");
-      await tx.letIn.updateMany({ where: { deviceLinkId: linkId, usedAt: null }, data: { usedAt: new Date() } });
+      // Before the other account's keys move, so a lost one can't vouch for this one.
+      await spendLetIn(tx, { id: linkId, personId: otherId });
     }
 
     await assertCanCombine(tx, keepId, otherId);

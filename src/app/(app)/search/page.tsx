@@ -149,7 +149,7 @@ export default function SearchPage() {
                   people={people}
                   onOpen={() => setOpenExpenseId(expense.id)}
                   showGroup={
-                    expense.groupId ? groupNames.get(expense.groupId) : "Direct"
+                    expense.groupId ? groupNames.get(expense.groupId) : "Just between you"
                   }
                 />
               </li>

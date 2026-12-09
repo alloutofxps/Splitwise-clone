@@ -273,7 +273,7 @@ export async function flush(): Promise<FlushResult> {
         await database.put(STORE, {
           ...mutation,
           attempts,
-          lastError: error instanceof Error ? error.message : "Unknown error",
+          lastError: error instanceof Error ? error.message : "Something went wrong.",
         });
         break;
       }

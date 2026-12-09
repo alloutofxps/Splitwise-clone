@@ -22,7 +22,7 @@ import { DURATION, EASE_STANDARD } from "@/components/ui/motion";
 
 import { ActionSheet, useLongPress } from "@/components/ui/swipe-row";
 import { useToast } from "@/components/ui/toast";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { Amount } from "@/components/ui/money";
 import { Avatar } from "@/components/ui/avatar";
 import { FlowDoodle } from "@/components/ui/doodle";
@@ -515,7 +515,7 @@ function GroupRow({ group, meId }: { group: GroupSummaryDto; meId: string }) {
           toast({
             tone: "error",
             title: "Couldn\u2019t change that",
-            description: error instanceof ApiError ? error.message : undefined,
+            description: reasonFor(error),
           }),
       },
     );
@@ -605,13 +605,13 @@ function groupCaption(group: GroupSummaryDto, meId: string): string {
         : last.type === "expense.deleted"
           ? `deleted${what}`
           : last.type === "settlement.created"
-            ? "recorded a payment"
+            ? "added a payment"
             : last.type === "member.joined"
               ? "joined"
               : last.type === "comment.created"
                 ? `commented${what ? ` on${what}` : ""}`
                 : last.type === "group.created"
-                  ? "started the group"
+                  ? "created the group"
                   : "made a change";
   return `${actor} ${verb} · ${when}`;
 }

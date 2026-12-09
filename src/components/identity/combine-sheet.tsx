@@ -121,7 +121,7 @@ export function CombineSheet({ open, onClose, me }: { open: boolean; onClose: ()
               Phones signed in to it stay signed in, as <bdi>{me.displayName}</bdi>.
             </li>
             <li>
-              The name <bdi>{preview.other.displayName}</bdi> goes away, and its invite code stops working.
+              The name <bdi>{preview.other.displayName}</bdi> goes away, and its friend code stops working.
             </li>
           </ul>
           <p className="mt-4 text-body font-semibold text-text">You can&rsquo;t undo this.</p>

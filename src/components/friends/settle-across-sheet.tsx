@@ -9,7 +9,7 @@ import { Button, cn, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { useSettleWithPerson } from "@/lib/client/queries";
 import { abs, formatMoney } from "@/lib/money";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
 import type { PersonDto, SharedLedgerDto } from "@/lib/types";
 import { isolate } from "@/lib/bidi";
@@ -105,7 +105,7 @@ export function SettleAcrossSheet({
       toast({
         tone: "error",
         title: "Couldn't save that",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };

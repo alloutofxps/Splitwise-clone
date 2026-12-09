@@ -43,7 +43,10 @@ the same go-ahead.
 5. They open Divvy, tap "I already use Divvy", then "Sign in with a code",
    and type it in.
 6. Once they're in, Divvy offers Face ID or a recovery key. Ask them to set
-   one up there and then, so this doesn't happen again.
+   one up there and then, so this doesn't happen again. Until they do, Home
+   asks them to back up their account. Their old key no longer counts, even
+   if they'd checked it before: they wouldn't have needed you if they still
+   had it.
 
 ## What Claude does
 
@@ -124,7 +127,12 @@ records. Combining two accounts keeps both accounts' records.
 - `src/server/__tests__/let-in.test.ts`: the code looks and is stored exactly
   as the app's own codes are, a new code cancels an unused one, the record is
   made, and refusals.
+- `src/server/__tests__/let-in-back-up.test.ts`: once the code is used, an
+  old check of their key stops counting, so Home asks them to back up again.
+  The same goes when the code is used to combine two accounts. A code they
+  made themselves with "Add another device" changes nothing.
 - `scripts/situations.mjs`, "Let back in from the server": the script makes a
-  code, and a new phone signs in with it on the real screens, once only.
+  code, and a new phone signs in with it on the real screens, once only. Home
+  on the new phone asks them to back up, though their key had been checked.
 - CI's `image` job runs the script inside the real server image, as the live
   server would, and signs in with its code.

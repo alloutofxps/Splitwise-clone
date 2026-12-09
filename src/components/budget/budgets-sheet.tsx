@@ -8,6 +8,7 @@ import { Amount, AmountInput } from "../ui/money";
 import { Button, EmptyState, Segmented, Skeleton, cn, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { CategoryGlyph } from "../expense/category-glyph";
+import { reasonFor } from "@/lib/client/api";
 import { useBudgets, useDashboard, useSetBudget } from "@/lib/client/queries";
 import { CATEGORIES, categoryById } from "@/lib/categories";
 import { formatMoney } from "@/lib/money";
@@ -130,8 +131,8 @@ function BudgetCard({ budget, scopeLabel }: { budget: BudgetDto; scopeLabel: str
       });
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Budget removed" });
-    } catch {
-      toast({ tone: "error", title: "Couldn't remove that budget" });
+    } catch (error) {
+      toast({ tone: "error", title: "Couldn't remove that budget", description: reasonFor(error) });
     }
   };
 
@@ -254,8 +255,8 @@ function BudgetEditor({ open, onClose }: { open: boolean; onClose: () => void })
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Budget set" });
       onClose();
-    } catch {
-      toast({ tone: "error", title: "Couldn't save that budget" });
+    } catch (error) {
+      toast({ tone: "error", title: "Couldn't save that budget", description: reasonFor(error) });
     }
   };
 

@@ -24,7 +24,7 @@ import { canShareRecoveryKey, saveRecoveryKeyFile } from "@/lib/client/recovery"
 import { ShareKeyButton } from "@/components/identity/share-key-button";
 import { useTheme } from "@/components/theme";
 import { useBudgets, useDashboard, useMarkWhatsNewRead, useUpdateProfile, keys } from "@/lib/client/queries";
-import { api, ApiError } from "@/lib/client/api";
+import { api, ApiError, reasonFor } from "@/lib/client/api";
 import { pending } from "@/lib/client/outbox";
 import { wipeLocalData } from "@/lib/client/wipe";
 import { forgetSignedInHere } from "@/lib/client/returning";
@@ -216,7 +216,7 @@ export default function AccountPage() {
         />
         <Row
           icon={<KeyRound className="size-[18px]" strokeWidth={1.75} />}
-          label="Your invite code"
+          label="Your friend code"
           value={me.inviteCode}
           onClick={() => setMyCode(true)}
         />
@@ -664,7 +664,7 @@ function RecoverySheet({
       toast({
         tone: "error",
         title: "Couldn't make a new key",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     } finally {
       setBusy(false);
@@ -679,7 +679,7 @@ function RecoverySheet({
       setTimeout(() => setCopied(false), 2400);
       toast({ tone: "success", title: "Copied" });
     } catch {
-      toast({ tone: "info", title: "Copy it by hand" });
+      toast({ tone: "info", title: "Couldn't copy", description: "Copy it by hand instead." });
     }
   };
 
@@ -826,7 +826,7 @@ function PaymentMethodsSheet({
       toast({
         tone: "error",
         title: "Couldn't save that",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     } finally {
       setBusy(false);
@@ -979,7 +979,7 @@ function NotificationsRow() {
         setOn(false);
       }
     } catch (error) {
-      toast({ tone: "error", title: "Couldn't change that", description: error instanceof ApiError ? error.message : undefined });
+      toast({ tone: "error", title: "Couldn't change that", description: reasonFor(error) });
     } finally {
       setBusy(false);
     }

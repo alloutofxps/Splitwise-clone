@@ -14,7 +14,7 @@ import { DefaultSplitSheet } from "./default-split-sheet";
 import { HelpSheet } from "../identity/help-sheet";
 import { describeDefaultSplit } from "@/lib/default-split";
 import { useAddMember, useDashboard, useRemoveMember, useUpdateGroup } from "@/lib/client/queries";
-import { api, ApiError } from "@/lib/client/api";
+import { api, reasonFor } from "@/lib/client/api";
 import type { GroupDetailDto, PersonDto } from "@/lib/types";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
 
@@ -103,7 +103,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't add them",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -120,7 +120,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't add them",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -133,7 +133,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't remove them",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -151,7 +151,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't leave",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -169,7 +169,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't delete the group",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -252,8 +252,8 @@ export function GroupSettingsSheet({
                           haptic();
                           setMerging(member);
                         }}
-                        aria-label={`${member.displayName} is someone already on Divvy`}
-                        title="This is someone already on Divvy"
+                        aria-label={`Who is ${member.displayName}?`}
+                        title="Who is this?"
                         className="tap-44 relative flex size-8 shrink-0 items-center justify-center rounded-full text-subtle transition active:opacity-70 hover:bg-surface-2 hover:text-text"
                       >
                         <Merge className="size-4" />
@@ -326,7 +326,7 @@ export function GroupSettingsSheet({
               <button
                 onClick={() => void add()}
                 disabled={!newName.trim() || addMember.isPending}
-                aria-label="Add member"
+                aria-label="Add name"
                 className="flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-surface-2 text-muted transition active:opacity-70 disabled:opacity-40"
               >
                 <UserPlus className="size-[18px]" />
@@ -360,8 +360,8 @@ export function GroupSettingsSheet({
             ) : null}
             <ActionRow
               icon={<Download className="size-[18px]" />}
-              label="Export as CSV"
-              description="A spreadsheet of every expense and payment"
+              label="Download a spreadsheet"
+              description="Every expense and payment, for Excel or Google Sheets"
               onClick={() => {
                 haptic();
                 // Absolute, and a full navigation rather than a router push:
@@ -376,8 +376,8 @@ export function GroupSettingsSheet({
               label={group.archivedAt ? "Unarchive group" : "Archive group"}
               description={
                 group.archivedAt
-                  ? "Show it on your home screen again"
-                  : "Hide it. Nothing gets deleted."
+                  ? "Show it on Home again"
+                  : "Hide it from Home. Nothing is deleted."
               }
               onClick={() => {
                 updateGroup.mutate({ archived: !group.archivedAt });

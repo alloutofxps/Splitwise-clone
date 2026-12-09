@@ -366,7 +366,7 @@ console.log("\nTapping straight after a sheet closes");
     await page.getByRole("button", { name: "Close" }).last().click();
     // Immediately - well inside the closing animation.
     await page.waitForTimeout(80);
-    const target = page.getByRole("button", { name: /Your invite code|My code|Share your code|Payment/i }).first();
+    const target = page.getByRole("button", { name: /Your friend code|Your code|Share your code|Payment/i }).first();
     const covered = await coveredBy(target).catch(() => null);
     afterClose = covered ? { covered, effect: false } : await tap(target);
   }

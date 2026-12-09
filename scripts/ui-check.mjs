@@ -1231,7 +1231,7 @@ console.log("\nMerging a placeholder from the group screen");
   await settings.click();
   await p5.waitForTimeout(700);
 
-  const mergeButton = p5.locator('button[aria-label="Sansa S is someone already on Divvy"]');
+  const mergeButton = p5.locator('button[aria-label="Who is Sansa S?"]');
   check("the placeholder's row offers a merge", await mergeButton.count() === 1);
 
   await mergeButton.first().click();

@@ -42,7 +42,7 @@ describe("splitting", () => {
   it("refuses an empty split, a person twice and a mode it doesn't know", () => {
     expect(run("EQUAL", 100n, [])).toEqual({ splits: [], errors: ["Pick at least one person to split with."] });
     expect(run("EQUAL", 100n, [{ personId: "a" }, { personId: "a" }]).errors).toEqual([
-      "The same person appears twice in the split.",
+      "The same person is listed in the split twice.",
     ]);
     expect(run("BOGUS" as SplitMode, 100n, [{ personId: "a" }])).toEqual({
       splits: [],
@@ -61,7 +61,7 @@ describe("splitting", () => {
     });
     expect(run("EQUAL", 100n, [{ personId: "a", included: false }])).toEqual({
       splits: [],
-      errors: ["Nobody is selected, so nobody would owe anything."],
+      errors: ["Pick at least one person to split with."],
     });
   });
 
@@ -216,12 +216,12 @@ describe("the last check before saving", () => {
   });
 
   it("says exactly what is wrong", () => {
-    expect(validateExpenseBalance(0n, [], [])).toEqual(["An expense needs an amount greater than zero."]);
-    expect(validateExpenseBalance(1000n, [a("x", 900n)], [a("x", 1000n)])).toEqual([
-      "Payments add up to 900 but the expense is 1000. They have to match.",
+    expect(validateExpenseBalance(0n, [], [])).toEqual(["The amount has to be more than zero."]);
+    expect(validateExpenseBalance(1000n, [a("x", 900n)], [a("x", 1000n)], "USD")).toEqual([
+      "What people paid adds up to $9.00, but the expense is $10.00. They have to match.",
     ]);
-    expect(validateExpenseBalance(1000n, [a("x", 1000n)], [a("x", 900n)])).toEqual([
-      "Shares add up to 900 but the expense is 1000. They have to match.",
+    expect(validateExpenseBalance(1000n, [a("x", 1000n)], [a("x", 900n)], "USD")).toEqual([
+      "Shares add up to $9.00, but the expense is $10.00. They have to match.",
     ]);
     expect(validateExpenseBalance(1000n, [a("x", 1500n), a("y", -500n)], [a("x", 1000n)])).toEqual([
       "What someone paid can't be below zero.",

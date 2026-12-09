@@ -17,6 +17,7 @@ import { ForbiddenError, NotFoundError, RateLimitError, ValidationError } from "
 import { normalizeHelpCode } from "@/lib/invite-code";
 import type { DashboardDto, HelpStateDto } from "@/lib/types";
 import type { HelpRequest, Person, Prisma } from "@/generated/prisma/client";
+import { forgetKeyChecks } from "./way-back";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -349,12 +350,7 @@ export async function claimHelp(
         }[statusOf(request, now)],
       );
     }
-    // They've lost their recovery key, whatever it showed before, so Home asks
-    // them to back up their account again (server/way-back.ts).
-    await tx.credential.updateMany({
-      where: { personId: request.personId, kind: "recovery" },
-      data: { checkedAt: null, lastUsedAt: null },
-    });
+    await forgetKeyChecks(tx, request.personId);
     return { requestId: request.id, person: request.person, helperIds: helperIdsOf(request) };
   });
 }

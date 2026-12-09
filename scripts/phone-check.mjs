@@ -380,7 +380,7 @@ const panels = (data) => {
     ["composer > currency", group, inComposer(/^Currency/)],
     ["composer > category", group, inComposer(/^Category/)],
     ["join a group", "/", (p) => btn(p, "Join", true)],
-    ["my code", "/friends", (p) => btn(p, "My code")],
+    ["your code", "/friends", (p) => btn(p, "Your code", true)],
     ["friends filter", "/friends", (p) => btn(p, /Filter this list/)],
     ["friend settings", `/friends/${data.firstFriend}`, (p) => btn(p, "Friend settings")],
     ["friend settle up", `/friends/${data.firstFriend}`, (p) => btn(p, "Settle up", true)],

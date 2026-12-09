@@ -19,6 +19,7 @@ import {
   useRestoreExpense,
   useExpense,
 } from "@/lib/client/queries";
+import { reasonFor } from "@/lib/client/api";
 import { categoryById } from "@/lib/categories";
 import { formatMoney } from "@/lib/money";
 import { standingWords } from "@/lib/split-summary";
@@ -92,7 +93,7 @@ export function ExpenseDetailSheet({
               { id, groupId },
               {
                 onSuccess: () => toast({ tone: "success", title: `${description} restored` }),
-                onError: () => toast({ tone: "error", title: "Couldn't bring that back" }),
+                onError: (error) => toast({ tone: "error", title: "Couldn't bring that back", description: reasonFor(error) }),
               },
             );
           },
@@ -100,8 +101,8 @@ export function ExpenseDetailSheet({
       });
       setConfirmDelete(false);
       onClose();
-    } catch {
-      toast({ tone: "error", title: "Couldn't delete that" });
+    } catch (error) {
+      toast({ tone: "error", title: "Couldn't delete that", description: reasonFor(error) });
     }
   };
 
@@ -114,8 +115,8 @@ export function ExpenseDetailSheet({
       });
       haptic([10, 40, 10]);
       toast({ tone: "success", title: "Receipt removed" });
-    } catch {
-      toast({ tone: "error", title: "Couldn't remove that receipt" });
+    } catch (error) {
+      toast({ tone: "error", title: "Couldn't remove that receipt", description: reasonFor(error) });
     } finally {
       setConfirmRemoveReceipt(null);
     }
@@ -423,11 +424,11 @@ function splitLabel(mode: string): string {
     case "EXACT":
       return "Split by exact amounts";
     case "PERCENT":
-      return "Split by percentage";
+      return "Split by percent";
     case "SHARES":
       return "Split by shares";
     case "ADJUSTMENT":
-      return "Split evenly plus extras";
+      return "Split equally plus extras";
     case "ITEMIZED":
       return "Split by item";
     default:

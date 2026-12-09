@@ -8,7 +8,7 @@ import { Sheet } from "../ui/sheet";
 import { Avatar } from "../ui/avatar";
 import { Button, Skeleton, cn, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
-import { api, ApiError } from "@/lib/client/api";
+import { api, reasonFor } from "@/lib/client/api";
 import { codeFromText, inviteCodeIn, normalizeInviteCode } from "@/lib/invite-code";
 import type { PersonDto } from "@/lib/types";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
@@ -150,7 +150,7 @@ export function JoinSheet({
       toast({
         tone: "error",
         title: "Couldn't join",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     } finally {
       setJoining(false);
@@ -246,10 +246,10 @@ export function JoinSheet({
                 <div className="mt-4 border-t border-line pt-4">
                   <p className="flex items-center gap-1.5 text-body font-semibold text-text">
                     <UserCheck className="size-4 text-brand" />
-                    Are you one of these?
+                    Which one are you?
                   </p>
                   <p className="mt-1 text-caption leading-relaxed text-muted">
-                    Someone in this group added these names. If one is you, pick
+                    Someone in the group added these names. If one is you, pick
                     it and its expenses become yours.
                   </p>
 
@@ -292,7 +292,7 @@ export function JoinSheet({
                     }}
                     className="tap-44 relative mt-2.5 w-full py-1.5 text-body font-semibold text-muted"
                   >
-                    None of these, I&rsquo;m new here
+                    None of these, I&rsquo;m new
                   </button>
                 </div>
               ) : null}

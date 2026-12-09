@@ -90,7 +90,7 @@ export function AlreadyHaveDivvy({
       setTimeout(() => setCopied(false), 2500);
     } catch {
       // Some in-app browsers block the clipboard. The code is on screen.
-      toast({ tone: "info", title: "Couldn't copy", description: "Please copy the code by hand." });
+      toast({ tone: "info", title: "Couldn't copy", description: "Copy it by hand instead." });
     }
   };
 

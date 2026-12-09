@@ -43,6 +43,54 @@ export function activityEffect(
   return { text: `${words} ${amount}`, amount, words, owed: value > 0n };
 }
 
+/** "A", "A and B", "A, B and C". */
+function listed(parts: React.ReactNode[]): React.ReactNode {
+  return parts.map((part, index) => (
+    <React.Fragment key={index}>
+      {index === 0 ? null : index === parts.length - 1 ? " and " : ", "}
+      {part}
+    </React.Fragment>
+  ));
+}
+
+/**
+ * What an expense edit changed, as a list of things: "the amount and the
+ * date". The server stores a phrase for each change ("changed the amount"),
+ * and entries keep the phrases they were saved with, so they're read here
+ * rather than shown as stored. Null for none, or for a phrase this doesn't
+ * know, so the line says "edited" instead of something half right.
+ */
+const EXPENSE_CHANGES: [RegExp, string][] = [
+  [/^renamed it to /, "the name"],
+  [/^changed the amount$/, "the amount"],
+  [/^changed the date$/, "the date"],
+  [/^changed how it splits$/, "the split"],
+];
+
+export function expenseChanges(changes: unknown): string[] | null {
+  if (!Array.isArray(changes) || changes.length === 0) return null;
+  const things: string[] = [];
+  for (const change of changes) {
+    const known = typeof change === "string" ? EXPENSE_CHANGES.find(([phrase]) => phrase.test(change)) : undefined;
+    if (!known) return null;
+    things.push(known[1]);
+  }
+  return things;
+}
+
+/**
+ * A stored group change, said about "the group" rather than "it": the
+ * group's name is already shown under every line. Phrases this doesn't know
+ * are shown as stored; every one the server writes reads as a verb phrase.
+ */
+function groupChange(change: string, strong: (text: string) => React.ReactNode): React.ReactNode {
+  const renamed = /^renamed it (.+)$/.exec(change);
+  if (renamed) return <>renamed the group to {strong(renamed[1])}</>;
+  if (change === "archived it") return "archived the group";
+  if (change === "unarchived it") return "unarchived the group";
+  return change;
+}
+
 /**
  * Turns an event into a sentence.
  *
@@ -87,14 +135,15 @@ export function describeActivity(
       };
 
     case "expense.updated": {
-      const changes = Array.isArray(data.changes) ? (data.changes) : [];
+      // "Priya changed the amount and the date of Dinner", or "Priya edited
+      // Dinner" when the entry doesn't say what changed.
+      const things = expenseChanges(data.changes);
       return {
         icon: <Pencil className="size-[16px]" />,
         tone: "neutral",
         sentence: (
           <>
-            {strong(actorName)}{" "}
-            {changes.length > 0 ? changes.join(" and ") : "edited"} on{" "}
+            {strong(actorName)} {things ? <>changed {listed(things)} of</> : "edited"}{" "}
             {strong(String(data.description ?? "an expense"))}
           </>
         ),
@@ -147,8 +196,9 @@ export function describeActivity(
         sentence: (
           <>
             {strong(actorName)}{" "}
-            {changes.length > 0 ? changes.join(" and ") : "changed the settings"} in{" "}
-            {strong(String(data.groupName ?? "the group"))}
+            {changes.length > 0
+              ? listed(changes.map((change) => groupChange(String(change), strong)))
+              : "changed the group’s settings"}
           </>
         ),
       };
@@ -238,7 +288,7 @@ export function describeActivity(
             </>
           ) : (
             <>
-              {strong(actorName)} moved an added name&rsquo;s expenses to {strong(now)}
+              {strong(actorName)} moved expenses from another name to {strong(now)}
             </>
           ),
       };
@@ -265,7 +315,7 @@ export function describeActivity(
         tone: "brand",
         sentence: (
           <>
-            {strong(String(data.description ?? "A repeating expense"))} posted automatically
+            {strong(String(data.description ?? "A repeating expense"))} was added automatically
             {amount ? <> · <span className="tabular">{amount}</span></> : null}
           </>
         ),

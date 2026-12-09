@@ -9,7 +9,7 @@ import { useResetOnOpen } from "@/components/ui/use-reset-on-open";
 import { Button, cn, haptic } from "@/components/ui/primitives";
 import { formatSignInCode } from "@/lib/invite-code";
 import { useToast } from "@/components/ui/toast";
-import { api, ApiError } from "@/lib/client/api";
+import { api, reasonFor } from "@/lib/client/api";
 import { keys } from "@/lib/client/cache-contract";
 import { PasskeyCancelled, checkPasskeyBackup, passkeysSupported, registerPasskey } from "./passkey";
 
@@ -87,7 +87,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
       toast({
         tone: "error",
         title: "Couldn't add that passkey",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     },
   });
@@ -116,7 +116,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
       toast({
         tone: "error",
         title: "Couldn't check that passkey",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     },
   });
@@ -133,7 +133,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
       toast({
         tone: "error",
         title: "Couldn't remove that",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       }),
   });
 
@@ -390,7 +390,7 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       toast({
         tone: "error",
         title: "Couldn't make a code",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       }),
   });
 
@@ -411,7 +411,7 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
       // Some in-app browsers block the clipboard. The code is on screen.
-      toast({ tone: "error", title: "Couldn't copy", description: "Please copy the code by hand." });
+      toast({ tone: "error", title: "Couldn't copy", description: "Copy it by hand instead." });
     }
   };
 

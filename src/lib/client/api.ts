@@ -38,6 +38,24 @@ export class ApiError extends Error {
 
 /** Bad gateway, unavailable, gateway timeout. */
 const UNREACHABLE = new Set([502, 503, 504]);
+/** Marks the offline error that means Divvy's server, not the phone, is down. */
+const UNREACHABLE_CODE = "unreachable";
+const SOMETHING_WENT_WRONG = "Something went wrong. Please try again.";
+
+/**
+ * The second line of a "Couldn't …" message, so one never ends at its title:
+ * the server's own reason when it gave one, and otherwise what to do next.
+ *
+ * The offline errors say a change "will be sent" because queued changes are.
+ * A message that reaches this wasn't queued, so it says to try again instead.
+ */
+export function reasonFor(error: unknown): string {
+  if (!(error instanceof ApiError)) return "Please try again.";
+  if (!error.isOffline) return error.message;
+  return error.code === UNREACHABLE_CODE
+    ? "Divvy can't be reached right now. Try again in a moment."
+    : "You're offline. Try again when you're back online.";
+}
 
 interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
@@ -71,7 +89,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   // A resend can't save anything twice: new rows carry their own id, edits
   // their version, and deletes are idempotent.
   if (UNREACHABLE.has(response.status)) {
-    throw new ApiError(0, "Divvy can't be reached right now. This will be sent when it's back.");
+    throw new ApiError(0, "Divvy can't be reached right now. This will be sent when it's back.", [], UNREACHABLE_CODE);
   }
 
   if (response.status === 204) return undefined as T;
@@ -87,12 +105,12 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         | null;
       throw new ApiError(
         response.status,
-        payload?.error ?? "Something went wrong.",
+        payload?.error ?? SOMETHING_WENT_WRONG,
         payload?.details ?? [],
         payload?.code,
       );
     }
-    throw new ApiError(response.status, `Something went wrong (${response.status}).`);
+    throw new ApiError(response.status, SOMETHING_WENT_WRONG);
   }
 
   return isJson ? ((await response.json()) as T) : (undefined as T);

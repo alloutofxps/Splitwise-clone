@@ -28,6 +28,7 @@ import { categoryById } from "@/lib/categories";
 import { groupByDay } from "@/lib/day-groups";
 import { abs, formatMoney } from "@/lib/money";
 import type { PersonDto } from "@/lib/types";
+import { reasonFor } from "@/lib/client/api";
 
 /**
  * The group ledger.
@@ -393,7 +394,7 @@ export function ExpenseRow(props: ExpenseRowProps) {
               onClick: () => restore.mutate({ id: expense.id, groupId: expense.groupId }),
             },
           }),
-        onError: () => toast({ tone: "error", title: "Couldn\u2019t delete that" }),
+        onError: (error) => toast({ tone: "error", title: "Couldn\u2019t delete that", description: reasonFor(error) }),
       },
     );
 
@@ -597,8 +598,8 @@ export function SettlementRow({
           setConfirming(false);
           toast({
             tone: "error",
-            title: "Couldn't remove that payment",
-            description: error instanceof Error ? error.message : undefined,
+            title: "Couldn't delete that payment",
+            description: reasonFor(error),
           });
         },
       },
