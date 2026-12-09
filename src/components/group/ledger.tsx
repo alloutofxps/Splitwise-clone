@@ -597,7 +597,7 @@ export function SettlementRow({
           setConfirming(false);
           toast({
             tone: "error",
-            title: "Couldn't remove that payment",
+            title: "Couldn't delete that payment",
             description: error instanceof Error ? error.message : undefined,
           });
         },

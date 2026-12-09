@@ -132,7 +132,7 @@ export function DefaultSplitSheet({
 
         <Segmented<Mode>
           kind="choice"
-          label="Default split"
+          label="Usual split"
           className="mt-4"
           value={mode}
           onChange={switchMode}
