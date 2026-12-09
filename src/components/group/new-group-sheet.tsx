@@ -11,7 +11,7 @@ import { useToast } from "../ui/toast";
 import { CurrencyPicker } from "../expense/currency-picker";
 import { useCreateGroup, useDashboard } from "@/lib/client/queries";
 import { colorForName } from "@/lib/avatar";
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 
 /**
  * Creating a group.
@@ -125,7 +125,7 @@ export function NewGroupSheet({
       toast({
         tone: "error",
         title: "Couldn't make the group",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };

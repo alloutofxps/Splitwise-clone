@@ -8,7 +8,7 @@ import { AmountInput } from "../ui/money";
 import { Button, EmptyState, cn, haptic } from "../ui/primitives";
 import { useToast } from "../ui/toast";
 import { useRecurrences, keys } from "@/lib/client/queries";
-import { api, ApiError } from "@/lib/client/api";
+import { api, reasonFor } from "@/lib/client/api";
 import { apportion, resolveSplit } from "@/lib/split";
 import { startingSplit } from "@/lib/default-split";
 import { formatMoney } from "@/lib/money";
@@ -63,8 +63,8 @@ export function RecurringSheet({
     try {
       await api.patch(`/api/recurrences/${id}`, { active });
       await refresh();
-    } catch {
-      toast({ tone: "error", title: "Couldn't change that" });
+    } catch (error) {
+      toast({ tone: "error", title: "Couldn't change that", description: reasonFor(error) });
     }
   };
 
@@ -78,8 +78,8 @@ export function RecurringSheet({
         title: "Stopped repeating",
         description: "Expenses it already added won't change.",
       });
-    } catch {
-      toast({ tone: "error", title: "Couldn't stop that" });
+    } catch (error) {
+      toast({ tone: "error", title: "Couldn't stop that", description: reasonFor(error) });
     }
   };
 
@@ -270,7 +270,7 @@ function NewRecurrenceSheet({
       toast({
         tone: "error",
         title: "Couldn't set that up",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     } finally {
       setSaving(false);

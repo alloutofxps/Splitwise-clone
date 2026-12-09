@@ -81,7 +81,7 @@ export const POST = route(async (request: Request) => {
         (row) => row.createdByPersonId === me && row.batchId === batchId,
       );
       if (!mine || already.length !== input.rows.length) {
-        throw new ConflictError("Something clashed. Please try again.");
+        throw new ConflictError("Someone else saved a change at the same time. Please try again.");
       }
       return json({ batchId, settlements: already.map(settlementDto) }, { status: 200 });
     }
@@ -165,7 +165,7 @@ export const POST = route(async (request: Request) => {
       >[];
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictError("Something clashed. Please try again.");
+        throw new ConflictError("Someone else saved a change at the same time. Please try again.");
       }
       throw error;
     }

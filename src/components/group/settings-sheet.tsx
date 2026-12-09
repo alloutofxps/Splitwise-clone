@@ -14,7 +14,7 @@ import { DefaultSplitSheet } from "./default-split-sheet";
 import { HelpSheet } from "../identity/help-sheet";
 import { describeDefaultSplit } from "@/lib/default-split";
 import { useAddMember, useDashboard, useRemoveMember, useUpdateGroup } from "@/lib/client/queries";
-import { api, ApiError } from "@/lib/client/api";
+import { api, reasonFor } from "@/lib/client/api";
 import type { GroupDetailDto, PersonDto } from "@/lib/types";
 import { useResetOnOpen } from "../ui/use-reset-on-open";
 
@@ -103,7 +103,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't add them",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -120,7 +120,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't add them",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -133,7 +133,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't remove them",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -151,7 +151,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't leave",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };
@@ -169,7 +169,7 @@ export function GroupSettingsSheet({
       toast({
         tone: "error",
         title: "Couldn't delete the group",
-        description: error instanceof ApiError ? error.message : undefined,
+        description: reasonFor(error),
       });
     }
   };

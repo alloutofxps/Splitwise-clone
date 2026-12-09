@@ -157,7 +157,7 @@ export const POST = route(async (request: Request) => {
       // Lost a race with our own replay - or the id belongs to somebody else.
       const existing = await existingReplay(id, me, groupId);
       if (existing) return json({ settlement: settlementDto(existing) }, { status: 200 });
-      throw new ConflictError("Something clashed. Please try again.");
+      throw new ConflictError("Someone else saved a change at the same time. Please try again.");
     }
 
     await recordActivity({
@@ -186,7 +186,7 @@ async function existingReplay(id: string, me: string, groupId: string | null) {
   const existing = await prisma.settlement.findUnique({ where: { id } });
   if (!existing) return null;
   if (existing.createdByPersonId !== me || existing.groupId !== groupId) {
-    throw new ConflictError("Something clashed. Please try again.");
+    throw new ConflictError("Someone else saved a change at the same time. Please try again.");
   }
   return existing;
 }

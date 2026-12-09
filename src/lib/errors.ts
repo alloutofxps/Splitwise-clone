@@ -7,7 +7,7 @@
  */
 
 export class UnauthorizedError extends Error {
-  constructor(message = "Open the app and set up your profile first.") {
+  constructor(message = "You're signed out on this device. Open Divvy to sign in again.") {
     super(message);
     this.name = "UnauthorizedError";
   }
@@ -21,7 +21,7 @@ export class ForbiddenError extends Error {
 }
 
 export class NotFoundError extends Error {
-  constructor(message = "Not found.") {
+  constructor(message = "That doesn't exist any more.") {
     super(message);
     this.name = "NotFoundError";
   }
@@ -68,7 +68,7 @@ export class ValidationError extends Error {
   details: string[];
   constructor(details: string[] | string) {
     const list = Array.isArray(details) ? details : [details];
-    super(list[0] ?? "Something there doesn't look right.");
+    super(list[0] ?? "Something in that isn't right. Check it and try again.");
     this.name = "ValidationError";
     this.details = list;
   }

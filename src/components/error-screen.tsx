@@ -61,7 +61,7 @@ export function ErrorScreen({
           variant="secondary"
           onClick={() => window.location.assign(window.location.origin)}
         >
-          Go home
+          Back to Home
         </ScreenButton>
       </div>
       {error.digest ? (
@@ -103,7 +103,7 @@ export function LoadFailed({ query }: { query: FailedQuery }) {
         }
       : {
           title: "Couldn't load this",
-          description: "Divvy didn't answer properly. Your expenses are safe. Try again in a moment.",
+          description: "Divvy didn't answer. Your expenses are safe. Try again in a moment.",
         };
 
   return (

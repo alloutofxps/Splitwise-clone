@@ -16,7 +16,7 @@ import {
 import { useToast } from "@/components/ui/toast";
 import { useOpenScreen } from "@/components/ui/open-screen";
 
-import { ApiError } from "@/lib/client/api";
+import { reasonFor } from "@/lib/client/api";
 import { LoadFailed } from "@/components/error-screen";
 import { groupByDay } from "@/lib/day-groups";
 import { Avatar } from "@/components/ui/avatar";
@@ -357,7 +357,7 @@ function UndoButton({ activity }: { activity: ActivityDto }) {
             toast({
               tone: "error",
               title: `Couldn't bring the ${label} back`,
-              description: error instanceof ApiError ? error.message : undefined,
+              description: reasonFor(error),
             }),
         };
         if (isExpense) restoreExpense.mutate({ id }, options);

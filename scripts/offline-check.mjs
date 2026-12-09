@@ -238,7 +238,7 @@ console.log("\n3. A change refused when it finally arrives");
   const shown = await alert.waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
   const said = shown ? (await alert.innerText()).replace(/\s+/g, " ") : "";
   check("the refused expense is shown, not dropped", shown && said.includes("Ghost drinks"), said.slice(0, 200));
-  check("with the server's reason", shown && said.length > "1 change couldn't be saved Ghost drinks Retry".length + 10, said.slice(0, 200));
+  check("with the server's reason", shown && said.length > "1 change couldn't be saved Ghost drinks Try again".length + 10, said.slice(0, 200));
   const spareExpenses = await ben.call(`/api/groups/${spare.id}/expenses`);
   check("and it did not reach the group", !(spareExpenses.items ?? []).some((i) => i.expense?.description === "Ghost drinks"));
   await page.getByRole("button", { name: /^Dismiss / }).first().click().catch(() => {});
