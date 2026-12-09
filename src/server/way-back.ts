@@ -1,3 +1,4 @@
+import type { Prisma } from "@/generated/prisma/client";
 import type { WayBack } from "@/lib/types";
 
 /**
@@ -34,4 +35,14 @@ export function wayBack(credentials: WayBackCredential[]): WayBack {
   if (keys.some((key) => key.checkedAt !== null || key.lastUsedAt !== null)) return "safe";
   if (passkeys.some((passkey) => passkey.backedUp === null)) return "check-face-id";
   return "check-key";
+}
+
+/**
+ * For someone let back in, by friends (server/help.ts) or with a code made on
+ * the server (scripts/let-in.mjs): they had lost their recovery key, or they'd
+ * have used it. Whatever a check showed before, Home asks them to back up
+ * their account again.
+ */
+export function forgetKeyChecks(tx: Pick<Prisma.TransactionClient, "credential">, personId: string) {
+  return tx.credential.updateMany({ where: { personId, kind: "recovery" }, data: { checkedAt: null, lastUsedAt: null } });
 }

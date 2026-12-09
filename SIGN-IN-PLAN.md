@@ -460,3 +460,7 @@ None. No new services, no new packages, no fees.
   people about it, the privacy page and terms say how it works and what's kept,
   and RULES (G9, and the new G11 to G13), ASVS, LET-IN.md and the README are up
   to date. That's every phase of this plan.
+- **After the plan:** someone let back in with a code made on the server is
+  asked to back up their account again, as friends' help already did. Once
+  the code is used, an old check of their key stops counting, and the same
+  goes when it's used to combine two accounts.
