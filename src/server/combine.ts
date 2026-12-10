@@ -78,7 +78,7 @@ export async function assertCanCombine(
 
   if ((await client.expense.count({ where: directBetween(keepId, otherId) })) > 0) {
     throw new ConflictError(
-      "There's a bill between just these two accounts. Delete it first, or you'd owe yourself.",
+      "There's an expense between just these two accounts. Delete it first, or you'd owe yourself.",
     );
   }
   const repeating = await client.recurrence.count({
@@ -92,7 +92,7 @@ export async function assertCanCombine(
   });
   if (repeating > 0) {
     throw new ConflictError(
-      "There's a repeating bill between just these two accounts. Stop it first, or you'd owe yourself.",
+      "There's a repeating expense between just these two accounts. Stop it first, or you'd owe yourself.",
     );
   }
 }

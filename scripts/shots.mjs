@@ -69,7 +69,7 @@ async function run(theme) {
   await page.getByText("Sign in with a recovery key").click();
   await page.waitForTimeout(400);
   await page.locator("textarea").fill(KEY);
-  await page.getByRole("button", { name: /Get my account back/i }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForTimeout(2600);
   await shot("02-home");
 
@@ -138,7 +138,7 @@ async function desktop() {
   await page.getByText("Sign in with a recovery key").click();
   await page.waitForTimeout(400);
   await page.locator("textarea").fill(KEY);
-  await page.getByRole("button", { name: /Get my account back/i }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForTimeout(2600);
   await page.screenshot({ path: `${OUT}/desktop-home.png` });
   console.log("  desktop/home");

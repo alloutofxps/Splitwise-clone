@@ -283,7 +283,7 @@ export function DevicesSheet({ open, onClose }: { open: boolean; onClose: () => 
           {data && !data.hasRecoveryKey ? (
             <p className="text-caption leading-relaxed text-muted">
               You haven&rsquo;t saved a recovery key. If you lose all of these, you won&rsquo;t be
-              able to get back in. You can make one on the Account screen.
+              able to get back in. You can make one in You, under Recovery key.
             </p>
           ) : null}
         </div>
@@ -440,7 +440,7 @@ function LinkSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
             </div>
           ) : png ? (
             // eslint-disable-next-line @next/next/no-img-element -- a data: URI, generated in-page
-            <img src={png} alt="Device link QR code" className="size-full object-contain" />
+            <img src={png} alt="QR code to sign in on another device" className="size-full object-contain" />
           ) : null}
         </div>
 

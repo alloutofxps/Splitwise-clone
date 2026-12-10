@@ -1462,7 +1462,7 @@ console.log("\nHome's balances come with the page");
 console.log("\nDeleting an account with money still owed");
 {
   await page.goto(`${BASE}/account`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Delete account", exact: true }).click();
   await page.waitForTimeout(1500);
   const dialog = page.getByRole("dialog", { name: "Delete your account?" });
   check("it says to settle up first", (await dialog.getByText("Settle up first").count()) === 1);

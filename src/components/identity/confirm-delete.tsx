@@ -129,7 +129,7 @@ export function ConfirmDeleteSheet({
                     // Pasted from a note, the key may have words around it.
                     onClick={() => void remove({ recoveryKey: findRecoveryKey(key) ?? key })}
                   >
-                    {working ? "Working…" : "Delete my account"}
+                    {working ? "Working…" : "Delete account"}
                   </button>
                   {!canPasskey ? (
                     <p className="mt-2 text-caption text-subtle">
@@ -146,13 +146,13 @@ export function ConfirmDeleteSheet({
                       if (!(reason instanceof PasskeyCancelled)) setError("Your passkey didn't work. Try your recovery key.");
                     })}
                   >
-                    {working ? "Working…" : "Delete with my passkey"}
+                    {working ? "Working…" : "Delete with your passkey"}
                   </button>
                   <button
                     className="mt-2 w-full py-2 text-body font-semibold text-muted"
                     onClick={() => setUseKey(true)}
                   >
-                    Use my recovery key instead
+                    Use your recovery key instead
                   </button>
                 </>
               )}
@@ -217,7 +217,7 @@ function StillOwed({ reason, onLeave }: { reason: string; onLeave: () => void })
   return (
     <div role="alert" className="mt-6">
       <p className="text-subhead font-semibold text-text">Settle up first</p>
-      <p className="mt-1 text-body text-muted">Your account can go once nothing is owed either way.</p>
+      <p className="mt-1 text-body text-muted">You can delete your account once nothing is owed either way.</p>
       <ul className="ring-inside mt-3 divide-y divide-line overflow-hidden rounded-[var(--radius-lg)] border border-line">
         {rows.map((row) => (
           <li key={row.key}>

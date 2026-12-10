@@ -11,7 +11,7 @@ import { readsReports, reportsReaderCode } from "@/server/reports";
 import type { ReportDto } from "@/lib/types";
 
 const schema = z.object({
-  text: z.string().trim().min(1, "Write what happened.").max(2000, "That's a bit long. Keep it under 2,000 letters."),
+  text: z.string().trim().min(1, "Write what happened.").max(2000, "That's too long. Keep it under 2,000 characters."),
   path: z.string().max(200),
   build: z.string().max(40).optional(),
   /** Sent from "I can't get in", so the reader's phone says so. */
@@ -53,7 +53,7 @@ export const POST = route(async (request: Request) => {
 /** The reports, newest first, for whoever reads them and nobody else. */
 export const GET = route(async () => {
   const session = await requireSession();
-  if (!readsReports(session.person)) throw new ForbiddenError("Only whoever runs Divvy can read these.");
+  if (!readsReports(session.person)) throw new ForbiddenError("Only the people who run Divvy can read these.");
 
   const rows = await prisma.report.findMany({
     orderBy: { createdAt: "desc" },

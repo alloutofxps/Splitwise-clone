@@ -166,7 +166,7 @@ await panel("Your devices", "/account", () => btn(/Your devices/));
 await panel("Recovery key", "/account", () => btn(/Recovery key/));
 await panel("Combine two accounts", "/account", () => btn(/Combine two accounts/));
 await panel("Something wrong?", "/account", () => btn(/Something wrong/));
-await panel("Delete my account", "/account", () => btn("Delete my account"));
+await panel("Delete account", "/account", () => btn("Delete account", true));
 
 // Adding an expense with keys only.
 await page.goto(BASE + g, { waitUntil: "networkidle" });

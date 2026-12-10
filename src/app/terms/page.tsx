@@ -87,7 +87,7 @@ export default function TermsPage() {
       <LegalSection title="Ending your use">
         <LegalText>
           You can stop using Divvy at any time, and delete your account from{" "}
-          <strong>You → Delete my account</strong> once you are settled up with everyone. We may
+          <strong>You → Delete account</strong> once you are settled up with everyone. We may
           change, suspend or stop Divvy at any time.
         </LegalText>
       </LegalSection>

@@ -25,7 +25,7 @@ export const DELETE = route(async (_request: Request, { params }: Params) => {
   if (credential) {
     if (credential.kind === "recovery") {
       throw new ValidationError(
-        "You can't remove your recovery key, but you can make a new one on the Account screen.",
+        "You can't remove your recovery key. To replace it, make a new one in You, under Recovery key.",
       );
     }
     const remaining = await prisma.credential.count({ where: { personId, id: { not: id } } });

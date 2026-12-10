@@ -393,7 +393,7 @@ const panels = (data) => {
     ["recovery key", "/account", (p) => btn(p, /Recovery key/)],
     ["combine two accounts", "/account", (p) => btn(p, /Combine two accounts/)],
     ["something wrong", "/account", (p) => btn(p, /Something wrong/)],
-    ["delete my account", "/account", (p) => btn(p, "Delete my account")],
+    ["delete account", "/account", (p) => btn(p, "Delete account", true)],
   ];
 };
 
